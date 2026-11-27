@@ -23,7 +23,7 @@ import serial.tools.list_ports
 import config
 from connection import classify_port
 from telemetry_router import TelemetryRouter
-from main import run_logger
+from main import run_logger, default_outdir, LOG_OUTPUT_DIR
 
 
 class TelemetryLoggerGUI:
@@ -302,7 +302,7 @@ class TelemetryLoggerGUI:
         self.baud_combobox.config(state=tk.DISABLED)
         self.tile_status.config(text="MENGHUBUNGKAN...", fg="#d69e2e")
 
-        outdir = os.path.join(SCRIPT_DIR, f"pixhawk_{datetime.now():%Y%m%d_%H%M%S}")
+        outdir = default_outdir()
         self.current_outdir = outdir
 
         def worker():
@@ -390,7 +390,8 @@ class TelemetryLoggerGUI:
         self.log("[OK] Sesi selesai. Seluruh file CSV tersimpan rapi.")
 
     def open_output_folder(self):
-        folder = self.current_outdir if self.current_outdir and os.path.exists(self.current_outdir) else SCRIPT_DIR
+        os.makedirs(LOG_OUTPUT_DIR, exist_ok=True)
+        folder = self.current_outdir if self.current_outdir and os.path.exists(self.current_outdir) else LOG_OUTPUT_DIR
         try:
             os.startfile(folder)
         except Exception as e:

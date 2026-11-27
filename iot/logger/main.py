@@ -58,8 +58,16 @@ def parse_args():
     ap.add_argument("--all-intervals", action="store_true",
                     help="Minta semua message ID via SET_MESSAGE_INTERVAL (PX4 / firmware baru)")
     ap.add_argument("-o", "--outdir", default=None,
-                    help="Folder output (default: pixhawk_YYYYmmdd_HHMMSS)")
+                    help="Folder output (default: logger/log_output/testflight_date_DD-MM-YY_HH-MM)")
     return ap.parse_args()
+
+
+LOG_OUTPUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "log_output")
+
+
+def default_outdir():
+    """Path folder log default di dalam logger/log_output/ (tanpa karakter ':')."""
+    return os.path.join(LOG_OUTPUT_DIR, f"testflight_date_{datetime.now():%d-%m-%y_%H-%M}")
 
 
 def run_logger(
@@ -86,7 +94,7 @@ def run_logger(
             except Exception:
                 pass
 
-    outdir = outdir or f"pixhawk_{datetime.now():%Y%m%d_%H%M%S}"
+    outdir = outdir or default_outdir()
     os.makedirs(outdir, exist_ok=True)
 
     # 1. Koneksi (USB / radio telemetry / jaringan / router)

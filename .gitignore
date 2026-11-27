@@ -86,3 +86,10 @@ htmlcov/
 /backend.zip
 *__pycache__
 
+# --- Drone Telemetry Logs ---
+log_output/
+pixhawk_*/
+testflight_*/
+*.tlog
+
+
