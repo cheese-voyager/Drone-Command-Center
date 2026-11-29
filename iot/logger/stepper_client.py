@@ -269,7 +269,7 @@ class StepperClient:
         direction_label = "CW" if cmd in ("CW", "DROP") else ("CCW" if cmd == "CCW" else "NONE")
 
         snap_path = ""
-        if cmd in ("DROP", "CW", "CCW"):
+        if cmd in ("DROP", "CW", "CCW") and self.telemetry.get("camera_active", True):
             snap_path = self.capture_snapshot(filename_prefix=cmd.lower())
 
         if self.mode == "http":

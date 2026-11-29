@@ -3,6 +3,7 @@
 #include <esp_now.h>
 #include <esp_task_wdt.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 #include "esp_timer.h"
 #include "img_converters.h"
 #include "Arduino.h"
@@ -47,18 +48,20 @@
 
 const int DEFAULT_STEPS_PER_REV = 2048;
 
+// Urutan eksitasi 4-fase (IN1, IN2, IN3, IN4) yang setara dengan Stepper(2048, IN1, IN3, IN2, IN4)
 const int STEP_SEQUENCE[4][4] = {
-  {HIGH, LOW,  HIGH, LOW },
+  {HIGH, HIGH, LOW,  LOW },
   {LOW,  HIGH, HIGH, LOW },
-  {LOW,  HIGH, LOW,  HIGH},
+  {LOW,  LOW,  HIGH, HIGH},
   {HIGH, LOW,  LOW,  HIGH}
 };
 
 // ============================================================================
-// 4. KONFIGURASI JARINGAN WI-FI & ACCESS POINT CADANGAN
+// 4. KONFIGURASI JARINGAN WI-FI DINAMIS (DISIMPAN DI NVS PREFERENCES)
 // ============================================================================
-const char* WIFI_SSID = "sudo ribut";
-const char* WIFI_PASS = "Luckiest2309";
+Preferences preferences;
+String wifiSSID = "";
+String wifiPass = "";
 const char* AP_SSID   = "ESP32CAM-Drone-AP";
 const char* AP_PASS   = "12345678";
 
@@ -101,8 +104,8 @@ struct StepperTelemetry {
 };
 
 StepperTelemetry telemetry = {
-  false, 0, 0, 0, 15000,
-  10, DEFAULT_STEPS_PER_REV, 0, 10, 0, "IDLE"
+  false, 0, 0, 0, 5859,
+  5, DEFAULT_STEPS_PER_REV, 0, 10, 0, "IDLE"
 };
 
 unsigned long lastStepMicros = 0;
@@ -470,6 +473,22 @@ static esp_err_t control_handler(httpd_req_t *req) {
     telemetry.totalDrops = 0;
     telemetry.totalSteps = 0;
     logEvent("RESET_COUNTER", "NONE", 0, "IDLE");
+  } else if (cmd == "SET_WIFI") {
+    int sIdx = query.indexOf("ssid=");
+    int pIdx = query.indexOf("pass=");
+    if (sIdx >= 0) {
+      int sEnd = query.indexOf('&', sIdx);
+      String newSsid = (sEnd >= 0) ? query.substring(sIdx + 5, sEnd) : query.substring(sIdx + 5);
+      String newPass = (pIdx >= 0) ? query.substring(pIdx + 5) : "";
+      preferences.begin("wifi_cfg", false);
+      preferences.putString("ssid", newSsid);
+      preferences.putString("pass", newPass);
+      preferences.end();
+      httpd_resp_send(req, "{\"status\":\"ok\",\"message\":\"WiFi saved, restarting\"}", HTTPD_RESP_USE_STRLEN);
+      delay(500);
+      ESP.restart();
+      return ESP_OK;
+    }
   }
 
   httpd_resp_set_type(req, "application/json");
@@ -588,23 +607,31 @@ void setup() {
   initCamera();
 
   WiFi.mode(WIFI_AP_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  preferences.begin("wifi_cfg", true);
+  wifiSSID = preferences.getString("ssid", "");
+  wifiPass = preferences.getString("pass", "");
+  preferences.end();
 
-  Serial.print("[INFO] Menghubungkan ke Wi-Fi: ");
-  Serial.println(WIFI_SSID);
+  bool connected = false;
+  if (wifiSSID.length() > 0) {
+    WiFi.begin(wifiSSID.c_str(), wifiPass.c_str());
+    Serial.print("[INFO] Menghubungkan ke Wi-Fi tersimpan: ");
+    Serial.println(wifiSSID);
 
-  unsigned long startConnect = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startConnect < 7000) {
-    delay(500);
-    Serial.print(".");
+    unsigned long startConnect = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - startConnect < 7000) {
+      delay(500);
+      Serial.print(".");
+    }
+    connected = (WiFi.status() == WL_CONNECTED);
   }
 
-  if (WiFi.status() == WL_CONNECTED) {
+  if (connected) {
     Serial.println("\n[OK] Terhubung ke Wi-Fi Stasiun!");
     Serial.print("[INFO] Alamat IP Kamera: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("\n[WARN] Wi-Fi stasiun tidak terdeteksi. Mengaktifkan Access Point mandiri...");
+    Serial.println("\n[INFO] Mode Access Point aktif. Hubungkan ke hotspot untuk input Wi-Fi.");
     WiFi.softAP(AP_SSID, AP_PASS);
     Serial.print("[INFO] Hotspot Aktif: ");
     Serial.println(AP_SSID);
