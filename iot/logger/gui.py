@@ -24,14 +24,15 @@ import config
 from connection import classify_port
 from telemetry_router import TelemetryRouter
 from main import connect_mavlink, record_session, default_outdir, LOG_OUTPUT_DIR
+from stepper_client import StepperClient
 
 
 class TelemetryLoggerGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Drone Command Center - Flight Logger & Telemetry Router")
-        self.root.geometry("780x680")
-        self.root.minsize(700, 600)
+        self.root.geometry("920x820")
+        self.root.minsize(760, 680)
 
         # Style & Thema
         self.style = ttk.Style()
@@ -51,6 +52,15 @@ class TelemetryLoggerGUI:
         self.stop_event = threading.Event()
         self.logger_thread = None
         self.current_outdir = None
+        self.snapshot_dir = os.path.join(SCRIPT_DIR, "snapshots")
+        os.makedirs(self.snapshot_dir, exist_ok=True)
+        self.stepper_client = StepperClient(
+            log_callback=self.log,
+            status_callback=self._on_stepper_status_update,
+            snapshot_dir=self.snapshot_dir,
+            auto_capture=False,
+        )
+        self.stepper_client.set_local_log_path(os.path.join(SCRIPT_DIR, "stepper_events.csv"))
 
         self._build_ui()
         self.refresh_ports()
@@ -137,7 +147,7 @@ class TelemetryLoggerGUI:
         self.mp_hint_frame.pack(fill=tk.X, pady=(8, 0))
         self.mp_hint_label = ttk.Label(
             self.mp_hint_frame,
-            text="👉 Di Mission Planner: Pilih koneksi UDP di pojok kanan atas, klik Connect, dan masukkan Port 14550.",
+            text="Di Mission Planner: Pilih koneksi UDP di pojok kanan atas, klik Connect, dan masukkan Port 14550.",
             foreground="#0066cc",
             font=("Segoe UI", 9, "italic")
         )
@@ -230,6 +240,12 @@ class TelemetryLoggerGUI:
         )
         self.btn_open_folder.pack(side=tk.RIGHT, pady=4)
 
+        stepper_tabs = ttk.Notebook(main_frame)
+        stepper_tabs.pack(fill=tk.X, pady=(0, 10))
+        stepper_tab = ttk.Frame(stepper_tabs, padding="6")
+        stepper_tabs.add(stepper_tab, text="ESP32 Stepper / Dropper")
+        self._build_stepper_tab(stepper_tab)
+
         # 6. Terminal Log View
         log_group_box = ttk.LabelFrame(main_frame, text=" Log Aktivitas & Monitor ", padding="5")
         log_group_box.pack(fill=tk.BOTH, expand=True)
@@ -244,6 +260,148 @@ class TelemetryLoggerGUI:
             font=("Consolas", 9)
         )
         self.log_text.pack(fill=tk.BOTH, expand=True)
+
+    def _build_stepper_tab(self, tab):
+        connection_row = ttk.Frame(tab)
+        connection_row.pack(fill=tk.X, pady=(0, 6))
+        ttk.Label(connection_row, text="Mode:").pack(side=tk.LEFT)
+        self.stepper_mode = tk.StringVar(value="http")
+        ttk.Radiobutton(connection_row, text="Wi-Fi / HTTP", variable=self.stepper_mode,
+                        value="http", command=self._on_stepper_mode_change).pack(side=tk.LEFT, padx=5)
+        ttk.Radiobutton(connection_row, text="USB Serial", variable=self.stepper_mode,
+                        value="serial", command=self._on_stepper_mode_change).pack(side=tk.LEFT, padx=5)
+
+        self.stepper_http_frame = ttk.Frame(tab)
+        self.stepper_http_frame.pack(fill=tk.X, pady=2)
+        ttk.Label(self.stepper_http_frame, text="ESP32 IP:").pack(side=tk.LEFT)
+        self.stepper_ip_entry = ttk.Entry(self.stepper_http_frame, width=18)
+        self.stepper_ip_entry.insert(0, "192.168.4.1")
+        self.stepper_ip_entry.pack(side=tk.LEFT, padx=5)
+        ttk.Label(self.stepper_http_frame, text="Port:").pack(side=tk.LEFT)
+        self.stepper_port_entry = ttk.Entry(self.stepper_http_frame, width=6)
+        self.stepper_port_entry.insert(0, "80")
+        self.stepper_port_entry.pack(side=tk.LEFT, padx=5)
+
+        self.stepper_serial_frame = ttk.Frame(tab)
+        ttk.Label(self.stepper_serial_frame, text="Serial port:").pack(side=tk.LEFT)
+        self.stepper_serial_port = ttk.Combobox(self.stepper_serial_frame, state="readonly", width=16)
+        self.stepper_serial_port.pack(side=tk.LEFT, padx=5)
+        ttk.Label(self.stepper_serial_frame, text="Baud:").pack(side=tk.LEFT)
+        self.stepper_baud = ttk.Combobox(self.stepper_serial_frame, values=["115200", "57600"], width=8, state="readonly")
+        self.stepper_baud.current(0)
+        self.stepper_baud.pack(side=tk.LEFT, padx=5)
+        self.stepper_serial_frame.pack_forget()
+
+        self.stepper_connect_button = ttk.Button(connection_row, text="Connect", command=self.toggle_stepper_connection)
+        self.stepper_connect_button.pack(side=tk.RIGHT)
+        ttk.Button(connection_row, text="Refresh Ports", command=self.refresh_ports).pack(side=tk.RIGHT, padx=5)
+
+        controls = ttk.Frame(tab)
+        controls.pack(fill=tk.X, pady=4)
+        ttk.Label(controls, text="Steps:").pack(side=tk.LEFT)
+        self.stepper_steps = ttk.Entry(controls, width=8)
+        self.stepper_steps.insert(0, "2048")
+        self.stepper_steps.pack(side=tk.LEFT, padx=4)
+        ttk.Label(controls, text="RPM:").pack(side=tk.LEFT)
+        self.stepper_rpm = ttk.Entry(controls, width=6)
+        self.stepper_rpm.insert(0, "5")
+        self.stepper_rpm.pack(side=tk.LEFT, padx=4)
+        ttk.Label(controls, text="Payload:").pack(side=tk.LEFT)
+        self.stepper_payload = ttk.Entry(controls, width=6)
+        self.stepper_payload.insert(0, "10")
+        self.stepper_payload.pack(side=tk.LEFT, padx=4)
+        ttk.Button(controls, text="Set Config", command=self.apply_stepper_config).pack(side=tk.LEFT, padx=4)
+
+        actions = ttk.Frame(tab)
+        actions.pack(fill=tk.X, pady=4)
+        for label, command in (("CW", "CW"), ("CCW", "CCW"), ("DROP", "DROP"),
+                               ("STOP", "STOP"), ("Reset Counters", "RESET_COUNTER")):
+            ttk.Button(actions, text=label, command=lambda cmd=command: self.send_stepper_cmd(cmd)).pack(side=tk.LEFT, padx=3)
+        ttk.Button(actions, text="Download Device Log", command=self.download_stepper_log).pack(side=tk.RIGHT, padx=3)
+
+        status_row = ttk.Frame(tab)
+        status_row.pack(fill=tk.X, pady=(4, 0))
+        self.stepper_status_label = ttk.Label(status_row, text="Disconnected")
+        self.stepper_status_label.pack(side=tk.LEFT)
+        self.stepper_stats_label = ttk.Label(status_row, text="Drops: 0 | Payload: 10 | Steps: 0")
+        self.stepper_stats_label.pack(side=tk.RIGHT)
+
+    def _on_stepper_mode_change(self):
+        if self.stepper_mode.get() == "http":
+            self.stepper_serial_frame.pack_forget()
+            self.stepper_http_frame.pack(fill=tk.X, pady=2)
+        else:
+            self.stepper_http_frame.pack_forget()
+            self.stepper_serial_frame.pack(fill=tk.X, pady=2)
+
+    def _on_stepper_status_update(self, data):
+        def update():
+            self.stepper_status_label.config(text=f"ESP32: {data.get('status', 'UNKNOWN')}")
+            self.stepper_stats_label.config(
+                text=f"Drops: {data.get('total_drops', 0)} | Payload: {data.get('remaining_payload', 0)} | Steps: {data.get('total_steps', 0)}"
+            )
+        try:
+            self.root.after(0, update)
+        except tk.TclError:
+            pass
+
+    def toggle_stepper_connection(self):
+        if self.stepper_client.is_connected:
+            self.stepper_client.disconnect()
+            self.stepper_connect_button.config(text="Connect")
+            return
+        if self.stepper_mode.get() == "http":
+            host = self.stepper_ip_entry.get().strip()
+            try:
+                port = int(self.stepper_port_entry.get().strip() or "80")
+            except ValueError:
+                messagebox.showwarning("Invalid Port", "Port must be numeric.")
+                return
+            connected = bool(host) and self.stepper_client.connect_http(host, port)
+        else:
+            port = self.stepper_serial_port.get().strip()
+            connected = bool(port) and self.stepper_client.connect_serial(port, int(self.stepper_baud.get()))
+        if connected:
+            self.stepper_connect_button.config(text="Disconnect")
+        else:
+            messagebox.showerror("Connection Failed", "Could not connect to the ESP32.")
+
+    def send_stepper_cmd(self, command):
+        if not self.stepper_client.is_connected:
+            messagebox.showwarning("ESP32 Disconnected", "Connect to the ESP32 first.")
+            return
+        try:
+            steps = int(self.stepper_steps.get().strip() or "2048")
+            rpm = int(self.stepper_rpm.get().strip() or "5")
+        except ValueError:
+            messagebox.showwarning("Invalid Values", "Steps and RPM must be integers.")
+            return
+        self.stepper_client.send_command(command, steps=steps, speed=rpm)
+
+    def apply_stepper_config(self):
+        if not self.stepper_client.is_connected:
+            messagebox.showwarning("ESP32 Disconnected", "Connect to the ESP32 first.")
+            return
+        try:
+            steps = int(self.stepper_steps.get().strip())
+            rpm = int(self.stepper_rpm.get().strip())
+            payload = int(self.stepper_payload.get().strip())
+        except ValueError:
+            messagebox.showwarning("Invalid Values", "Steps, RPM, and payload must be integers.")
+            return
+        self.stepper_client.send_command("SET_CONFIG", steps=steps, speed=rpm, payload=payload)
+
+    def download_stepper_log(self):
+        if not self.stepper_client.is_connected:
+            messagebox.showwarning("ESP32 Disconnected", "Connect to the ESP32 first.")
+            return
+        output_dir = self.current_outdir or LOG_OUTPUT_DIR
+        os.makedirs(output_dir, exist_ok=True)
+        path = os.path.join(output_dir, f"stepper_log_{datetime.now():%Y%m%d_%H%M%S}.csv")
+        if self.stepper_client.download_flash_log(path):
+            messagebox.showinfo("Log Downloaded", f"Saved device log to:\n{path}")
+        else:
+            messagebox.showerror("Download Failed", "Could not download the ESP32 log.")
 
     def _create_tile(self, parent, title, initial_val, color):
         frame = tk.Frame(parent, bg="#f7fafc", bd=1, relief=tk.SOLID, padx=10, pady=6)
@@ -288,10 +446,13 @@ class TelemetryLoggerGUI:
         if not port_strings:
             self.port_combobox["values"] = ["Tidak ada port serial terdeteksi"]
             self.port_combobox.current(0)
+            self.stepper_serial_port["values"] = []
             self.log("[WARN] Tidak ditemukan port serial. Pastikan kabel/radio terpasang.")
         else:
             self.port_combobox["values"] = port_strings
             self.port_combobox.current(selected_index)
+            self.stepper_serial_port["values"] = [p.device for p in ports]
+            self.stepper_serial_port.current(0)
             self.log(f"[INFO] Ditemukan {len(port_strings)} port serial.")
 
     def get_selected_port_name(self):
@@ -516,13 +677,14 @@ class TelemetryLoggerGUI:
             if messagebox.askyesno("Konfirmasi Keluar", "Perekaman masih berjalan. Yakin ingin berhenti dan keluar?"):
                 self.stop_recording()
                 self.root.after(800, self._force_close)
-        elif self.is_connected:
-            self.disconnect_drone()
-            self.root.destroy()
         else:
+            self.stepper_client.disconnect()
+            if self.is_connected:
+                self.disconnect_drone()
             self.root.destroy()
 
     def _force_close(self):
+        self.stepper_client.disconnect()
         self.disconnect_drone()
         self.root.destroy()
 
