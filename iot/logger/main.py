@@ -70,9 +70,42 @@ def default_outdir():
     return os.path.join(LOG_OUTPUT_DIR, f"testflight_date_{datetime.now():%d-%m-%y_%H-%M}")
 
 
-def run_logger(
-    conn="auto",
-    baud=None,
+def connect_mavlink(conn="auto", baud=None, router=False, log_callback=None):
+    """Buka koneksi MAVLink dan tunggu heartbeat hingga terhubung. Return (master, kind, port, baud)."""
+    def log(msg):
+        print(msg)
+        if log_callback:
+            try:
+                log_callback(str(msg))
+            except Exception:
+                pass
+
+    conn_target = f"udpin:{config.ROUTER_HOST}:{config.ROUTER_PORT_LOGGER}" if router else conn
+    master, kind, port, baud = open_connection(conn_target, baud)
+    if kind == "network":
+        log(f"[INFO] Koneksi jaringan: {port}")
+    else:
+        log(f"[INFO] {port} @ {baud} baud (jenis: {kind})")
+
+    try:
+        log("[INFO] Menunggu heartbeat drone (maks 15 detik) ...")
+        if master.wait_heartbeat(timeout=15) is None:
+            err_msg = "[ERROR] Tidak ada heartbeat. Cek port, baudrate, dan kabel/radio."
+            log(err_msg)
+            raise RuntimeError(err_msg)
+        log(f"[OK] Terhubung ke drone: system {master.target_system}, component {master.target_component}")
+        return master, kind, port, baud
+    except Exception:
+        try:
+            master.close()
+        except Exception:
+            pass
+        raise
+
+
+def record_session(
+    master,
+    kind,
     router=False,
     stream_rate=None,
     csv_rate=config.DEFAULT_CSV_RATE,
@@ -84,8 +117,9 @@ def run_logger(
     stop_event=None,
     status_callback=None,
     log_callback=None,
+    close_master=True,
 ):
-    """Fungsi utama perekaman log MAVLink, dapat dipanggil dari CLI maupun GUI."""
+    """Jalankan perekaman log pada koneksi MAVLink yang sudah terhubung."""
     def log(msg):
         print(msg)
         if log_callback:
@@ -97,29 +131,19 @@ def run_logger(
     outdir = outdir or default_outdir()
     os.makedirs(outdir, exist_ok=True)
 
-    # 1. Koneksi (USB / radio telemetry / jaringan / router)
-    conn_target = f"udpin:{config.ROUTER_HOST}:{config.ROUTER_PORT_LOGGER}" if router else conn
-    master, kind, port, baud = open_connection(conn_target, baud)
-    if kind == "network":
-        log(f"[INFO] Koneksi jaringan: {port}")
-    else:
-        log(f"[INFO] {port} @ {baud} baud (jenis: {kind})")
-
     logger = None
     merged = None
     summary_tracker = None
     start = time.time()
     total = 0
+    bad_data = 0
 
     try:
-        log("[INFO] Menunggu heartbeat (maks 15 detik) ...")
-        if master.wait_heartbeat(timeout=15) is None:
-            err_msg = "[ERROR] Tidak ada heartbeat. Cek port, baudrate, dan kabel/radio."
-            log(err_msg)
-            raise RuntimeError(err_msg)
-        log(f"[OK] Terhubung: system {master.target_system}, component {master.target_component}")
+        # Kosongkan buffer paket lama sebelum mulai rekam sesi baru
+        while master.recv_match(blocking=False) is not None:
+            pass
 
-        # 2. Frekuensi stream sesuai jenis koneksi
+        # Frekuensi stream sesuai jenis koneksi
         if stream_rate is not None:
             effective_rate = max(1, stream_rate)
         elif router or kind == "telemetry":
@@ -139,17 +163,13 @@ def run_logger(
         if params:
             master.param_fetch_all()
 
-        # 3. Logger
         logger = TypeLogger(os.path.join(outdir, "by_message"))
         merged = MergedLogger(os.path.join(outdir, "merged.csv"), csv_rate, warmup)
         summary_tracker = SummaryTracker(datetime.now().isoformat(timespec="milliseconds"))
 
-        total = 0
-        bad_data = 0
         start = last_flush = time.time()
         log(f"[INFO] Merekam ke folder '{outdir}'. Tekan Stop atau Ctrl+C untuk berhenti.")
 
-        # 4. Loop utama
         while True:
             if stop_event and stop_event.is_set():
                 break
@@ -206,10 +226,11 @@ def run_logger(
             logger.close()
         if merged:
             merged.close()
-        try:
-            master.close()
-        except Exception:
-            pass
+        if close_master:
+            try:
+                master.close()
+            except Exception:
+                pass
         if logger:
             write_summary(outdir, logger.counts, total_time, total, tracker=summary_tracker)
             log(f"\n[INFO] Selesai. Total durasi: {total_time:.1f} detik | Total pesan: {total}")
@@ -219,12 +240,52 @@ def run_logger(
                     "elapsed": total_time,
                     "total": total,
                     "types": len(logger.counts) if logger else 0,
-                    "bad_data": bad_data if 'bad_data' in locals() else 0,
+                    "bad_data": bad_data,
                     "outdir": outdir,
                     "finished": True,
                 })
             except Exception:
                 pass
+
+
+def run_logger(
+    conn="auto",
+    baud=None,
+    router=False,
+    stream_rate=None,
+    csv_rate=config.DEFAULT_CSV_RATE,
+    warmup=5.0,
+    duration=0,
+    params=False,
+    all_intervals=False,
+    outdir=None,
+    stop_event=None,
+    status_callback=None,
+    log_callback=None,
+):
+    """Fungsi utama perekaman log MAVLink (connect + record) untuk CLI."""
+    master, kind, _, _ = connect_mavlink(
+        conn=conn,
+        baud=baud,
+        router=router,
+        log_callback=log_callback,
+    )
+    record_session(
+        master=master,
+        kind=kind,
+        router=router,
+        stream_rate=stream_rate,
+        csv_rate=csv_rate,
+        warmup=warmup,
+        duration=duration,
+        params=params,
+        all_intervals=all_intervals,
+        outdir=outdir,
+        stop_event=stop_event,
+        status_callback=status_callback,
+        log_callback=log_callback,
+        close_master=True,
+    )
 
 
 def main():

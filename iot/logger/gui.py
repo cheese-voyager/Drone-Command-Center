@@ -23,7 +23,7 @@ import serial.tools.list_ports
 import config
 from connection import classify_port
 from telemetry_router import TelemetryRouter
-from main import run_logger, default_outdir, LOG_OUTPUT_DIR
+from main import connect_mavlink, record_session, default_outdir, LOG_OUTPUT_DIR
 
 
 class TelemetryLoggerGUI:
@@ -41,8 +41,13 @@ class TelemetryLoggerGUI:
             pass
 
         # State aplikasi
-        self.is_running = False
+        self.is_connected = False
+        self.is_connecting = False
+        self.is_recording = False
         self.router_instance = None
+        self.master = None
+        self.conn_kind = None
+        self.conn_use_router = True
         self.stop_event = threading.Event()
         self.logger_thread = None
         self.current_outdir = None
@@ -173,36 +178,50 @@ class TelemetryLoggerGUI:
         self.tile_msgs = self._create_tile(dash_frame, "Total Pesan", "0", "#2c7a7b")
         self.tile_traffic = self._create_tile(dash_frame, "Trafik Router", "0 KB", "#744210")
 
-        # 5. Tombol Aksi
+        # 5. Tombol Aksi (2 Langkah: Hubungkan dulu, lalu Mulai Rekam)
         btn_frame = ttk.Frame(main_frame)
         btn_frame.pack(fill=tk.X, pady=(0, 10))
 
+        self.btn_connect = tk.Button(
+            btn_frame,
+            text="🔌 HUBUNGKAN DRONE",
+            bg="#1565c0",
+            fg="white",
+            font=("Segoe UI", 10, "bold"),
+            relief=tk.FLAT,
+            padx=14,
+            pady=8,
+            command=self.toggle_connection
+        )
+        self.btn_connect.pack(side=tk.LEFT, padx=(0, 8))
+
         self.btn_start = tk.Button(
             btn_frame,
-            text="▶ MULAI REKAM & ROUTER",
-            bg="#2e7d32",
+            text="▶ MULAI REKAM",
+            bg="#a5d6a7",
             fg="white",
-            font=("Segoe UI", 11, "bold"),
+            font=("Segoe UI", 10, "bold"),
             relief=tk.FLAT,
-            padx=18,
+            padx=14,
             pady=8,
-            command=self.start_operation
+            state=tk.DISABLED,
+            command=self.start_recording
         )
-        self.btn_start.pack(side=tk.LEFT, padx=(0, 10))
+        self.btn_start.pack(side=tk.LEFT, padx=(0, 8))
 
         self.btn_stop = tk.Button(
             btn_frame,
-            text="⏹ BERHENTI",
-            bg="#c62828",
+            text="⏹ BERHENTI REKAM",
+            bg="#ef9a9a",
             fg="white",
-            font=("Segoe UI", 11, "bold"),
+            font=("Segoe UI", 10, "bold"),
             relief=tk.FLAT,
-            padx=18,
+            padx=14,
             pady=8,
             state=tk.DISABLED,
-            command=self.stop_operation
+            command=self.stop_recording
         )
-        self.btn_stop.pack(side=tk.LEFT, padx=(0, 10))
+        self.btn_stop.pack(side=tk.LEFT, padx=(0, 8))
 
         self.btn_open_folder = ttk.Button(
             btn_frame,
@@ -241,10 +260,8 @@ class TelemetryLoggerGUI:
     def _on_mode_change(self):
         if self.mode_var.get() == "router":
             self.mp_hint_frame.pack(fill=tk.X, pady=(8, 0))
-            self.btn_start.config(text="▶ MULAI REKAM & ROUTER")
         else:
             self.mp_hint_frame.pack_forget()
-            self.btn_start.config(text="▶ MULAI REKAM (LANGSUNG)")
 
     def log(self, message):
         """Append log message to the log box safely from any thread."""
@@ -283,127 +300,231 @@ class TelemetryLoggerGUI:
             return None
         return val.split(":")[0].strip()
 
-    def start_operation(self):
+    def toggle_connection(self):
+        if self.is_connecting:
+            return
+        if self.is_connected:
+            self.disconnect_drone()
+        else:
+            self.connect_drone()
+
+    def connect_drone(self):
         port_name = self.get_selected_port_name()
         if not port_name:
             messagebox.showerror("Error", "Silakan pilih Port Serial yang valid.")
             return
 
         baud = int(self.baud_var.get())
-        mode = self.mode_var.get()
-        csv_rate = float(self.csv_rate_var.get())
-        fetch_params = self.params_var.get()
+        use_router = (self.mode_var.get() == "router")
 
-        self.is_running = True
-        self.stop_event.clear()
-        self.btn_start.config(state=tk.DISABLED, bg="#81c784")
-        self.btn_stop.config(state=tk.NORMAL)
+        self.is_connecting = True
+        self.btn_connect.config(state=tk.DISABLED, text="⏳ MENGHUBUNGKAN...", bg="#90caf9")
+        self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
         self.port_combobox.config(state=tk.DISABLED)
         self.baud_combobox.config(state=tk.DISABLED)
         self.tile_status.config(text="MENGHUBUNGKAN...", fg="#d69e2e")
 
-        outdir = default_outdir()
-        self.current_outdir = outdir
-
         def worker():
+            router_inst = None
             try:
-                # 1. Start router if in router mode
-                if mode == "router":
+                if use_router:
                     self.log(f"[ROUTER] Membuka {port_name} @ {baud} baud ...")
-                    self.router_instance = TelemetryRouter(
+                    router_inst = TelemetryRouter(
                         port=port_name,
                         baud=baud,
                         mp_port=config.ROUTER_PORT_MP,
                         logger_port=config.ROUTER_PORT_LOGGER,
-                        bind_port=0,  # 0 = Otomatis pilih port bebas (mencegah WinError 10048)
+                        bind_port=0,
                     )
-                    self.router_instance.start_background()
-                    self.log(f"[ROUTER] Berjalan! (Port lokal dinamis: {self.router_instance.actual_port})")
-                    self.log("👉 Mission Planner dapat langsung Connect via UDP port 14550.")
-                    time.sleep(0.5)
+                    router_inst.start_background()
+                    self.log(f"[ROUTER] Aktif (port dinamis: {router_inst.actual_port}). Mission Planner: UDP 14550.")
+                    time.sleep(0.3)
 
-                # 2. Run Logger
-                self.tile_status.config(text="MEREKAM", fg="#27ae60")
-                use_router = (mode == "router")
-                conn_arg = "auto" if not use_router else None
+                conn_arg = f"udpin:{config.ROUTER_HOST}:{config.ROUTER_PORT_LOGGER}" if use_router else port_name
+                baud_arg = None if use_router else baud
 
-                def on_status_update(stats):
-                    def _update_ui():
-                        elapsed_s = int(stats.get("elapsed", 0))
-                        hrs, rem = divmod(elapsed_s, 3600)
-                        mins, secs = divmod(rem, 60)
-                        time_str = f"{hrs:02d}:{mins:02d}:{secs:02d}"
-                        self.tile_time.config(text=time_str)
-                        self.tile_msgs.config(text=f"{stats.get('total', 0)} ({stats.get('types', 0)} tipe)")
-
-                        if self.router_instance:
-                            r_stats = self.router_instance.get_stats()
-                            down_kb = r_stats["bytes_down"] / 1024.0
-                            up_kb = r_stats["bytes_up"] / 1024.0
-                            self.tile_traffic.config(text=f"↓{down_kb:.0f}K ↑{up_kb:.0f}K")
-                    self.root.after(0, _update_ui)
-
-                run_logger(
-                    conn=port_name if not use_router else f"udpin:{config.ROUTER_HOST}:{config.ROUTER_PORT_LOGGER}",
-                    baud=baud if not use_router else None,
+                master, kind, _, _ = connect_mavlink(
+                    conn=conn_arg,
+                    baud=baud_arg,
                     router=use_router,
-                    csv_rate=csv_rate,
-                    params=fetch_params,
-                    outdir=outdir,
-                    stop_event=self.stop_event,
-                    status_callback=on_status_update,
                     log_callback=self.log,
                 )
 
+                def _on_connected():
+                    self.is_connecting = False
+                    self.is_connected = True
+                    self.router_instance = router_inst
+                    self.master = master
+                    self.conn_kind = kind
+                    self.conn_use_router = use_router
+                    self.btn_connect.config(state=tk.NORMAL, text="🔌 PUTUSKAN KONEKSI", bg="#e65100")
+                    self.btn_start.config(state=tk.NORMAL, bg="#2e7d32")
+                    self.tile_status.config(text=f"TERHUBUNG (Sys {master.target_system})", fg="#1565c0")
+                    self.log("[SIAP] Drone terhubung! Klik '▶ MULAI REKAM' saat siap merekam.")
+                    self._poll_router_traffic()
+
+                self.root.after(0, _on_connected)
+
             except Exception as e:
-                self.log(f"[ERROR] {e}")
-                self.root.after(0, lambda: messagebox.showerror("Error Perekaman", str(e)))
-            finally:
-                self.root.after(0, self._cleanup_after_stop)
+                err_msg = str(e)
+                if router_inst:
+                    try:
+                        router_inst.stop()
+                    except Exception:
+                        pass
+                self.log(f"[ERROR] Gagal terhubung: {err_msg}")
 
-        self.logger_thread = threading.Thread(target=worker, daemon=True)
-        self.logger_thread.start()
+                def _on_connect_fail():
+                    self.is_connecting = False
+                    self.is_connected = False
+                    self.btn_connect.config(state=tk.NORMAL, text="🔌 HUBUNGKAN DRONE", bg="#1565c0")
+                    self.port_combobox.config(state="readonly")
+                    self.baud_combobox.config(state="readonly")
+                    self.tile_status.config(text="GAGAL TERHUBUNG", fg="#c62828")
+                    messagebox.showerror("Gagal Terhubung ke Drone", err_msg)
 
-    def stop_operation(self):
-        if not self.is_running:
+                self.root.after(0, _on_connect_fail)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _poll_router_traffic(self):
+        if not self.is_connected:
             return
-        self.log("[INFO] Menghentikan proses perekaman dan router...")
-        self.tile_status.config(text="MENUTUP FILE...", fg="#d69e2e")
-        self.stop_event.set()
-        if self.router_instance:
-            self.router_instance.stop()
-            self.router_instance = None
+        if self.router_instance and not self.is_recording:
+            r_stats = self.router_instance.get_stats()
+            down_kb = r_stats["bytes_down"] / 1024.0
+            up_kb = r_stats["bytes_up"] / 1024.0
+            self.tile_traffic.config(text=f"↓{down_kb:.0f}K ↑{up_kb:.0f}K")
+        self.root.after(1000, self._poll_router_traffic)
 
-    def _cleanup_after_stop(self):
+    def disconnect_drone(self):
+        if self.is_recording:
+            messagebox.showwarning("Peringatan", "Hentikan perekaman terlebih dahulu sebelum memutus koneksi.")
+            return
+        self.log("[INFO] Memutus koneksi drone dan router...")
+        self.is_connected = False
+        if self.master:
+            try:
+                self.master.close()
+            except Exception:
+                pass
+            self.master = None
         if self.router_instance:
             try:
                 self.router_instance.stop()
             except Exception:
                 pass
             self.router_instance = None
-        self.is_running = False
-        self.btn_start.config(state=tk.NORMAL, bg="#2e7d32")
-        self.btn_stop.config(state=tk.DISABLED)
+
+        self.btn_connect.config(state=tk.NORMAL, text="🔌 HUBUNGKAN DRONE", bg="#1565c0")
+        self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
+        self.btn_stop.config(state=tk.DISABLED, bg="#ef9a9a")
         self.port_combobox.config(state="readonly")
         self.baud_combobox.config(state="readonly")
-        self.tile_status.config(text="SELESAI / IDLE", fg="#4a5568")
-        self.log("[OK] Sesi selesai. Seluruh file CSV tersimpan rapi.")
+        self.tile_status.config(text="TERPUTUS / SIAP", fg="#4a5568")
+        self.log("[OK] Koneksi diputus.")
+
+    def start_recording(self):
+        if not self.is_connected or not self.master or self.is_recording:
+            return
+
+        csv_rate = float(self.csv_rate_var.get())
+        fetch_params = self.params_var.get()
+
+        self.is_recording = True
+        self.stop_event.clear()
+        self.btn_connect.config(state=tk.DISABLED, bg="#90caf9")
+        self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
+        self.btn_stop.config(state=tk.NORMAL, bg="#c62828")
+        self.tile_status.config(text="MEREKAM", fg="#27ae60")
+        self.tile_time.config(text="00:00:00")
+        self.tile_msgs.config(text="0")
+
+        outdir = default_outdir()
+        self.current_outdir = outdir
+
+        def on_status_update(stats):
+            def _update_ui():
+                elapsed_s = int(stats.get("elapsed", 0))
+                hrs, rem = divmod(elapsed_s, 3600)
+                mins, secs = divmod(rem, 60)
+                self.tile_time.config(text=f"{hrs:02d}:{mins:02d}:{secs:02d}")
+                self.tile_msgs.config(text=f"{stats.get('total', 0)} ({stats.get('types', 0)} tipe)")
+
+                if self.router_instance:
+                    r_stats = self.router_instance.get_stats()
+                    down_kb = r_stats["bytes_down"] / 1024.0
+                    up_kb = r_stats["bytes_up"] / 1024.0
+                    self.tile_traffic.config(text=f"↓{down_kb:.0f}K ↑{up_kb:.0f}K")
+            self.root.after(0, _update_ui)
+
+        def worker():
+            try:
+                record_session(
+                    master=self.master,
+                    kind=self.conn_kind,
+                    router=self.conn_use_router,
+                    csv_rate=csv_rate,
+                    params=fetch_params,
+                    outdir=outdir,
+                    stop_event=self.stop_event,
+                    status_callback=on_status_update,
+                    log_callback=self.log,
+                    close_master=False,
+                )
+            except Exception as e:
+                err_msg = str(e)
+                self.log(f"[ERROR] {err_msg}")
+                self.root.after(0, lambda: messagebox.showerror("Error Perekaman", err_msg))
+            finally:
+                self.root.after(0, self._cleanup_after_recording)
+
+        self.logger_thread = threading.Thread(target=worker, daemon=True)
+        self.logger_thread.start()
+
+    def stop_recording(self):
+        if not self.is_recording:
+            return
+        self.log("[INFO] Menghentikan perekaman & menyimpan file CSV/JSON...")
+        self.tile_status.config(text="MENYIMPAN...", fg="#d69e2e")
+        self.btn_stop.config(state=tk.DISABLED, bg="#ef9a9a")
+        self.stop_event.set()
+
+    def _cleanup_after_recording(self):
+        self.is_recording = False
+        self.btn_stop.config(state=tk.DISABLED, bg="#ef9a9a")
+        if self.is_connected and self.master:
+            self.btn_connect.config(state=tk.NORMAL, text="🔌 PUTUSKAN KONEKSI", bg="#e65100")
+            self.btn_start.config(state=tk.NORMAL, bg="#2e7d32")
+            self.tile_status.config(text=f"TERHUBUNG (Sys {self.master.target_system})", fg="#1565c0")
+        else:
+            self.btn_connect.config(state=tk.NORMAL, text="🔌 HUBUNGKAN DRONE", bg="#1565c0")
+            self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
+            self.tile_status.config(text="TERPUTUS / SIAP", fg="#4a5568")
+        self.log("[OK] Sesi rekaman selesai. Seluruh file CSV & flight_summary.json tersimpan.")
 
     def open_output_folder(self):
         os.makedirs(LOG_OUTPUT_DIR, exist_ok=True)
         folder = self.current_outdir if self.current_outdir and os.path.exists(self.current_outdir) else LOG_OUTPUT_DIR
         try:
             os.startfile(folder)
-        except Exception as e:
+        except Exception:
             messagebox.showinfo("Folder Output", f"Lokasi folder:\n{folder}")
 
     def on_close(self):
-        if self.is_running:
+        if self.is_recording:
             if messagebox.askyesno("Konfirmasi Keluar", "Perekaman masih berjalan. Yakin ingin berhenti dan keluar?"):
-                self.stop_operation()
-                self.root.after(800, self.root.destroy)
+                self.stop_recording()
+                self.root.after(800, self._force_close)
+        elif self.is_connected:
+            self.disconnect_drone()
+            self.root.destroy()
         else:
             self.root.destroy()
+
+    def _force_close(self):
+        self.disconnect_drone()
+        self.root.destroy()
 
 
 def main():

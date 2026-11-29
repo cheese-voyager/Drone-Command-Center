@@ -92,4 +92,8 @@ pixhawk_*/
 testflight_*/
 *.tlog
 
+# --- Local AI / Agent Context ---
+iot/logger/CONTEXT.md
+iot/logger/AGENT.md
+
 
