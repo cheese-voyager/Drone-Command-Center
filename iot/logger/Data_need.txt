@@ -2,9 +2,9 @@ Battery	:	- Battery percentage
 		- Battery Ampere
 		- Battery Voltage
 		- Battery size/spec
-		- Battery Prediction
+		- Battery Prediction (?)
 Signal	: 	- Signal strength status
-		- Distance from GCS to Drone
+		- Distance from GCS to Drone (logic: drone to home)
 Speed	:	- Real-time Speed (m/s)
 		- Average Speed 
 		- Peak/Top speed
@@ -14,14 +14,14 @@ Distance: 	- Total distance TargetL
 		- Distance already covered
 		- Distance that were not covered yet
 		- Distance that cant be covered due to issue or cancelled plan
-Dropper:	- Seed-Bomb Carried
-		- Seed-Bomb Dropped
-		- Remaining Seed-Bomb
-		- Seed-Bomb Dropped Coordinate
-		- Dropped Seed-Bomb Time History
-		- Type of Seed-Bomb Carried
-		- Weight of Seed-Bomb individually or total
+Dropper:	- Seed-Bomb Carried (input manual)
+		- Seed-Bomb Dropped (logic)
+		- Remaining Seed-Bomb (logic)
+		- Seed-Bomb Dropped Coordinate (logic)
+		- Dropped Seed-Bomb Time History ()
+		- Type of Seed-Bomb Carried (input)
+		- Weight of Seed-Bomb individually or total (input / opsional)
 IMU:		- IDK, add later when i done my research
 Camera:		- Live feed
 		- FPS if needed for graphical data
-		- Map
+		- Mapping (opsional)

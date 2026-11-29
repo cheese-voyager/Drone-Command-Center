@@ -3,7 +3,7 @@
 main.py - Rekam SEMUA pesan MAVLink dari Pixhawk 2.4.8 ke CSV.
 
 Struktur file:
-    main.py            program utama (jalankan ini)
+    main.py            program utama (jalanin ini)
     config.py          konstanta & default
     connection.py      deteksi USB / radio telemetry / UDP (if-else) + buka koneksi
     stream.py          minta Pixhawk mengirim semua stream
@@ -33,7 +33,7 @@ import config
 from connection import open_connection
 from merged_logger import MergedLogger
 from stream import request_data
-from summary import write_summary
+from summary import SummaryTracker, write_summary
 from type_logger import TypeLogger
 
 
@@ -107,6 +107,7 @@ def run_logger(
 
     logger = None
     merged = None
+    summary_tracker = None
     start = time.time()
     total = 0
 
@@ -141,6 +142,7 @@ def run_logger(
         # 3. Logger
         logger = TypeLogger(os.path.join(outdir, "by_message"))
         merged = MergedLogger(os.path.join(outdir, "merged.csv"), csv_rate, warmup)
+        summary_tracker = SummaryTracker(datetime.now().isoformat(timespec="milliseconds"))
 
         total = 0
         bad_data = 0
@@ -163,9 +165,17 @@ def run_logger(
                 t = msg.get_type()
                 if t == "BAD_DATA":
                     bad_data += 1
+                    summary_tracker.record_bad_data()
                 elif not t.startswith("UNKNOWN"):
-                    logger.write(msg, datetime.now().isoformat(timespec="milliseconds"), elapsed)
+                    host_iso = datetime.now().isoformat(timespec="milliseconds")
+                    logger.write(msg, host_iso, elapsed)
                     merged.update(msg, master.target_system)
+                    summary_tracker.update(msg, host_iso, elapsed, master.target_system)
+                    if t == "HEARTBEAT":
+                        try:
+                            summary_tracker.record_flight_mode(master.flightmode)
+                        except Exception:
+                            pass
                     total += 1
 
             merged.tick(master, now, start)
@@ -201,7 +211,7 @@ def run_logger(
         except Exception:
             pass
         if logger:
-            write_summary(outdir, logger.counts, total_time, total)
+            write_summary(outdir, logger.counts, total_time, total, tracker=summary_tracker)
             log(f"\n[INFO] Selesai. Total durasi: {total_time:.1f} detik | Total pesan: {total}")
         if status_callback:
             try:

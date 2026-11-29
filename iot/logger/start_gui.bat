@@ -10,3 +10,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] GUI tertutup dengan pesan error: %ERRORLEVEL%
     pause
 )
+?
