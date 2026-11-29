@@ -231,6 +231,16 @@ def record_session(
                 master.close()
             except Exception:
                 pass
+        else:
+            for attr in ("logfile", "logfile_raw"):
+                lf = getattr(master, attr, None)
+                if lf is not None:
+                    try:
+                        lf.flush()
+                        lf.close()
+                    except Exception:
+                        pass
+                    setattr(master, attr, None)
         if logger:
             write_summary(outdir, logger.counts, total_time, total, tracker=summary_tracker)
             log(f"\n[INFO] Selesai. Total durasi: {total_time:.1f} detik | Total pesan: {total}")
