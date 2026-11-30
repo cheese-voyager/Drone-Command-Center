@@ -18,6 +18,7 @@ export function ThrusterTestForm() {
   const [durationS, setDurationS] = useState(String(DEFAULT_TEST_DURATION_S));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
+  const [lastResult, setLastResult] = useState<ThrusterTestResponse | null>(null);
 
   const isMotor = target !== "seeder";
   const maxThrust = isMotor ? MOTOR_TEST_MAX_PERCENT : 100;
@@ -25,14 +26,15 @@ export function ThrusterTestForm() {
   const run = async () => {
     setBusy(true);
     setError(undefined);
+    setLastResult(null);
     try {
       const result = await send<ThrusterTestResponse>("thruster-test", {
         target,
         thrust_percent: Number(thrustPercent),
         duration_s: Number(durationS),
       });
+      setLastResult(result);
       push("Tes thruster dikirim. Berhenti otomatis setelah durasi.", "ok");
-      void result;
       void url;
     } catch (e) {
       const commandError = e as CommandError;
@@ -81,6 +83,28 @@ export function ThrusterTestForm() {
       <Button variant="primary" onClick={() => void run()} loading={busy}>
         Jalankan Tes
       </Button>
+      {lastResult ? (
+        <dl className="kv" style={{ marginTop: "var(--space-3)" }}>
+          <dt>Target</dt>
+          <dd>{lastResult.target}</dd>
+          <dt>Thrust terkirim</dt>
+          <dd>{lastResult.thrust.toFixed(0)}%</dd>
+          <dt>Durasi</dt>
+          <dd>{lastResult.duration.toFixed(1)} s</dd>
+          {lastResult.pwm !== null ? (
+            <>
+              <dt>PWM servo</dt>
+              <dd>{lastResult.pwm} µs</dd>
+            </>
+          ) : null}
+          {lastResult.total_duration !== null ? (
+            <>
+              <dt>Total durasi semua motor</dt>
+              <dd>{lastResult.total_duration.toFixed(1)} s</dd>
+            </>
+          ) : null}
+        </dl>
+      ) : null}
     </div>
   );
 }

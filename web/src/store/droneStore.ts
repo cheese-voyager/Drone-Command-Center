@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { DroneClient } from "../api/droneMqtt";
-import type { CommandName, DropRecord, DroneStatus, TelemetrySample } from "../types";
+import type { CommandName, DropConfig, DropRecord, DroneStatus, TelemetrySample } from "../types";
 
 const MAX_HISTORY = 1800;
 
@@ -29,6 +29,7 @@ interface DroneStoreState {
   status: DroneStatus | null;
   history: TelemetrySample[];
   drops: DropRecord[];
+  dropConfig: DropConfig | null;
   backendOnline: boolean;
   stale: boolean;
   lastDrop: DropRecord | null;
@@ -42,6 +43,7 @@ interface DroneStoreState {
   setLastDrop: (drop: DropRecord) => void;
   pushDrop: (drop: DropRecord) => void;
   resetDrops: () => void;
+  setDropConfig: (config: DropConfig | null) => void;
   setError: (error: string | null) => void;
   setStale: (stale: boolean) => void;
   send: <T>(cmd: CommandName, body?: object, timeoutMs?: number) => Promise<T>;
@@ -52,6 +54,7 @@ export const useDroneStore = create<DroneStoreState>((set, get) => ({
   status: null,
   history: [],
   drops: [],
+  dropConfig: null,
   backendOnline: false,
   stale: false,
   lastDrop: null,
@@ -77,6 +80,7 @@ export const useDroneStore = create<DroneStoreState>((set, get) => ({
       lastDrop: drop,
     })),
   resetDrops: () => set({ drops: [] }),
+  setDropConfig: (dropConfig) => set({ dropConfig }),
   setError: (error) => set({ error }),
   setStale: (stale) => set({ stale }),
   send: async <T>(cmd: CommandName, body?: object, timeoutMs = 5000): Promise<T> => {

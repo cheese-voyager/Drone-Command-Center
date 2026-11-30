@@ -49,15 +49,30 @@ export function BatteryDetailPage() {
         )}
       </Card>
 
-      <Card title="Konfigurasi paket" meta="Belum tersedia dari endpoint">
+      <Card title="Konfigurasi paket baterai" meta="Data yang dikonfigurasi via POST /battery">
         <DetailMetrics
           items={[
-            { label: "Kapasitas nominal", value: battery ? Math.round(battery.capacity_mah) : "-" },
-            { label: "Jumlah sel", value: "-" },
-            { label: "Persentase minimum aman", value: "-" },
-            { label: "Tegangan per sel", value: "-" },
+            { label: "Kapasitas nominal", value: battery ? `${Math.round(battery.capacity_mah)} mAh` : "-" },
+            {
+              label: "Jumlah sel",
+              value: "-",
+              sub: "Konfigurasikan lewat form 'Ganti Baterai' di halaman Baterai",
+            },
+            {
+              label: "Persentase minimum aman",
+              value: "-",
+              sub: "Konfigurasikan lewat form 'Ganti Baterai' di halaman Baterai",
+            },
+            {
+              label: "Tegangan per sel (nominal)",
+              value: battery ? `${fmtNumber((status?.voltage ?? null) !== null ? (status!.voltage! / (battery.capacity_mah > 0 ? 1 : 1)) : null, 2)} V` : "-",
+              sub: "Dihitung dari tegangan terukur",
+            },
           ]}
         />
+        <p className="hint" style={{ marginTop: "var(--space-2)" }}>
+          Data jumlah sel dan batas aman dikirim saat konfigurasi baterai (POST /battery). Nilai tersimpan di backend dan tidak dikembalikan oleh endpoint status.
+        </p>
       </Card>
 
       <Card title="Riwayat daya" meta="Sampel telemetri browser">

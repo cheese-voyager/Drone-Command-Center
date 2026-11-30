@@ -1,5 +1,5 @@
 import { ENDPOINTS } from "./endpoints";
-import type { DroneStatus, DropRecord, MqttInfo } from "../types";
+import type { DropConfig, DroneStatus, DropRecord, MqttInfo } from "../types";
 
 export class ApiError extends Error {
   status: number;
@@ -53,6 +53,8 @@ export const fetchDrops = (apiUrl: string) => api<DropRecord[]>(apiUrl, ENDPOINT
 export const fetchMqttInfo = (apiUrl: string) => api<MqttInfo>(apiUrl, ENDPOINTS.mqtt);
 
 export const fetchDebugMavlink = (apiUrl: string) => api<unknown>(apiUrl, ENDPOINTS.debugMavlink);
+
+export const fetchDropConfig = (apiUrl: string) => api<DropConfig>(apiUrl, ENDPOINTS.dropConfig);
 
 export const apiCommand = async <T>(apiUrl: string, path: string, body?: unknown): Promise<T> => {
   const init = body === undefined ? { method: "POST" } : { method: "POST", body: JSON.stringify(body) };

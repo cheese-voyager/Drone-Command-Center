@@ -4,17 +4,20 @@ import { Slider } from "../ui/Slider";
 import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
-import { useBackendUrl } from "../../hooks/useBackendUrl";
+import { DEFAULT_DROP_CONFIG } from "../../utils/constants";
 import type { DropConfig } from "../../types";
 
 export function DropConfigForm() {
-  const [thrustPercent, setThrustPercent] = useState("70");
-  const [durationS, setDurationS] = useState("1.5");
+  const dropConfig = useDroneStore((state) => state.dropConfig);
+  const setDropConfig = useDroneStore((state) => state.setDropConfig);
+  const activeConfig = dropConfig ?? DEFAULT_DROP_CONFIG;
+
+  const [thrustPercent, setThrustPercent] = useState(String(activeConfig.thrust_percent));
+  const [durationS, setDurationS] = useState(String(activeConfig.duration_s));
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const send = useDroneStore((state) => state.send);
   const { push } = useToast();
-  const url = useBackendUrl();
 
   const save = async () => {
     setBusy(true);
@@ -24,9 +27,8 @@ export function DropConfigForm() {
         thrust_percent: Number(thrustPercent),
         duration_s: Number(durationS),
       });
+      setDropConfig(result);
       push("Pengaturan drop disimpan.", "ok");
-      void result;
-      void url;
     } catch (e) {
       const commandError = e as CommandError;
       setError(commandError.code ?? "drop_config_failed");
@@ -39,6 +41,14 @@ export function DropConfigForm() {
   return (
     <div className="card card-pad">
       <div className="section-title">Pengaturan Drop</div>
+      <dl className="kv" style={{ marginBottom: "var(--space-3)" }}>
+        <dt>Channel servo</dt>
+        <dd>Ch{activeConfig.servo_channel}</dd>
+        <dt>PWM</dt>
+        <dd>{activeConfig.pwm_min} – {activeConfig.pwm_max} µs</dd>
+        <dt>Benih per drop</dt>
+        <dd>{activeConfig.seeds_per_drop}</dd>
+      </dl>
       <Slider
         label="Thrust (%)"
         min={0}

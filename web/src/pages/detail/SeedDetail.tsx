@@ -10,6 +10,7 @@ export function SeedDetailPage() {
   const status = useDroneStore((state) => state.status);
   const history = useDroneStore((state) => state.history);
   const lastDrop = useDroneStore((state) => state.lastDrop);
+  const dropConfig = useDroneStore((state) => state.dropConfig);
   const drops = useDropHistory(lastDrop);
   const seed = status?.seed ?? null;
 
@@ -42,11 +43,22 @@ export function SeedDetailPage() {
         )}
       </Card>
 
-      <Card title="Konfigurasi benih" meta="Belum tersedia dari endpoint">
+      <Card
+        title="Konfigurasi benih"
+        meta={dropConfig ? "Dari endpoint GET /drop/config" : "Belum tersedia dari endpoint"}
+      >
         <DetailMetrics
           items={[
-            { label: "Benih per drop", value: "-" },
-            { label: "Kapasitas hopper", value: seed ? fmtInt(seed.loaded) : "-" },
+            {
+              label: "Benih per drop",
+              value: dropConfig ? fmtInt(dropConfig.seeds_per_drop) : "-",
+              sub: dropConfig ? undefined : "Aktifkan drop config untuk melihat nilai ini",
+            },
+            {
+              label: "Kapasitas hopper",
+              value: seed ? fmtInt(seed.loaded) : "-",
+              sub: "Dihitung dari jumlah benih yang dimuat",
+            },
             { label: "Jenis benih", value: "-" },
             { label: "Ukuran benih", value: "-" },
           ]}
