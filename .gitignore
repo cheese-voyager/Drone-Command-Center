@@ -95,5 +95,6 @@ testflight_*/
 # --- Local AI / Agent Context ---
 iot/logger/CONTEXT.md
 iot/logger/AGENT.md
+iot/logger/DATA_NEED_LOG_ASSESSMENT.md
 
 
