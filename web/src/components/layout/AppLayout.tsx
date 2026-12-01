@@ -5,12 +5,18 @@ import { Topbar } from "./Topbar";
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   return (
     <div className="app-shell">
       <Topbar onMenuClick={() => setSidebarOpen((open) => !open)} />
-      <div className="app-body">
-        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <div className={`app-body${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`}>
+        <Sidebar
+          open={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={() => setSidebarOpen(false)}
+          onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
+        />
         <main className="app-content app-main">
           <Outlet />
         </main>

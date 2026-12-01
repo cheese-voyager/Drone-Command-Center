@@ -103,7 +103,17 @@ function IconSettings() {
   );
 }
 
-export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Sidebar({
+  open,
+  collapsed,
+  onClose,
+  onToggleCollapse,
+}: {
+  open: boolean;
+  collapsed: boolean;
+  onClose: () => void;
+  onToggleCollapse: () => void;
+}) {
   const backendOnline = useDroneStore((state) => state.backendOnline);
   const connecting = useDroneStore((state) => state.connecting);
   const status = useDroneStore((state) => state.status);
@@ -128,38 +138,78 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
   const renderItems = (items: NavItem[]) =>
     items.map((item) => (
-      <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={onClose}>
+      <NavLink key={item.to} to={item.to} end={item.to === "/"} title={collapsed ? item.label : undefined} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={onClose}>
         {item.icon}
         <span>{item.label}</span>
       </NavLink>
     ));
 
+  const airframeLabel = status === null ? "Menunggu telemetri" : status.connected ? "Airframe terhubung" : "Airframe terputus";
+
   return (
-    <aside className={`app-sidebar ${open ? "open" : ""}`}>
+    <aside className={`app-sidebar${open ? " open" : ""}${collapsed ? " collapsed" : ""}`}>
+      <div className="sidebar-head">
+        <div className="sidebar-head-copy">
+          <span className="sidebar-overline">GROUND STATION</span>
+          <strong>Flight systems</strong>
+        </div>
+        <button
+          type="button"
+          className="sidebar-collapse"
+          onClick={onToggleCollapse}
+          aria-label={collapsed ? "Perbesar navigasi" : "Kecilkan navigasi"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Perbesar navigasi" : "Kecilkan navigasi"}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {collapsed ? <path d="m9 18 6-6-6-6" /> : <path d="m15 18-6-6 6-6" />}
+          </svg>
+        </button>
+      </div>
+      <div className="sidebar-device" title={airframeLabel}>
+        <span className={`sidebar-device-light ${status === null ? "pending" : status.connected ? "online" : "offline"}`} />
+        <div className="sidebar-device-copy">
+          <span>{airframeLabel}</span>
+          <strong>{status?.mode ? status.mode.replace(/_/g, " ") : "MODE —"}</strong>
+        </div>
+        <span className={`sidebar-device-state ${status === null ? "pending" : status.connected ? "online" : "offline"}`}>
+          {status === null ? "WAIT" : status.connected ? "LINK" : "LOST"}
+        </span>
+      </div>
       <nav className="nav" aria-label="Navigasi utama">
-        <div className="nav-section">Operasi</div>
+        <div className="nav-section"><span>Operasi</span><small>04</small></div>
         {renderItems(operations)}
-        <div className="nav-section">Sistem</div>
+        <div className="nav-section"><span>Sistem</span><small>06</small></div>
         {renderItems(system)}
       </nav>
       <div className="sidebar-footer">
-        <span className="title">Tautan data</span>
+        <div className="sidebar-footer-head">
+          <span className="title">Tautan data</span>
+          <span className={`sidebar-live-tag ${backendOnline && mqttConnected ? "is-live" : ""}`}>
+            {backendOnline && mqttConnected ? "LIVE" : "CHECK"}
+          </span>
+        </div>
         <div className="row">
-          <span>API status</span>
+          <span><i className={`sidebar-status-dot ${backendOnline ? "ok" : connecting ? "warn" : "error"}`} />API status</span>
           <b>{backendOnline ? "online" : connecting ? "connecting" : "offline"}</b>
         </div>
         <div className="row">
-          <span>MQTT browser</span>
+          <span><i className={`sidebar-status-dot ${mqttConnected ? "ok" : connecting ? "warn" : "error"}`} />MQTT browser</span>
           <b>{mqttConnected ? "terhubung" : connecting ? "connecting" : "terputus"}</b>
         </div>
         <div className="row">
-          <span>Pixhawk</span>
+          <span><i className={`sidebar-status-dot ${status === null ? "warn" : status.connected ? "ok" : "error"}`} />Pixhawk</span>
           <b>{pixhawk}</b>
         </div>
         <div className="row">
-          <span>Telemetri</span>
+          <span><i className={`sidebar-status-dot ${status === null || stale ? "warn" : "ok"}`} />Telemetri</span>
           <b>{status === null ? "menunggu" : stale ? "stale" : "live"}</b>
         </div>
+      </div>
+      <div className="sidebar-rail-status" aria-label="Status singkat sistem">
+        <i className={backendOnline ? "ok" : "error"} title={`API ${backendOnline ? "online" : "offline"}`} />
+        <i className={mqttConnected ? "ok" : "error"} title={`MQTT ${mqttConnected ? "connected" : "disconnected"}`} />
+        <i className={status?.connected ? "ok" : "warn"} title={`Pixhawk ${pixhawk}`} />
       </div>
     </aside>
   );

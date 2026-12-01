@@ -34,11 +34,12 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           </span>
           <div>
             <div className="brand-name">Astra Versa</div>
-            <div className="brand-sub">Drone Command Center</div>
+            <div className="brand-sub">Ground control / Drone command center</div>
           </div>
         </div>
       </div>
       <div className="topbar-clock" aria-label="Waktu lokal">
+        <span className="topbar-clock-label">LOCAL SYSTEM TIME</span>
         <div className="time">{time}</div>
         <div className="date">{date}</div>
       </div>
