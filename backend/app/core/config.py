@@ -1,6 +1,7 @@
 """Pengaturan aplikasi. Dibaca dari environment variable atau file `.env`."""
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -43,6 +44,14 @@ class Settings(BaseSettings):
     # CORS: daftar origin dipisah koma, atau "*" untuk semua
     cors_origins: str = "*"
 
+    # Alat penebar benih: "servo" = servo/thruster di Pixhawk (bawaan),
+    # "stepper" = motor stepper di ESP32 yang dikendalikan lewat HTTP
+    dropper_mode: Literal["servo", "stepper"] = "servo"
+    # Alamat ESP32 (mode stepper). Bawaan firmware = IP Access Point-nya sendiri
+    stepper_url: str = "http://192.168.4.1"
+    stepper_timeout_s: float = Field(2.0, gt=0)
+    stepper_poll_interval_s: float = Field(constants.STEPPER_POLL_INTERVAL_S, gt=0)
+
     # Kamera
     camera_index: int = 0
     camera_width: int = Field(640, gt=0)
@@ -69,6 +78,14 @@ class Settings(BaseSettings):
     mqtt_publish_interval_s: float = Field(0.5, gt=0)
     # false = hanya kirim data, perintah (drop, tes thruster, dll) dari MQTT diabaikan
     mqtt_commands_enabled: bool = True
+
+    @field_validator("stepper_url")
+    @classmethod
+    def _valid_stepper_url(cls, value: str) -> str:
+        value = value.strip().rstrip("/")
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("harus diawali http:// atau https://, contoh http://192.168.4.1")
+        return value
 
     @field_validator("mqtt_topic_prefix", "mqtt_device_id")
     @classmethod

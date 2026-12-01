@@ -66,8 +66,9 @@ class DropService:
 
         lat, lon = self._drone.position()
         taken_at = time.time()
-        # Kalau perintah ke Pixhawk gagal, error naik ke sini dan benih tidak dikurangi
-        self._thruster.start_pulse(thrust, duration)
+        # Kalau perintah ke Pixhawk/ESP32 gagal, error naik ke sini dan benih tidak dikurangi.
+        # Return = lama drop sebenarnya (mode stepper: ditentukan kecepatan motor).
+        duration = self._thruster.start_drop(thrust, duration, self._seeds.remaining)
 
         record = DropRecord(time=taken_at, lat=lat, lon=lon, thrust=thrust, duration=duration)
         self._history.add(record)

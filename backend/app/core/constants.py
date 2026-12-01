@@ -16,6 +16,15 @@ SERVO_OFF_RETRY_DELAY_S = 0.2
 # Tes 4 motor penggerak (propeler): lebih ketat daripada thruster penebar benih
 MOTOR_TEST_MAX_PERCENT = 30.0
 
+# ---------- Dropper stepper (ESP32) ----------
+# Batas ini sama dengan yang dipaksakan firmware ESP32 (speedRPM dijepit 1-15)
+STEPPER_MIN_RPM = 1
+STEPPER_MAX_RPM = 15
+STEPPER_STEPS_PER_REV = 2048  # 28BYJ-48 + ULN2003, satu putaran penuh
+STEPPER_POLL_INTERVAL_S = 0.3  # jeda cek status ESP32 selama motor berputar
+STEPPER_WATCH_MARGIN_S = 3.0  # tambahan waktu di atas estimasi sebelum menyerah menunggu
+STEPPER_STOP_RETRIES = 2  # percobaan kirim STOP kalau gagal
+
 # ---------- Baterai ----------
 ROLLING_WINDOW = 50  # jumlah sampel terakhir untuk rata-rata arus & kecepatan
 AMP_SECONDS_PER_MAH = 3.6  # 1 mAh = 3.6 A*detik

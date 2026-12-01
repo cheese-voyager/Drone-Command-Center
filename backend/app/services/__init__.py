@@ -11,6 +11,8 @@ from app.services.drop_service import DropService
 from app.services.mavlink_client import MavlinkFactory, create_link
 from app.services.mqtt_service import MqttClientFactory, MqttService
 from app.services.seed_service import SeedService
+from app.services.stepper_client import StepperClient
+from app.services.stepper_service import StepperService
 from app.services.thruster_service import ThrusterService
 
 
@@ -26,6 +28,7 @@ class ServiceContainer:
     drops: DropService
     camera: CameraService
     mqtt: MqttService
+    stepper: StepperService | None = None  # hanya ada kalau DROPPER_MODE=stepper
 
     def shutdown(self) -> None:
         """Dipanggil saat aplikasi mati: pastikan thruster berhenti, lalu tutup koneksi."""
@@ -54,7 +57,13 @@ def build_container(
         recv_timeout_s=settings.mavlink_recv_timeout_s,
         reconnect_delay_s=settings.mavlink_reconnect_delay_s,
     )
-    thruster = ThrusterService(config, drone)
+    stepper = None
+    if settings.dropper_mode == "stepper":
+        stepper = StepperService(
+            StepperClient(settings.stepper_url, settings.stepper_timeout_s),
+            settings.stepper_poll_interval_s,
+        )
+    thruster = ThrusterService(config, drone, stepper)
     drops = DropService(config, seeds, thruster, drone, history)
     camera = camera or CameraService(
         settings.camera_width,
@@ -75,6 +84,7 @@ def build_container(
         drops=drops,
         camera=camera,
         mqtt=mqtt,
+        stepper=stepper,
     )
 
 

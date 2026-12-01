@@ -35,6 +35,7 @@ backend/
 | `drone_service.py` | Baca Pixhawk di background, rangkum jadi status |
 | `battery_service.py` | Hitung mAh terpakai, sisa %, estimasi waktu terbang |
 | `seed_service.py` | Hitung benih dimuat / terdrop / sisa |
+| `stepper_client.py` / `stepper_service.py` | Dropper stepper ESP32 lewat HTTP (hanya aktif kalau `DROPPER_MODE=stepper`) |
 | `thruster_service.py` | Nyalakan servo, timer otomatis mati, tes, stop darurat |
 | `drop_service.py` | Drop benih: cek benih, jalankan thruster, catat titik drop |
 | `camera_service.py` | Streaming kamera Raspi (picamera2) atau webcam (OpenCV) |
@@ -786,6 +787,39 @@ Di emulator Android, alamat laptop adalah `10.0.2.2`, bukan `localhost`. Pemakai
 | Kamera | `<img src="http://IP_RASPI:8000/video">` |
 | Penanda koneksi | `backendOnline` + `stale` (backend) dan `status.connected` (Pixhawk) |
 
+## Dropper stepper ESP32 (`DROPPER_MODE=stepper`)
+
+Secara bawaan drop dilakukan lewat **servo Pixhawk** (`DROPPER_MODE=servo`). Kalau penebar benihnya motor stepper di **ESP32** (firmware `iot/stepper_esp32/stepper_esp32.ino`), pakai mode stepper. Dashboard, MQTT, dan REST tidak berubah: tombol Drop, Tes thruster, dan Stop darurat tetap sama, tapi sekarang menggerakkan ESP32.
+
+```
+# backend/.env
+DROPPER_MODE=stepper
+STEPPER_URL=http://192.168.4.1
+```
+
+**Jaringan:** Raspi harus bisa menjangkau ESP32. Bawaan firmware, ESP32 membuat WiFi sendiri (`ESP32-Drone-Dropper-AP`, IP `192.168.4.1`). Sambungkan Raspi ke WiFi itu, atau isi `WIFI_SSID`/`WIFI_PASS` di firmware supaya ESP32 masuk ke jaringan Raspi, lalu isi `STEPPER_URL` dengan IP-nya. Endpoint ESP32 tidak memakai password, jadi pakai jaringan yang terisolasi.
+
+**Cara kerja:**
+
+| Perintah | Yang dikirim ke ESP32 |
+|---|---|
+| Drop | `POST /api/control?cmd=DROP&speed=<rpm>&payload=<sisa benih>`: satu putaran penuh (`steps_per_drop`) |
+| Tes thruster (`seeder`) | `cmd=CW&speed=<rpm>&steps=<langkah>`: tidak mengurangi benih, tidak dicatat sebagai drop |
+| Stop darurat | `cmd=STOP` |
+
+- **`thrust_percent` menjadi kecepatan motor**: 0% = 1 RPM, 100% = 15 RPM (batas firmware). Contoh: 70% = 11 RPM, satu drop sekitar 5,5 detik. Thrust rendah berarti drop sangat lambat (1 RPM = 2 menit).
+- **`duration_s` tidak dipakai untuk drop**, karena satu drop = satu putaran penuh. Untuk tes thruster, `duration_s` menentukan jumlah langkah. Lama drop yang sebenarnya dicatat di riwayat (`duration`).
+- **Sisa benih mengikuti backend.** Stok `remaining_payload` di ESP32 disamakan dengan sisa benih backend pada setiap drop, jadi tidak ada selisih hitungan. Firmware ESP32 diam-diam tidak menjatuhkan apa-apa kalau stoknya 0, itu dicegah dengan cara ini.
+- **Satu drop = satu benih ke ESP32.** Biarkan `seeds_per_drop` = 1 di `config.json`.
+- **Drop ditolak (`busy`) kalau motor masih berputar**, termasuk kalau diputar dari luar backend. Firmware membatalkan putaran lama dan tetap mengurangi stok kalau menerima `DROP` saat berputar.
+- **Stop darurat** juga membatalkan penantian di backend sehingga bisa drop lagi setelah ESP32 berhenti. Kalau ESP32 tidak terjangkau, hasilnya `{"stopped": false}`.
+- Drop tetap butuh **Pixhawk terhubung** (untuk titik GPS). Tes thruster `seeder` tidak butuh Pixhawk, jadi dropper bisa dites sendiri di meja.
+- Tes motor propeler (`motor_1` dst.) tetap lewat Pixhawk.
+
+Error baru (HTTP 502): `dropper_unreachable` (ESP32 tidak menjawab) dan `dropper_command_failed` (ESP32 membalas error).
+
+Tes tanpa perangkat keras: `pytest tests/test_stepper.py` (memakai ESP32 tiruan di `tests/mocks/fake_stepper.py`).
+
 ## Pengaturan
 
 ### `data/config.json` (diubah lewat API, jarang perlu diedit manual)
@@ -808,6 +842,9 @@ Salin `.env.example` menjadi `.env`. Semuanya opsional:
 | `CORS_ORIGINS` | `*` | Origin dashboard, dipisah koma |
 | `DATA_DIR` / `LOG_DIR` | `data/` / `logs/` | Lokasi penyimpanan |
 | `CAMERA_INDEX` / `_WIDTH` / `_HEIGHT` / `_FPS` | `0` / `640` / `480` / `10` | Pengaturan kamera |
+| `DROPPER_MODE` | `servo` | `servo` = servo Pixhawk, `stepper` = stepper ESP32 (lihat bagian *Dropper stepper ESP32*) |
+| `STEPPER_URL` | `http://192.168.4.1` | Alamat ESP32 (mode stepper) |
+| `STEPPER_TIMEOUT_S` / `STEPPER_POLL_INTERVAL_S` | `2.0` / `0.3` | Batas waktu per permintaan ke ESP32 / jeda cek status selama motor berputar |
 | `MQTT_ENABLED` | `true` | `false` = MQTT mati (REST dan WebSocket tetap jalan) |
 | `MQTT_HOST` / `MQTT_PORT` | `localhost` / `1883` | Alamat broker |
 | `MQTT_WS_PORT` | `9001` | Port WebSocket broker untuk browser. Hanya diberitahukan ke dashboard lewat `GET /mqtt` |
@@ -838,7 +875,7 @@ Mengembangkan dashboard tanpa drone: jalankan dengan `MAVLINK_ENABLED=false uvic
 3. Hitungan baterai berdasarkan arus dari Pixhawk. Kalau power module belum terkonfigurasi, nilainya kosong (`null`). Saat data terputus, jeda tidak dihitung sebagai pemakaian.
 4. Kamera hanya bisa dibuka satu proses. Kalau error, pastikan tidak ada program lain yang memakai kamera.
 5. Kalau Pixhawk belum terhubung, `POST /drop` dan `POST /thruster/test` akan ditolak.
-6. Saat backend dimatikan, servo otomatis dikembalikan ke PWM minimum.
+6. Saat backend dimatikan, servo otomatis dikembalikan ke PWM minimum (mode stepper: ESP32 diberi perintah STOP).
 7. **Perintah MQTT = kendali thruster.** Jangan buka broker tanpa login, dan jangan kirim perintah dengan flag retained (diabaikan backend).
 
 ## Perubahan dari versi awal (`seeder_drone/`)
