@@ -126,7 +126,7 @@ export function DropControlPage() {
                 </div>
               ))}
               <p className="hint" style={{ marginTop: "var(--space-3)" }}>
-                Ringkasan dari data telemetri. Backend tetap menolak drop jika kondisinya tidak aman.
+                Pemeriksaan di browser: koneksi Pixhawk, GPS 3D, baterai, dan stok benih. Backend saat ini memvalidasi koneksi drone, stok benih, dan ketersediaan aktuator; pemeriksaan GPS/baterai ini merupakan pengunci UI. Tetap ikuti prosedur keselamatan pilot.
               </p>
             </Card>
           </div>

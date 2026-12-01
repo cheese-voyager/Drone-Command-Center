@@ -10,7 +10,8 @@ import { PageHeader } from "../components/layout/PageHeader";
 export function ThrusterTestPage() {
   const backendOnline = useDroneStore((state) => state.backendOnline);
   const error = useDroneStore((state) => state.error);
-  const armed = useDroneStore((state) => state.status?.armed ?? false);
+  const status = useDroneStore((state) => state.status);
+  const armed = status?.armed ?? null;
   const motorCount = useDroneStore((state) => state.status?.motors?.length ?? 0);
 
   return (
@@ -26,7 +27,7 @@ export function ThrusterTestPage() {
         meta={
           <div className="page-stats" aria-label="Ringkasan pengaman">
             <span>
-              Pengaman <b>{armed ? "Armed" : "Disarmed"}</b>
+              Pengaman <b>{armed === null ? "Menunggu" : armed ? "Armed" : "Disarmed"}</b>
             </span>
             <span>
               Motor terdeteksi <b>{motorCount}</b>

@@ -105,7 +105,10 @@ function IconSettings() {
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const backendOnline = useDroneStore((state) => state.backendOnline);
-  const pixhawk = useDroneStore((state) => state.status?.connected ?? false);
+  const connecting = useDroneStore((state) => state.connecting);
+  const status = useDroneStore((state) => state.status);
+  const pixhawk = status === null ? "menunggu" : status.connected ? "terhubung" : "terputus";
+  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const stale = useDroneStore((state) => state.stale);
 
   const operations: NavItem[] = [
@@ -142,16 +145,20 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       <div className="sidebar-footer">
         <span className="title">Tautan data</span>
         <div className="row">
-          <span>Backend</span>
-          <b>{backendOnline ? "online" : "offline"}</b>
+          <span>API status</span>
+          <b>{backendOnline ? "online" : connecting ? "connecting" : "offline"}</b>
+        </div>
+        <div className="row">
+          <span>MQTT browser</span>
+          <b>{mqttConnected ? "terhubung" : connecting ? "connecting" : "terputus"}</b>
         </div>
         <div className="row">
           <span>Pixhawk</span>
-          <b>{pixhawk ? "terhubung" : "terputus"}</b>
+          <b>{pixhawk}</b>
         </div>
         <div className="row">
           <span>Telemetri</span>
-          <b>{stale ? "basi" : "segar"}</b>
+          <b>{status === null ? "menunggu" : stale ? "stale" : "live"}</b>
         </div>
       </div>
     </aside>

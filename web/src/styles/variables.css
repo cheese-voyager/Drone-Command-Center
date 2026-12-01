@@ -1,90 +1,86 @@
-/* Drone Command Center — token tema "tactical HUD". Nama variabel lama dipertahankan. */
+/* Drone Command Center — professional industrial ground-station tokens. */
 :root {
   color-scheme: dark;
+  --bg: #111820;
+  --bg-elev: #151f28;
+  --surface: #19242e;
+  --surface-2: #202d38;
+  --inset: #101820;
+  --border: #2b3944;
+  --border-strong: #3a4b57;
+  --text: #e6edf0;
+  --text-muted: #a1afb8;
+  --text-dim: #71818c;
 
-  --bg: #05090e;
-  --bg-elev: #0a111a;
-  --surface: #0a111a;
-  --surface-2: #0f1926;
-  --inset: #070d14;
-  --border: #15222f;
-  --border-strong: #233648;
-  --text: #e8f2fb;
-  --text-muted: #8fa6bb;
-  --text-dim: #5a7086;
+  --primary: #78b9b8;
+  --primary-strong: #5da5a5;
+  --primary-hover: #8ccac8;
+  --primary-soft: rgba(120, 185, 184, 0.12);
+  --primary-ink: #102023;
+  --ok: #70b796;
+  --ok-soft: rgba(112, 183, 150, 0.12);
+  --warn: #d5a45f;
+  --warn-soft: rgba(213, 164, 95, 0.12);
+  --error: #d37c7c;
+  --error-soft: rgba(211, 124, 124, 0.12);
+  --danger: #c96f72;
+  --danger-strong: #ad555a;
+  --danger-soft: rgba(201, 111, 114, 0.14);
+  --info: #82aecd;
+  --info-soft: rgba(130, 174, 205, 0.12);
 
-  --primary: #2de2e6;
-  --primary-strong: #22c5c9;
-  --primary-hover: #5cf0f3;
-  --primary-soft: rgba(45, 226, 230, 0.12);
-  --primary-ink: #04121a;
-  --ok: #3ddc97;
-  --ok-soft: rgba(61, 220, 151, 0.12);
-  --warn: #ffb020;
-  --warn-soft: rgba(255, 176, 32, 0.1);
-  --error: #ff4560;
-  --error-soft: rgba(255, 69, 96, 0.12);
-  --danger: #e5304b;
-  --danger-strong: #c42640;
-  --danger-soft: rgba(255, 69, 96, 0.14);
-  --info: #5aa9ff;
-  --info-soft: rgba(90, 169, 255, 0.12);
+  --overlay: rgba(7, 12, 16, 0.72);
+  --map-filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.55);
 
-  --overlay: rgba(5, 9, 14, 0.78);
-  --map-filter: invert(1) hue-rotate(180deg) brightness(0.62) contrast(0.95) saturate(0.55);
-
-  --radius: 10px;
+  --radius: 9px;
   --radius-sm: 6px;
-  --radius-lg: 14px;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  --radius-lg: 12px;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 32px;
+  --space-5: 22px;
+  --space-6: 30px;
 
-  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --head: "Chakra Petch", "Inter", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  --head: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
 
-  --sidebar-w: 220px;
-  --topbar-h: 60px;
+  --sidebar-w: 232px;
+  --topbar-h: 66px;
 }
 
-/* Tema terang */
 [data-theme="light"] {
   color-scheme: light;
-
-  --bg: #eef2f8;
+  --bg: #f3f5f6;
   --bg-elev: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f1f5fb;
-  --inset: #e7edf6;
-  --border: #d6dfec;
-  --border-strong: #b9c7dc;
-  --text: #0f172a;
-  --text-muted: #52617a;
-  --text-dim: #6b7b93;
+  --surface-2: #f7f9fa;
+  --inset: #eef2f3;
+  --border: #dce3e6;
+  --border-strong: #c7d1d6;
+  --text: #202b32;
+  --text-muted: #566670;
+  --text-dim: #74838b;
 
-  --primary: #0a8f95;
-  --primary-strong: #087379;
-  --primary-hover: #0aa6ad;
-  --primary-soft: rgba(10, 143, 149, 0.12);
+  --primary: #347f80;
+  --primary-strong: #286b6c;
+  --primary-hover: #459394;
+  --primary-soft: rgba(52, 127, 128, 0.10);
   --primary-ink: #ffffff;
-  --ok: #0f9d63;
-  --ok-soft: rgba(15, 157, 99, 0.12);
-  --warn: #b97700;
-  --warn-soft: rgba(185, 119, 0, 0.1);
-  --error: #d92b49;
-  --error-soft: rgba(217, 43, 73, 0.12);
-  --danger: #d92b49;
-  --danger-strong: #b91f38;
-  --danger-soft: rgba(217, 43, 73, 0.14);
-  --info: #2563eb;
-  --info-soft: rgba(37, 99, 235, 0.12);
-
-  --overlay: rgba(15, 23, 42, 0.45);
+  --ok: #34835f;
+  --ok-soft: rgba(52, 131, 95, 0.10);
+  --warn: #a8752f;
+  --warn-soft: rgba(168, 117, 47, 0.10);
+  --error: #b55359;
+  --error-soft: rgba(181, 83, 89, 0.10);
+  --danger: #b55359;
+  --danger-strong: #97454b;
+  --danger-soft: rgba(181, 83, 89, 0.12);
+  --info: #477fa4;
+  --info-soft: rgba(71, 127, 164, 0.10);
+  --overlay: rgba(25, 39, 46, 0.36);
   --map-filter: none;
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.09);
+  --shadow: 0 8px 24px rgba(30, 48, 58, 0.07);
 }

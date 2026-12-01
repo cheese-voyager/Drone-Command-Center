@@ -13,9 +13,17 @@ export function BatteryForm() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const send = useDroneStore((state) => state.send);
+  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const { push } = useToast();
+  const capacityValue = Number(capacityMah);
+  const cellsValue = Number(cells);
+  const safeValue = Number(minSafePercent);
+  const valid = Number.isInteger(capacityValue) && capacityValue > 0
+    && Number.isInteger(cellsValue) && cellsValue >= 1 && cellsValue <= 14
+    && Number.isInteger(safeValue) && safeValue >= 0 && safeValue <= 100;
 
   const save = async () => {
+    if (!valid || !mqttConnected) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -55,8 +63,10 @@ export function BatteryForm() {
         value={minSafePercent}
         onChange={(e) => setMinSafePercent(e.target.value)}
       />
+      {!valid ? <span className="field-error">Kapasitas harus bilangan bulat positif, cell 1–14, dan batas aman 0–100%.</span> : null}
+      {!mqttConnected ? <p className="hint">Hubungkan MQTT sebelum mengirim konfigurasi baterai.</p> : null}
       {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
-      <Button variant="primary" onClick={() => void save()} loading={busy}>
+      <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!valid || !mqttConnected}>
         Simpan baterai
       </Button>
     </div>

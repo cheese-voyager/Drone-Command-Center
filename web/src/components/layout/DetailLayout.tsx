@@ -31,7 +31,7 @@ const HEADERS: Record<string, DetailHeaderConfig> = {
     title: "Peta lengkap",
     description: "Posisi drone, jejak rute, titik drop, dan ekspor laporan penerbangan.",
     source: "GET /drops · MQTT · telemetri browser",
-    main: { label: "Kembali ke Peta", to: "/peta" },
+    main: { label: "Kembali ke Peta", to: "/map" },
     related: { label: "Detail status", to: "/detail/status" },
     exports: true,
   },
@@ -56,7 +56,7 @@ const HEADERS: Record<string, DetailHeaderConfig> = {
     title: "Baterai dan daya",
     description: "Kapasitas, tegangan, arus, dan estimasi waktu operasi tersisa.",
     source: "MQTT status · telemetri browser",
-    main: { label: "Kembali ke Baterai", to: "/baterai" },
+    main: { label: "Kembali ke Baterai", to: "/battery" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/benih": {
@@ -64,7 +64,7 @@ const HEADERS: Record<string, DetailHeaderConfig> = {
     title: "Benih",
     description: "Sisa stok, komposisi benih, dan riwayat pemakaian.",
     source: "MQTT status · telemetri browser",
-    main: { label: "Kembali ke Benih", to: "/benih" },
+    main: { label: "Kembali ke Benih", to: "/seed" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/video": {
@@ -80,7 +80,7 @@ const HEADERS: Record<string, DetailHeaderConfig> = {
     title: "Cuaca",
     description: "Prakiraan BMKG dan penilaian risiko untuk penerbangan.",
     source: "BMKG · MQTT status",
-    main: { label: "Kembali ke Cuaca", to: "/cuaca" },
+    main: { label: "Kembali ke Cuaca", to: "/weather" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/penerbangan": {

@@ -6,7 +6,6 @@ import { fmtNumber } from "../../utils/format";
 
 export function ThrusterDetailPage() {
   const status = useDroneStore((state) => state.status);
-  const dropConfig = useDroneStore((state) => state.dropConfig);
   const motors = status?.motors ?? [];
 
   return (
@@ -43,18 +42,15 @@ export function ThrusterDetailPage() {
         )}
       </Card>
 
-      <Card
-        title="Konfigurasi servo"
-        meta={dropConfig ? "Dari endpoint GET /drop/config" : "Belum tersedia dari endpoint"}
-      >
+      <Card title="Konfigurasi servo" meta="Belum tersedia dari endpoint">
         <DetailMetrics
           items={[
-            { label: "Channel servo", value: dropConfig ? `Ch${dropConfig.servo_channel}` : "-" },
-            { label: "PWM minimum", value: dropConfig ? `${dropConfig.pwm_min} µs` : "-" },
-            { label: "PWM maksimum", value: dropConfig ? `${dropConfig.pwm_max} µs` : "-" },
-            { label: "Thrust default", value: dropConfig ? `${fmtNumber(dropConfig.thrust_percent, 0)}%` : "-" },
-            { label: "Durasi default", value: dropConfig ? `${fmtNumber(dropConfig.duration_s, 1)} s` : "-" },
-            { label: "Benih per drop", value: dropConfig ? dropConfig.seeds_per_drop : "-" },
+            { label: "Channel servo", value: "-" },
+            { label: "PWM minimum", value: "-" },
+            { label: "PWM maksimum", value: "-" },
+            { label: "Thrust default", value: "-" },
+            { label: "Durasi default", value: "-" },
+            { label: "Target terakhir", value: "-" },
           ]}
         />
       </Card>

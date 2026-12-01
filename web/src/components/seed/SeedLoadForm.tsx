@@ -10,9 +10,13 @@ export function SeedLoadForm() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const send = useDroneStore((state) => state.send);
+  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const { push } = useToast();
+  const loadedValue = Number(loaded);
+  const valid = Number.isInteger(loadedValue) && loadedValue >= 0;
 
   const save = async () => {
+    if (!valid || !mqttConnected) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -39,8 +43,10 @@ export function SeedLoadForm() {
         value={loaded}
         onChange={(e) => setLoaded(e.target.value)}
       />
+      {!valid ? <span className="field-error">Masukkan jumlah benih berupa bilangan bulat minimal 0.</span> : null}
+      {!mqttConnected ? <p className="hint">Hubungkan MQTT sebelum mengirim jumlah benih.</p> : null}
       {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
-      <Button variant="primary" onClick={() => void save()} loading={busy}>
+      <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!valid || !mqttConnected}>
         Muat benih
       </Button>
     </div>

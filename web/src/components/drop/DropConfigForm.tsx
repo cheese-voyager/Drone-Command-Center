@@ -4,22 +4,23 @@ import { Slider } from "../ui/Slider";
 import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
-import { DEFAULT_DROP_CONFIG } from "../../utils/constants";
 import type { DropConfig } from "../../types";
 
 export function DropConfigForm() {
-  const dropConfig = useDroneStore((state) => state.dropConfig);
-  const setDropConfig = useDroneStore((state) => state.setDropConfig);
-  const activeConfig = dropConfig ?? DEFAULT_DROP_CONFIG;
-
-  const [thrustPercent, setThrustPercent] = useState(String(activeConfig.thrust_percent));
-  const [durationS, setDurationS] = useState(String(activeConfig.duration_s));
+  const [thrustPercent, setThrustPercent] = useState("70");
+  const [durationS, setDurationS] = useState("1.5");
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const send = useDroneStore((state) => state.send);
+  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const { push } = useToast();
+  const thrustValue = Number(thrustPercent);
+  const durationValue = Number(durationS);
+  const valid = Number.isFinite(thrustValue) && thrustValue >= 0 && thrustValue <= 100
+    && Number.isFinite(durationValue) && durationValue > 0 && durationValue <= 10;
 
   const save = async () => {
+    if (!valid || !mqttConnected) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -27,8 +28,8 @@ export function DropConfigForm() {
         thrust_percent: Number(thrustPercent),
         duration_s: Number(durationS),
       });
-      setDropConfig(result);
       push("Pengaturan drop disimpan.", "ok");
+      void result;
     } catch (e) {
       const commandError = e as CommandError;
       setError(commandError.code ?? "drop_config_failed");
@@ -41,14 +42,6 @@ export function DropConfigForm() {
   return (
     <div className="card card-pad">
       <div className="section-title">Pengaturan Drop</div>
-      <dl className="kv" style={{ marginBottom: "var(--space-3)" }}>
-        <dt>Channel servo</dt>
-        <dd>Ch{activeConfig.servo_channel}</dd>
-        <dt>PWM</dt>
-        <dd>{activeConfig.pwm_min} – {activeConfig.pwm_max} µs</dd>
-        <dt>Benih per drop</dt>
-        <dd>{activeConfig.seeds_per_drop}</dd>
-      </dl>
       <Slider
         label="Thrust (%)"
         min={0}
@@ -67,8 +60,10 @@ export function DropConfigForm() {
         valueLabel={`${durationS}s`}
         onChange={(e) => setDurationS(e.target.value)}
       />
+      {!valid ? <span className="field-error">Thrust harus 0–100% dan durasi lebih dari 0 sampai 10 detik.</span> : null}
+      {!mqttConnected ? <p className="hint">Hubungkan MQTT sebelum menyimpan konfigurasi drop.</p> : null}
       {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
-      <Button variant="primary" onClick={() => void save()} loading={busy}>
+      <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!valid || !mqttConnected}>
         Simpan pengaturan drop
       </Button>
     </div>

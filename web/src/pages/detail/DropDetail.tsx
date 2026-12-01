@@ -8,7 +8,6 @@ import { fmtCoord, fmtDateTime, fmtNumber } from "../../utils/format";
 export function DropDetailPage() {
   const status = useDroneStore((state) => state.status);
   const lastDrop = useDroneStore((state) => state.lastDrop);
-  const dropConfig = useDroneStore((state) => state.dropConfig);
   const drops = useDropHistory(lastDrop);
   const seed = status?.seed ?? null;
 
@@ -33,15 +32,15 @@ export function DropDetailPage() {
         ) : null}
       </Card>
 
-      <Card title="Konfigurasi drop aktif" meta={dropConfig ? "Dari backend" : "Belum tersedia dari endpoint"}>
+      <Card title="Konfigurasi drop aktif" meta="Belum tersedia dari endpoint">
         <DetailMetrics
           items={[
-            { label: "Thrust", value: dropConfig ? `${fmtNumber(dropConfig.thrust_percent, 0)}%` : "-" },
-            { label: "Durasi", value: dropConfig ? `${fmtNumber(dropConfig.duration_s, 1)} s` : "-" },
-            { label: "Channel servo", value: dropConfig ? `Ch${dropConfig.servo_channel}` : "-" },
-            { label: "PWM minimum", value: dropConfig ? `${dropConfig.pwm_min} µs` : "-" },
-            { label: "PWM maksimum", value: dropConfig ? `${dropConfig.pwm_max} µs` : "-" },
-            { label: "Benih per drop", value: dropConfig ? dropConfig.seeds_per_drop : "-" },
+            { label: "Thrust", value: "-" },
+            { label: "Durasi", value: "-" },
+            { label: "Channel servo", value: "-" },
+            { label: "PWM minimum", value: "-" },
+            { label: "PWM maksimum", value: "-" },
+            { label: "Benih per drop", value: "-" },
           ]}
         />
       </Card>

@@ -34,7 +34,7 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           </span>
           <div>
             <div className="brand-name">Astra Versa</div>
-            <div className="brand-sub">Ground station</div>
+            <div className="brand-sub">Drone Command Center</div>
           </div>
         </div>
       </div>
@@ -62,7 +62,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
           )}
         </button>
         <ConnectionBadge />
-        <span className={`badge ${status?.armed ? "badge-error" : "badge-primary"}`}>{status?.armed ? "ARMED" : "DISARMED"}</span>
+        <span className={`badge ${status === null ? "badge-warn" : status.armed ? "badge-error" : "badge-primary"}`}>
+          {status === null ? "WAITING" : status.armed ? "ARMED" : "DISARMED"}
+        </span>
         <EmergencyStopButton />
       </div>
     </header>
