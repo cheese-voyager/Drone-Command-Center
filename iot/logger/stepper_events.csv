@@ -1,1 +1,9 @@
-iso_timestamp,epoch_timestamp,event_type,direction,drops_count,remaining_payload,speed_rpm,total_steps,snapshot_path,status
+iso_timestamp          , epoch_timestamp, event_type, direction, drops_count, remaining_payload, speed_rpm, total_steps, snapshot_path, status
+2026-11-29T15:01:06.787,  1795939266.788, CCW       , CCW      ,           0,                10,         5,           0,              , IDLE
+2026-11-29T15:01:30.365,  1795939290.365, CCW       , CCW      ,           0,                10,         5,        2048,              , COMPLETED
+2026-11-29T15:01:54.201,  1795939314.201, CCW       , CCW      ,           0,                10,        10,        4096,              , COMPLETED
+2026-11-29T15:02:05.647,  1795939325.648, CCW       , CCW      ,           0,                10,        15,        6144,              , COMPLETED
+2026-11-29T15:02:21.950,  1795939341.951, CCW       , CCW      ,           0,                10,        15,        8192,              , COMPLETED
+2026-11-29T15:03:12.745,  1795939392.746, DROP      , CW       ,           0,                10,        10,       10240,              , COMPLETED
+2026-11-29T15:03:23.533,  1795939403.533, STOP      , NONE     ,           1,                 9,        10,       12288,              , COMPLETED
+2026-11-29T15:36:36.992,  1795941396.993, CCW       , CCW      ,           0,                10,         5,           0,              , IDLE

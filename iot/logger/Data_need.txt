@@ -1,26 +1,24 @@
 Battery	:	- Battery percentage
 		- Battery Ampere
 		- Battery Voltage
-		- Battery size/spec
-		- Battery Prediction (?)
-Signal	: 	- Signal strength status (?)
-			- Distance from GCS to Drone (logic: drone to home)
+		- Battery size/spec (ex: 3300mAh)
+		- Battery Prediction (doesnt need to really accurate)
+Signal	: 	- Drone Signal strength status (Convert using program to dbm and make a threshold for strong, medium, weak, and none)
+			- Distance from GCS to Drone (logic: distance drone to home)
 Speed	:	- Real-time Speed (m/s)
 			- Average Speed
 			- Peak/Top speed
 			- Lowest speed (when already moving/flying or whatever) (?)
-Distance: 	- Total distance Target (Plan)
-			- Total distance Target Achieved
-			- Distance already covered
-			- Distance that were not covered yet
-Dropper:	- Seed-Bomb Carried (input manual)
-			- Seed-Bomb Dropped (logic)
-			- Remaining Seed-Bomb (logic)
-			- Seed-Bomb Dropped Coordinate (logic)
-			- Dropped Seed-Bomb Time History (summary)
-			- Type of Seed-Bomb Carried (input)
-			- Weight of Seed-Bomb individually or total (input / opsional)
+Distance: 	- Total distance Target (Total distance from mission waypoint)
+			- Total distance Target Achieved (Total distance from that were achieved when mission is considered done)
+			- Distance already covered (Distance covered by drone real time from mission)
+			- Distance that were not covered yet (Distance that were not covered yet by drone from mission, can be real time or the remaining distance because drone need go to Home due to battery or seed ran out)
+Dropper:	- Seed-Bomb Carried (input manual from user later)
+			- Seed-Bomb Dropped amount (logic from python program and not from drone)
+			- Remaining Seed-Bomb (logic from python program and not from drone)
+			- Seed-Bomb Dropped Coordinate (logic from python program and coordinate from drone when user manually drops the seed-bomb)
+			- Dropped Seed-Bomb Time History (summary of dropped seed-bombs including time and location)
 IMU:		- IDK, add later when i done my research
-Camera:		- Live feed
-			- FPS if needed for graphical data (from camera process or stream to gcs)
+Camera:		- Live feed (From ESP32-cam)
+			- FPS if needed for graphical data (from ESP32-cam process or stream to gcs)
 			- Mapping (opsional)

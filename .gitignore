@@ -96,5 +96,12 @@ testflight_*/
 iot/logger/CONTEXT.md
 iot/logger/AGENT.md
 iot/logger/DATA_NEED_LOG_ASSESSMENT.md
+iot/logger/DATA_NEED_LOG_ASSESSMENT.csv
+iot/logger/DATA_NEED_LOG_ASSESSMENT.xlsx
+iot/logger/Data_need_drone.txt
+iot/logger/Data_need_esp.txt
 
 
+iot/logger/tools/
+iot/logger/DATA_NEED_LOG_ASSESSMENT.pdf
+iot/logger/stepper_events.csv
