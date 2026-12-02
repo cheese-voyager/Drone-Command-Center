@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useDroneStore } from "../../store/droneStore";
 
@@ -103,6 +103,16 @@ function IconSettings() {
   );
 }
 
+function IconHome() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <path d="M10 17l5-5-5-5" />
+      <path d="M15 12H3" />
+    </svg>
+  );
+}
+
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const backendOnline = useDroneStore((state) => state.backendOnline);
   const pixhawk = useDroneStore((state) => state.status?.connected ?? false);
@@ -139,6 +149,10 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         <div className="nav-section">Sistem</div>
         {renderItems(system)}
       </nav>
+      <Link to="/home" className="nav-link sidebar-exit" onClick={onClose}>
+        <IconHome />
+        <span>Keluar ke Home</span>
+      </Link>
       <div className="sidebar-footer">
         <span className="title">Tautan data</span>
         <div className="row">

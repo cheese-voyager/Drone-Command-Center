@@ -389,6 +389,17 @@ p {
   color: var(--primary);
 }
 
+.sidebar-exit {
+  margin: var(--space-2) var(--space-3) 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  flex: none;
+}
+
+.sidebar-exit:hover {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
 /* ---------- Badge ---------- */
 .badge {
   display: inline-flex;
