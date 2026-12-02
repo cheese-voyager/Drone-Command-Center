@@ -10,7 +10,6 @@ export interface BackendUrl {
   setUsername: (username: string) => void;
   setPassword: (password: string) => void;
   setBrokerHost: (brokerHost: string) => void;
-  setConnectionSettings: (settings: { apiUrl: string; username: string; password: string; brokerHost: string }) => void;
 }
 
 export function useBackendUrl(): BackendUrl {
@@ -22,7 +21,6 @@ export function useBackendUrl(): BackendUrl {
   const setUsername = useSettingsStore((state) => state.setUsername);
   const setPassword = useSettingsStore((state) => state.setPassword);
   const setBrokerHost = useSettingsStore((state) => state.setBrokerHost);
-  const setConnectionSettings = useSettingsStore((state) => state.setConnectionSettings);
 
   const trimmedApiUrl = (apiUrl ?? "").trim();
   const resolvedApiUrl = trimmedApiUrl === "" ? "http://localhost:8000" : trimmedApiUrl;
@@ -37,6 +35,5 @@ export function useBackendUrl(): BackendUrl {
     setUsername,
     setPassword,
     setBrokerHost,
-    setConnectionSettings,
   };
 }

@@ -1,5 +1,6 @@
 import { GPS_FIX_NAMES } from "../../utils/constants";
 import { fmtCoord } from "../../utils/format";
+import { Card } from "../ui/Card";
 
 interface GpsStatusCardProps {
   gpsFix: number | null;
@@ -13,8 +14,7 @@ export function GpsStatusCard({ gpsFix, satellites, lat, lon }: GpsStatusCardPro
   const satelliteLabel = satellites === null ? "-" : String(Math.round(satellites));
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Posisi GPS</div>
+    <Card title="Posisi GPS">
       <dl className="kv">
         <dt>Fix</dt>
         <dd>{fixLabel}</dd>
@@ -23,6 +23,6 @@ export function GpsStatusCard({ gpsFix, satellites, lat, lon }: GpsStatusCardPro
         <dt>Koordinat</dt>
         <dd>{fmtCoord(lat, lon)}</dd>
       </dl>
-    </div>
+    </Card>
   );
 }

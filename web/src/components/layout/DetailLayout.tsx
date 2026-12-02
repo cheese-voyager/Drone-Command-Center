@@ -17,13 +17,13 @@ interface DetailHeaderConfig {
   exports?: boolean;
 }
 
-const HEADERS: Record<string, DetailHeaderConfig> = {
+export const DETAIL_HEADERS: Record<string, DetailHeaderConfig> = {
   "/detail/status": {
     eyebrow: "Telemetri langsung",
     title: "Status lengkap",
     description: "Posisi, navigasi, daya, dan kesehatan perangkat secara real-time.",
     source: "MQTT status · Mission Planner",
-    main: { label: "Kembali ke Dashboard", to: "/" },
+    main: { label: "Kembali ke Dashboard", to: "/dashboard" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/peta": {
@@ -98,7 +98,7 @@ const DEFAULT_HEADER: DetailHeaderConfig = {
   title: "Detail",
   description: "Ringkasan langsung perangkat dan misi drone.",
   source: "MQTT status",
-  main: { label: "Kembali ke Dashboard", to: "/" },
+  main: { label: "Kembali ke Dashboard", to: "/dashboard" },
 };
 
 export function DetailLayout() {
@@ -111,7 +111,7 @@ export function DetailLayout() {
   const canExport = historyCount > 0 || dropCount > 0;
   const shellRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
-  const config = HEADERS[location.pathname] ?? DEFAULT_HEADER;
+  const config = DETAIL_HEADERS[location.pathname] ?? DEFAULT_HEADER;
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -130,7 +130,7 @@ export function DetailLayout() {
   const fixLabel = status?.gps_fix == null ? "-" : GPS_FIX_NAMES[status.gps_fix] ?? "-";
 
   return (
-    <div className="detail-shell" ref={shellRef}>
+    <div className="detail-shell av-app" ref={shellRef}>
       <header className="detail-header">
         <div className="detail-topline">
           <div className="detail-brand">
@@ -148,7 +148,7 @@ export function DetailLayout() {
         <div className="detail-mainline">
           <div className="detail-header-title">
             <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-              <Link to="/">Dashboard</Link>
+              <Link to="/dashboard">Dashboard</Link>
               <span>/</span>
               <span>Detail</span>
               <span>/</span>

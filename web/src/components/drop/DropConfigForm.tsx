@@ -4,23 +4,24 @@ import { Slider } from "../ui/Slider";
 import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
+import { ERROR_TEXT } from "../../utils/constants";
 import type { DropConfig } from "../../types";
 
+/**
+ * Pengaturan thrust dan durasi drop (perintah MQTT "drop-config"). Backend tidak mengirim
+ * konfigurasi aktif saat halaman dibuka, jadi konfigurasi baru ditampilkan setelah
+ * backend membalas penyimpanan.
+ */
 export function DropConfigForm() {
   const [thrustPercent, setThrustPercent] = useState("70");
   const [durationS, setDurationS] = useState("1.5");
   const [error, setError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState<DropConfig | null>(null);
   const send = useDroneStore((state) => state.send);
-  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const { push } = useToast();
-  const thrustValue = Number(thrustPercent);
-  const durationValue = Number(durationS);
-  const valid = Number.isFinite(thrustValue) && thrustValue >= 0 && thrustValue <= 100
-    && Number.isFinite(durationValue) && durationValue > 0 && durationValue <= 10;
 
   const save = async () => {
-    if (!valid || !mqttConnected) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -28,8 +29,8 @@ export function DropConfigForm() {
         thrust_percent: Number(thrustPercent),
         duration_s: Number(durationS),
       });
+      setConfirmed(result);
       push("Pengaturan drop disimpan.", "ok");
-      void result;
     } catch (e) {
       const commandError = e as CommandError;
       setError(commandError.code ?? "drop_config_failed");
@@ -40,32 +41,18 @@ export function DropConfigForm() {
   };
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Pengaturan Drop</div>
-      <Slider
-        label="Thrust (%)"
-        min={0}
-        max={100}
-        step={1}
-        value={Number(thrustPercent)}
-        valueLabel={`${thrustPercent}%`}
-        onChange={(e) => setThrustPercent(e.target.value)}
-      />
-      <Slider
-        label="Durasi (detik)"
-        min={0.1}
-        max={10}
-        step={0.1}
-        value={Number(durationS)}
-        valueLabel={`${durationS}s`}
-        onChange={(e) => setDurationS(e.target.value)}
-      />
-      {!valid ? <span className="field-error">Thrust harus 0–100% dan durasi lebih dari 0 sampai 10 detik.</span> : null}
-      {!mqttConnected ? <p className="hint">Hubungkan MQTT sebelum menyimpan konfigurasi drop.</p> : null}
-      {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
-      <Button variant="primary" onClick={() => void save()} loading={busy} disabled={!valid || !mqttConnected}>
+    <div className="av-form">
+      <Slider label="Thrust (%)" min={0} max={100} step={1} value={Number(thrustPercent)} valueLabel={`${thrustPercent}%`} onChange={(e) => setThrustPercent(e.target.value)} id="drop-thrust" />
+      <Slider label="Durasi (detik)" min={0.1} max={10} step={0.1} value={Number(durationS)} valueLabel={`${durationS} s`} onChange={(e) => setDurationS(e.target.value)} id="drop-duration" />
+      {error ? <p className="av-field__error">{ERROR_TEXT[error] ?? error}</p> : null}
+      <Button variant="secondary" onClick={() => void save()} loading={busy}>
         Simpan pengaturan drop
       </Button>
+      <p className="av-caption">
+        {confirmed
+          ? `Tersimpan di backend: thrust ${confirmed.thrust_percent}%, durasi ${confirmed.duration_s} s, servo ch ${confirmed.servo_channel}, ${confirmed.seeds_per_drop} benih per drop.`
+          : "Nilai di atas adalah isian form. Konfigurasi aktif baru terlihat setelah backend membalas penyimpanan."}
+      </p>
     </div>
   );
 }

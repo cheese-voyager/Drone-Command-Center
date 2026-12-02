@@ -1,159 +1,235 @@
 import { Link } from "react-router-dom";
-import { Card } from "../components/ui/Card";
-import { WeatherCard } from "../components/weather/WeatherCard";
-import { useDroneStore } from "../store/droneStore";
-import { useSettingsStore } from "../store/settingsStore";
+import { DetailLink } from "../components/detail/DetailLink";
+import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
 import { useWeather } from "../hooks/useWeather";
-import { DEFAULT_MAP_CENTER } from "../utils/constants";
-import { fmtCoord } from "../utils/format";
-import { isValidCoord } from "../utils/geo";
-import { assessSlot, fmtSlotClock, fmtSlotDay, pickCurrentSlot, windText } from "../utils/weather";
-import { PageHeader } from "../components/layout/PageHeader";
+import type { BmkgSlot } from "../api/bmkg";
+import { distanceKm } from "../utils/geo";
+import { fmtCoord, fmtNumber } from "../utils/format";
+import { assessSlot, fmtAnalysis, fmtSlotClock, fmtSlotDay, pickCurrentSlot, upcomingSlots, windText, type RiskLevel } from "../utils/weather";
+import { SOURCE_LABEL, useWeatherLocation } from "./weather/useWeatherLocation";
+import "../styles/pages/weather.css";
+
+const RISK: Record<RiskLevel, { tone: Tone; label: string }> = {
+  ok: { tone: "ok", label: "Aman" },
+  warn: { tone: "warn", label: "Waspada" },
+  bad: { tone: "danger", label: "Buruk" },
+};
+
+/** Arah angin: panah menunjuk ke arah angin bertiup (wd_deg BMKG adalah arah datang). */
+function WindRose({ slot }: { slot: BmkgSlot }) {
+  const deg = slot.wd_deg;
+  return (
+    <svg className="we-rose" viewBox="0 0 96 96" width="96" height="96" aria-hidden>
+      <circle cx="48" cy="48" r="44" />
+      {[0, 90, 180, 270].map((a) => (
+        <line key={a} x1="48" y1="6" x2="48" y2="13" transform={`rotate(${a} 48 48)`} />
+      ))}
+      <text x="48" y="25" textAnchor="middle">U</text>
+      <text x="76" y="52" textAnchor="middle">T</text>
+      <text x="48" y="80" textAnchor="middle">S</text>
+      <text x="20" y="52" textAnchor="middle">B</text>
+      {deg !== null ? <path className="we-rose__arrow" d="M48 22 L54 52 L48 47 L42 52 Z" transform={`rotate(${deg + 180} 48 48)`} /> : null}
+    </svg>
+  );
+}
 
 export function WeatherPage() {
-  const status = useDroneStore((state) => state.status);
-  const weatherUseManual = useSettingsStore((state) => state.weatherUseManual);
-  const weatherLat = useSettingsStore((state) => state.weatherLat);
-  const weatherLon = useSettingsStore((state) => state.weatherLon);
-
-  const manualLat = Number(weatherLat);
-  const manualLon = Number(weatherLon);
-  const manualFilled = weatherLat.trim() !== "" && weatherLon.trim() !== "";
-  const manualValid = manualFilled && Number.isFinite(manualLat) && Number.isFinite(manualLon) && isValidCoord(manualLat, manualLon);
-  const droneLat = status?.lat ?? null;
-  const droneLon = status?.lon ?? null;
-  const usingDefault = !weatherUseManual && (droneLat === null || droneLon === null);
-  const lat = weatherUseManual ? (manualValid ? manualLat : null) : (droneLat ?? DEFAULT_MAP_CENTER.lat);
-  const lon = weatherUseManual ? (manualValid ? manualLon : null) : (droneLon ?? DEFAULT_MAP_CENTER.lon);
+  const { lat, lon, source, weatherUseManual, manualValid, usingDefault } = useWeatherLocation();
   const weather = useWeather(lat, lon);
   const current = pickCurrentSlot(weather.slots);
-  const currentRisk = assessSlot(current);
-  const riskLabel = currentRisk.level === "ok" ? "Aman" : currentRisk.level === "warn" ? "Waspada" : "Tidak aman";
-  const locationLabel = weatherUseManual
-    ? "Koordinat manual"
-    : usingDefault
-      ? "ITENAS Bandung"
-      : "GPS drone";
+  const risk = current ? assessSlot(current) : null;
+  const place = weather.location;
   const loading = weather.status === "loading";
+  const next = upcomingSlots(weather.slots, 8);
+  const distance = place && lat !== null && lon !== null ? distanceKm(lat, lon, place.lat, place.lon) : null;
 
   return (
-    <div className="page-fit">
-      <PageHeader
-        className="feature-page-head"
-        eyebrow="Kondisi lingkungan"
-        title="Cuaca"
-        description="Prakiraan BMKG untuk lokasi misi, lengkap dengan kondisi saat ini dan penilaian risiko penerbangan. Sumber lokasi dapat diubah melalui Pengaturan."
-        detail={{ label: "Detail cuaca", to: "/detail/cuaca" }}
-        meta={
-          <div className="page-stats" aria-label="Ringkasan cuaca">
-            <span>
-              Lokasi <b>{locationLabel}</b>
-            </span>
-            <span>
-              Slot <b>{weather.slots.length}</b>
-            </span>
-            <span>
-              Risiko <b>{riskLabel}</b>
-            </span>
-            <span>
-              Koordinat <b>{lat !== null && lon !== null ? fmtCoord(lat, lon) : "-"}</b>
-            </span>
-          </div>
-        }
-        source="BMKG · MQTT status"
-        legend={[
-          { label: "Aman", tone: "ok" },
-          { label: "Waspada", tone: "warn" },
-          { label: "Prakiraan", tone: "weather" },
-        ]}
-        actions={
-          <>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={weather.reload} disabled={loading || lat === null || lon === null}>
-              {loading ? "Memuat…" : "Muat ulang"}
-            </button>
-            <Link className="btn btn-secondary btn-sm" to="/settings">
-              Atur lokasi
-            </Link>
-          </>
-        }
-      />
+    <div className="we">
+      <header className="we-head">
+        <div className="we-head__title">
+          <p className="av-label">Lingkungan · prakiraan BMKG</p>
+          <h1 className="av-heading">Cuaca</h1>
+        </div>
+        <div className="we-head__actions">
+          <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={weather.reload} disabled={loading || lat === null || lon === null}>
+            {loading ? "Memuat" : "Muat ulang"}
+          </button>
+          <Link className="av-btn av-btn--ghost av-btn--sm" to="/settings">
+            Atur lokasi
+          </Link>
+          <DetailLink to="/detail/cuaca" label="Buka detail cuaca" />
+        </div>
+      </header>
 
       {weatherUseManual && !manualValid ? (
-        <div className="banner banner-error">
-          Koordinat manual belum valid. Isi latitude dan longitude di Pengaturan, atau matikan koordinat manual.
-        </div>
+        <p className="we-notice" data-tone="danger" role="alert">
+          <StatusIndicator tone="danger" label="Koordinat manual belum valid. Isi latitude dan longitude di Pengaturan, atau matikan koordinat manual." />
+        </p>
       ) : null}
       {usingDefault ? (
-        <div className="banner banner-warning">
-          Posisi GPS drone belum tersedia. Menampilkan prakiraan untuk lokasi default ITENAS Bandung.
-        </div>
+        <p className="we-notice">
+          <StatusIndicator tone="offline" label="Posisi GPS drone belum tersedia. Menampilkan prakiraan untuk lokasi default ITENAS Bandung." />
+        </p>
       ) : null}
 
-      <div className="fit-2col">
-        <WeatherCard weather={weather} lat={lat} lon={lon} className="fit-card" maxSlots={8} />
-
-        <Card
-          title="Prakiraan detail"
-          meta={weather.slots.length > 0 ? `${weather.slots.length} slot` : undefined}
-          className="fit-card"
-          actions={
-            <span className="metric-sub">
-              {lat !== null && lon !== null ? fmtCoord(lat, lon) : "Koordinat belum ada"}
-            </span>
-          }
-        >
-          {weather.slots.length === 0 ? (
-            <div className="empty">{loading ? "Memuat prakiraan BMKG..." : "Belum ada prakiraan untuk lokasi ini."}</div>
-          ) : (
-            <div className="scroll-y weather-detail-scroll">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Hari</th>
-                    <th>Jam</th>
-                    <th>Kondisi</th>
-                    <th>Suhu</th>
-                    <th>Angin</th>
-                    <th>Lembap</th>
-                    <th>Hujan</th>
-                    <th>Pandang</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {weather.slots.map((slot, index) => {
-                    const risk = assessSlot(slot);
-                    const badge = risk.level === "bad" ? "badge-error" : risk.level === "warn" ? "badge-warn" : "badge-ok";
-                    return (
-                      <tr key={slot.datetime ?? slot.local_datetime ?? index}>
-                        <td className="num">{fmtSlotDay(slot)}</td>
-                        <td className="num">{fmtSlotClock(slot)}</td>
-                        <td>{slot.weather_desc ?? "-"}</td>
-                        <td className="num">{slot.t !== null ? `${slot.t}°C` : "-"}</td>
-                        <td>{windText(slot)}</td>
-                        <td className="num">{slot.hu !== null ? `${slot.hu}%` : "-"}</td>
-                        <td className="num">{slot.tp !== null ? `${slot.tp} mm` : "-"}</td>
-                        <td>{slot.vs_text ?? "-"}</td>
-                        <td>
-                          <span className={`badge ${badge}`}>
-                            {risk.level === "bad" ? "Buruk" : risk.level === "warn" ? "Waspada" : "Aman"}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+      {weather.status === "error" ? (
+        <p className="av-field__error">{weather.error}</p>
+      ) : !current || !place ? (
+        <p className="av-empty">{lat === null ? "Koordinat belum tersedia." : loading || weather.status === "idle" ? "Memuat prakiraan BMKG" : "Belum ada prakiraan untuk lokasi ini."}</p>
+      ) : (
+        <>
+          <section className="we-hero" aria-labelledby="we-now-title">
+            <h2 id="we-now-title" className="av-sr-only">
+              Kondisi saat ini
+            </h2>
+            <div className="we-now">
+              <p className="we-place">
+                <b>
+                  {place.desa}, {place.kecamatan}
+                </b>
+                <span className="av-caption">
+                  {place.kotkab} · {place.provinsi}
+                  {distance !== null ? ` · ${distance < 1 ? `${Math.round(distance * 1000)} m` : `${fmtNumber(distance)} km`} dari titik` : ""}
+                </span>
+                <span className="av-caption">
+                  {SOURCE_LABEL[source]} · {lat !== null && lon !== null ? fmtCoord(lat, lon) : "-"}
+                </span>
+              </p>
+              <p className="we-temp">
+                {current.image ? <img src={current.image} alt="" width={72} height={72} /> : null}
+                <span className="av-num">{current.t ?? "-"}</span>
+                <span className="we-temp__unit">°C</span>
+              </p>
+              <p className="we-desc">
+                <span className="av-title">{current.weather_desc ?? "-"}</span>
+                <span className="av-caption">
+                  {fmtSlotClock(current)} WIB · {fmtSlotDay(current)}
+                </span>
+              </p>
             </div>
-          )}
 
-          {current && currentRisk.reasons.length > 0 ? (
-            <p className={`wx-note ${currentRisk.level}`}>
-              {currentRisk.level === "bad" ? "Tidak disarankan terbang" : "Perlu waspada"}: {currentRisk.reasons.join(", ")}.
-            </p>
+            <div className="we-risk" data-tone={risk ? RISK[risk.level].tone : undefined}>
+              <span className="av-label">Penilaian terbang</span>
+              {risk ? (
+                <>
+                  <StatusIndicator tone={RISK[risk.level].tone} label={risk.level === "ok" ? "Aman untuk terbang" : risk.level === "warn" ? "Perlu waspada" : "Tidak disarankan terbang"} />
+                  {risk.reasons.length > 0 ? <p>{risk.reasons.join(", ")}.</p> : <p className="av-caption">Tidak ada faktor risiko pada slot ini.</p>}
+                </>
+              ) : null}
+            </div>
+
+            <div className="we-wind">
+              <span className="av-label">Angin</span>
+              <div className="we-wind__body">
+                <WindRose slot={current} />
+                <p>
+                  <span className="we-wind__speed av-num">{current.ws ?? "-"}</span>
+                  <span className="av-caption"> km/jam</span>
+                  <span className="we-wind__dir">{windText(current)}</span>
+                </p>
+              </div>
+            </div>
+
+            <dl className="we-metrics">
+              <div>
+                <dt>Kelembapan</dt>
+                <dd className="av-num">{current.hu !== null ? `${current.hu}%` : "-"}</dd>
+              </div>
+              <div>
+                <dt>Curah hujan</dt>
+                <dd className="av-num">{current.tp !== null ? `${current.tp} mm` : "-"}</dd>
+              </div>
+              <div>
+                <dt>Jarak pandang</dt>
+                <dd>{current.vs_text ?? "-"}</dd>
+              </div>
+              <div>
+                <dt>Tutupan awan</dt>
+                <dd className="av-num">{current.tcc !== null ? `${current.tcc}%` : "-"}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {next.length > 0 ? (
+            <section className="we-section" aria-labelledby="we-next-title">
+              <header className="we-section__head">
+                <h2 id="we-next-title" className="av-label">
+                  Berikutnya
+                </h2>
+              </header>
+              <ol className="we-timeline">
+                {next.map((slot, index) => {
+                  const r = RISK[assessSlot(slot).level];
+                  const day = fmtSlotDay(slot);
+                  const newDay = index === 0 || day !== fmtSlotDay(next[index - 1]);
+                  return (
+                    <li key={slot.datetime ?? slot.local_datetime ?? index} data-newday={newDay || undefined}>
+                      <span className="we-timeline__day av-caption">{newDay ? day : ""}</span>
+                      <span className="we-timeline__time av-num">{fmtSlotClock(slot)}</span>
+                      {slot.image ? <img src={slot.image} alt={slot.weather_desc ?? ""} width={36} height={36} /> : <span className="av-caption">{slot.weather_desc ?? "-"}</span>}
+                      <span className="we-timeline__temp av-num">{slot.t !== null ? `${slot.t}°` : "-"}</span>
+                      <span className="av-caption av-num">{slot.ws !== null ? `${slot.ws} km/j` : "-"}</span>
+                      <span className="av-caption av-num">{slot.tp !== null ? `${slot.tp} mm` : "-"}</span>
+                      <StatusIndicator tone={r.tone} label={r.label} />
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
           ) : null}
-        </Card>
-      </div>
+        </>
+      )}
+
+      <section className="we-section" aria-labelledby="we-all-title">
+        <header className="we-section__head">
+          <h2 id="we-all-title" className="av-label">
+            Semua slot prakiraan
+          </h2>
+          <span className="av-caption">{weather.slots.length} slot</span>
+        </header>
+        {weather.slots.length === 0 ? (
+          <p className="av-empty">{loading ? "Memuat prakiraan BMKG" : "Belum ada prakiraan untuk lokasi ini."}</p>
+        ) : (
+          <div className="av-tablewrap__scroll">
+            <table className="av-table">
+              <thead>
+                <tr>
+                  <th scope="col">Hari</th>
+                  <th scope="col">Jam</th>
+                  <th scope="col">Kondisi</th>
+                  <th scope="col">Suhu</th>
+                  <th scope="col">Angin</th>
+                  <th scope="col">Lembap</th>
+                  <th scope="col">Hujan</th>
+                  <th scope="col">Pandang</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weather.slots.map((slot, index) => {
+                  const r = RISK[assessSlot(slot).level];
+                  return (
+                    <tr key={slot.datetime ?? slot.local_datetime ?? index}>
+                      <td>{fmtSlotDay(slot)}</td>
+                      <td className="av-num">{fmtSlotClock(slot)}</td>
+                      <td>{slot.weather_desc ?? "-"}</td>
+                      <td className="av-num">{slot.t !== null ? `${slot.t}°C` : "-"}</td>
+                      <td>{windText(slot)}</td>
+                      <td className="av-num">{slot.hu !== null ? `${slot.hu}%` : "-"}</td>
+                      <td className="av-num">{slot.tp !== null ? `${slot.tp} mm` : "-"}</td>
+                      <td>{slot.vs_text ?? "-"}</td>
+                      <td>
+                        <StatusIndicator tone={r.tone} label={r.label} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {current ? <p className="av-caption">Sumber: BMKG (cuaca.bmkg.go.id) · rilis {fmtAnalysis(current.analysis_date)}</p> : null}
+      </section>
     </div>
   );
 }

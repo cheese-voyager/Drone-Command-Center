@@ -1,12 +1,83 @@
 import mqtt, { type MqttClient } from "mqtt";
-import type { CommandName, CommandResponse, DropRecord, DroneStatus, MqttInfo } from "../types";
 
-export type { CommandName, CommandResponse, DroneStatus, DropRecord, MqttInfo };
+// ---------- Tipe data (sama dengan GET /status dan GET /mqtt) ----------
+export interface DroneStatus {
+  connected: boolean;
+  mode: string | null;
+  armed: boolean;
+  lat: number | null;
+  lon: number | null;
+  alt: number | null;
+  pitch: number | null;
+  roll: number | null;
+  yaw: number | null;
+  speed: number | null;
+  voltage: number | null;
+  current: number | null;
+  gps_fix: number | null;
+  satellites: number | null;
+  motors: { id: number; pwm: number; percent: number }[] | null;
+  battery: {
+    capacity_mah: number;
+    used_mah: number;
+    remaining_mah: number;
+    remaining_percent: number;
+    avg_current: number | null;
+    estimated_minutes_left: number | null;
+    low: boolean;
+  };
+  seed: { loaded: number; dropped: number; remaining: number };
+  avg_speed: number | null;
+}
 
+export interface DropRecord {
+  time: number;
+  lat: number | null;
+  lon: number | null;
+  thrust: number;
+  duration: number;
+}
+
+export interface MqttInfo {
+  enabled: boolean;
+  commands_enabled: boolean;
+  connected: boolean;
+  host: string;
+  port: number;
+  ws_port: number;
+  base_topic: string;
+  topics: {
+    online: string;
+    status: string;
+    drop_event: string;
+    response: string;
+    commands: Record<string, string>;
+  };
+}
+
+export interface CommandResponse<T = unknown> {
+  cmd: string;
+  ok: boolean;
+  request_id?: string | number;
+  data?: T;
+  error?: { code: string; detail: string };
+}
+
+export type CommandName =
+  | "drop"
+  | "drop-config"
+  | "seed-load"
+  | "battery"
+  | "thruster-test"
+  | "thruster-stop";
+
+// ---------- Klien ----------
 export interface DroneClientOptions {
+  /** Alamat backend, contoh: "http://192.168.4.1:8000" */
   apiUrl: string;
   username?: string;
   password?: string;
+  /** Alamat broker kalau berbeda dari host backend (default: host dari apiUrl). */
   brokerHost?: string;
 }
 
@@ -15,7 +86,7 @@ export interface DroneClient {
   onStatus(cb: (status: DroneStatus) => void): void;
   onOnline(cb: (online: boolean) => void): void;
   onDrop(cb: (drop: DropRecord) => void): void;
-  onConnection(cb: (connected: boolean) => void): void;
+  /** Kirim perintah dan tunggu jawabannya. Reject kalau backend menolak atau tidak menjawab. */
   send<T = unknown>(cmd: CommandName, body?: object, timeoutMs?: number): Promise<T>;
   close(): void;
 }
@@ -25,148 +96,78 @@ export class CommandError extends Error {
 
   constructor(code: string, detail: string) {
     super(detail);
-    this.name = "CommandError";
     this.code = code;
   }
 }
 
-interface PendingCommand {
-  resolve: (response: CommandResponse) => void;
-  reject: (error: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
-}
-
-function safeJson<T>(payload: Uint8Array): T | null {
-  try {
-    return JSON.parse(new TextDecoder().decode(payload)) as T;
-  } catch {
-    return null;
-  }
-}
-
 export async function createDroneClient(opts: DroneClientOptions): Promise<DroneClient> {
-  const apiUrl = opts.apiUrl.trim().replace(/\/+$/, "");
-  const response = await fetch(`${apiUrl}/mqtt`, { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`GET /mqtt gagal: HTTP ${response.status}`);
+  // 1. Tanya backend: topiknya apa, port WebSocket broker berapa
+  const res = await fetch(`${opts.apiUrl}/mqtt`);
+  if (!res.ok) throw new Error(`GET /mqtt gagal: ${res.status}`);
+  const info: MqttInfo = await res.json();
+  if (!info.enabled) throw new Error("MQTT dimatikan di backend (MQTT_ENABLED=false)");
 
-  const info = (await response.json()) as MqttInfo;
-  if (!info.enabled) throw new Error("MQTT dinonaktifkan pada backend (MQTT_ENABLED=false).");
-  if (!info.topics?.status || !info.topics?.online || !info.topics?.response || !info.topics?.drop_event) {
-    throw new Error("Konfigurasi topic MQTT dari GET /mqtt tidak lengkap.");
-  }
-
-  const api = new URL(apiUrl);
-  const host = opts.brokerHost?.trim() || (info.host === "localhost" || info.host === "127.0.0.1" ? api.hostname : info.host);
-  const protocol = api.protocol === "https:" ? "wss:" : "ws:";
-  const client: MqttClient = mqtt.connect(`${protocol}//${host}:${info.ws_port}`, {
-    username: opts.username || undefined,
-    password: opts.password || undefined,
+  // 2. Browser hanya bisa MQTT lewat WebSocket, jadi pakai ws_port (bukan 1883)
+  const isLocal = ["localhost", "127.0.0.1"].includes(info.host);
+  const host = opts.brokerHost ?? (isLocal ? new URL(opts.apiUrl).hostname : info.host);
+  const client: MqttClient = mqtt.connect(`ws://${host}:${info.ws_port}`, {
+    username: opts.username,
+    password: opts.password,
     reconnectPeriod: 2000,
-    connectTimeout: 8000,
-    clean: true,
   });
 
-  const topics = info.topics;
-  const statusCallbacks: Array<(status: DroneStatus) => void> = [];
-  const onlineCallbacks: Array<(online: boolean) => void> = [];
-  const dropCallbacks: Array<(drop: DropRecord) => void> = [];
-  const connectionCallbacks: Array<(connected: boolean) => void> = [];
-  const pending = new Map<string, PendingCommand>();
+  const t = info.topics;
+  const statusCbs: ((s: DroneStatus) => void)[] = [];
+  const onlineCbs: ((o: boolean) => void)[] = [];
+  const dropCbs: ((d: DropRecord) => void)[] = [];
+  const pending = new Map<string, (r: CommandResponse) => void>();
   let counter = 0;
-  let closed = false;
 
-  const setConnection = (connected: boolean) => connectionCallbacks.forEach((callback) => callback(connected));
-  const rejectPending = (error: Error) => {
-    for (const [id, command] of pending) {
-      clearTimeout(command.timer);
-      command.reject(error);
-      pending.delete(id);
-    }
-  };
-
+  // Langganan dibuat ulang setiap (re)connect
   client.on("connect", () => {
-    setConnection(true);
-    client.subscribe([topics.status, topics.online, topics.drop_event, topics.response], { qos: 1 });
+    client.subscribe([t.status, t.online, t.drop_event, t.response]);
   });
-  client.on("reconnect", () => setConnection(false));
-  client.on("offline", () => setConnection(false));
-  client.on("close", () => {
-    setConnection(false);
-    rejectPending(new Error("Koneksi MQTT terputus sebelum perintah selesai."));
-  });
-  client.on("error", () => setConnection(false));
 
   client.on("message", (topic, payload) => {
     const text = payload.toString();
-    if (topic === topics.online) {
-      onlineCallbacks.forEach((callback) => callback(text.trim().toLowerCase() === "online"));
-      return;
-    }
-    if (topic === topics.status) {
-      const status = safeJson<DroneStatus>(payload);
-      if (status) statusCallbacks.forEach((callback) => callback(status));
-      return;
-    }
-    if (topic === topics.drop_event) {
-      const drop = safeJson<DropRecord>(payload);
-      if (drop) dropCallbacks.forEach((callback) => callback(drop));
-      return;
-    }
-    if (topic === topics.response) {
-      const result = safeJson<CommandResponse>(payload);
-      if (!result || result.request_id === undefined) return;
-      const id = String(result.request_id);
-      const command = pending.get(id);
-      if (!command) return;
-      clearTimeout(command.timer);
-      pending.delete(id);
-      command.resolve(result);
+    if (topic === t.online) {
+      onlineCbs.forEach((cb) => cb(text === "online"));
+    } else if (topic === t.status) {
+      const status: DroneStatus = JSON.parse(text);
+      statusCbs.forEach((cb) => cb(status));
+    } else if (topic === t.drop_event) {
+      const drop: DropRecord = JSON.parse(text);
+      dropCbs.forEach((cb) => cb(drop));
+    } else if (topic === t.response) {
+      const r: CommandResponse = JSON.parse(text);
+      const done = pending.get(String(r.request_id));
+      if (done) {
+        pending.delete(String(r.request_id));
+        done(r);
+      }
     }
   });
 
   return {
     info,
-    onStatus: (callback) => { statusCallbacks.push(callback); },
-    onOnline: (callback) => { onlineCallbacks.push(callback); },
-    onDrop: (callback) => { dropCallbacks.push(callback); },
-    onConnection: (callback) => { connectionCallbacks.push(callback); callback(client.connected); },
-    send<T>(cmd: CommandName, body: object = {}, timeoutMs = 5000): Promise<T> {
-      if (closed) return Promise.reject(new Error("Koneksi MQTT sudah ditutup."));
-      if (!info.commands_enabled) return Promise.reject(new CommandError("commands_disabled", "Perintah dinonaktifkan pada backend."));
-      if (!client.connected) return Promise.reject(new CommandError("mqtt_disconnected", "Broker MQTT belum terhubung."));
-      const topic = topics.commands?.[cmd];
-      if (!topic) return Promise.reject(new CommandError("unknown_command", `Topic untuk perintah ${cmd} tidak tersedia pada GET /mqtt.`));
-
+    onStatus: (cb) => void statusCbs.push(cb),
+    onOnline: (cb) => void onlineCbs.push(cb),
+    onDrop: (cb) => void dropCbs.push(cb),
+    send<T>(cmd: CommandName, body: object = {}, timeoutMs = 5000) {
       const id = `web-${Date.now()}-${++counter}`;
       return new Promise<T>((resolve, reject) => {
         const timer = setTimeout(() => {
           pending.delete(id);
-          reject(new Error(`Backend tidak menjawab perintah "${cmd}" dalam ${timeoutMs} ms.`));
+          reject(new Error(`Backend tidak menjawab perintah "${cmd}"`));
         }, timeoutMs);
-        pending.set(id, {
-          timer,
-          resolve: (result) => {
-            if (result.ok) resolve(result.data as T);
-            else reject(new CommandError(result.error?.code ?? "command_failed", result.error?.detail ?? "Perintah ditolak backend."));
-          },
-          reject,
+        pending.set(id, (r) => {
+          clearTimeout(timer);
+          if (r.ok) resolve(r.data as T);
+          else reject(new CommandError(r.error!.code, r.error!.detail));
         });
-        client.publish(topic, JSON.stringify({ ...body, request_id: id }), { qos: 1 }, (error) => {
-          if (!error) return;
-          const command = pending.get(id);
-          if (!command) return;
-          clearTimeout(command.timer);
-          pending.delete(id);
-          command.reject(error);
-        });
+        client.publish(t.commands[cmd], JSON.stringify({ ...body, request_id: id }), { qos: 1 });
       });
     },
-    close() {
-      if (closed) return;
-      closed = true;
-      setConnection(false);
-      rejectPending(new Error("Koneksi MQTT ditutup."));
-      client.end(true);
-    },
+    close: () => void client.end(),
   };
 }

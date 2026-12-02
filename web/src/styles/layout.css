@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Layout standar. Dimuat setelah globals.css.
+   Prinsip: tidak ada elemen yang saling menimpa atau terpotong.
+   - Halaman mengalir dan bisa digulir. Mode "satu layar" hanya di layar yang cukup tinggi.
+   - Sidebar dan topbar tidak boleh membungkus atau saling menimpa.
+   - Header halaman ringkas, tombol aksi seragam.
+   ========================================================================== */
+
+/* ---------- Sidebar ---------- */
+.app-sidebar {
+  overflow: hidden;
+}
+
+.app-sidebar .nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nav-link {
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.nav-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-footer {
+  flex: none;
+  margin: var(--space-3);
+}
+
+@media (max-height: 780px) {
+  .sidebar-footer {
+    display: none;
+  }
+}
+
+/* ---------- Topbar ---------- */
+.topbar {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.topbar-left,
+.topbar-right {
+  min-width: 0;
+}
+
+.topbar-right {
+  flex-wrap: nowrap;
+}
+
+.topbar-right > * {
+  flex: none;
+}
+
+.btn-estop,
+.status-pill,
+.badge {
+  white-space: nowrap;
+}
+
+@media (max-width: 1366px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .topbar-clock {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .topbar-right .status-pill strong {
+    display: none;
+  }
+}
+
+/* ---------- Mode satu layar hanya jika layar cukup tinggi ---------- */
+.page-fit {
+  height: auto;
+  min-height: 0;
+}
+
+@media (min-width: 1281px) and (min-height: 840px) {
+  .page-fit {
+    height: 100%;
+  }
+}
+
+@media (max-height: 839px) {
+  .fit-card,
+  .fit-card > .card-body {
+    overflow: visible;
+  }
+
+  .fit-2col,
+  .fit-3col {
+    flex: none;
+  }
+
+  .map-monitor-shell {
+    flex: none;
+    min-height: 460px;
+  }
+}
+
+/* ---------- Header halaman ringkas ---------- */
+.page-head,
+.page-head.feature-page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px var(--space-4);
+  padding: 10px 14px;
+  margin-bottom: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.page-eyebrow {
+  display: none;
+}
+
+.page-head .page-heading,
+.feature-page-head .page-heading {
+  max-width: none;
+  min-width: 0;
+}
+
+.page-head .page-title {
+  font-size: 18px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.page-head .page-sub,
+.feature-page-head .page-sub {
+  max-width: none;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.page-head .page-actions,
+.feature-page-head .page-actions {
+  margin-left: 0;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.page-head .page-meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px var(--space-4);
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.page-head .page-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--space-3);
+  margin: 0;
+}
+
+/* ---------- Tombol Detail seragam, tidak menonjol keluar header kartu ---------- */
+.detail-btn {
+  height: 28px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  flex: none;
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.card-header {
+  min-height: 42px;
+  height: auto;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.card-header > * {
+  min-width: 0;
+}
+
+.card-title {
+  white-space: nowrap;
+}
+
+.card-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Tombol default browser (mis. "Muat ulang") ikut gaya aplikasi ---------- */
+button:not([class]) {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* ---------- Header kartu seragam ---------- */
+/* Judul mengisi ruang, meta + tombol Detail rapat di kanan; judul dipendekkan (bukan menimpa tombol). */
+.card-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.card-header {
+  container-type: inline-size;
+}
+
+@container (max-width: 250px) {
+  .card-meta {
+    display: none;
+  }
+}
+
+@container (max-width: 250px) {
+  .card-header .detail-label {
+    display: none;
+  }
+
+  .card-header .detail-btn {
+    width: 28px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .card-title {
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ---------- Angka KPI tidak pecah baris ---------- */
+.stat-value {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.stat-value b,
+.stat-value span {
+  white-space: nowrap;
+}
+
+/* ---------- Kamera: frame tetap berukuran jelas saat stream gagal ---------- */
+.video-frame {
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+}
+
+.video-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.fit-video-card .video-frame {
+  min-height: 360px;
+}

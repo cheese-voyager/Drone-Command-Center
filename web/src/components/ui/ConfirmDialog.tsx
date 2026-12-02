@@ -28,10 +28,10 @@ export function ConfirmDialog({
       onClose={onCancel}
       footer={
         <>
-          <button className="btn btn-secondary" onClick={onCancel} disabled={busy}>
+          <button type="button" className="av-btn av-btn--secondary" onClick={onCancel} disabled={busy}>
             Batal
           </button>
-          <button className={`btn ${danger ? "btn-danger" : "btn-primary"}`} onClick={onConfirm} disabled={busy}>
+          <button type="button" className={`av-btn ${danger ? "av-btn--danger" : "av-btn--primary"}`} onClick={onConfirm} disabled={busy}>
             {confirmLabel}
           </button>
         </>

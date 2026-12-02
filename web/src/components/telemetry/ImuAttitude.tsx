@@ -1,4 +1,6 @@
 import { fmtNumber } from "../../utils/format";
+import { Card } from "../ui/Card";
+import { DetailMetrics } from "../detail/DetailPrimitives";
 
 interface ImuAttitudeProps {
   pitch: number | null;
@@ -7,23 +9,17 @@ interface ImuAttitudeProps {
 }
 
 export function ImuAttitude({ pitch, roll, yaw }: ImuAttitudeProps) {
+  const deg = (v: number | null, d = 1) => (v === null ? "-" : `${fmtNumber(v, d)}°`);
   return (
-    <div className="card card-pad">
-      <div className="section-title">Orientasi (IMU)</div>
-      <div className="grid grid-3" style={{ gap: "var(--space-3)" }}>
-        <div className="metric">
-          <span className="metric-label">Pitch</span>
-          <span className="metric-value small">{fmtNumber(pitch)}°</span>
-        </div>
-        <div className="metric">
-          <span className="metric-label">Roll</span>
-          <span className="metric-value small">{fmtNumber(roll)}°</span>
-        </div>
-        <div className="metric">
-          <span className="metric-label">Yaw</span>
-          <span className="metric-value small">{fmtNumber(yaw, 0)}°</span>
-        </div>
-      </div>
-    </div>
+    <Card title="Orientasi (IMU)">
+      <DetailMetrics
+        className="grid-3"
+        items={[
+          { label: "Pitch", value: deg(pitch) },
+          { label: "Roll", value: deg(roll) },
+          { label: "Yaw", value: deg(yaw, 0) },
+        ]}
+      />
+    </Card>
   );
 }

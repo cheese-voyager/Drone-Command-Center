@@ -4,31 +4,25 @@ import { useDroneStore } from "../store/droneStore";
 import { useBackendUrl } from "./useBackendUrl";
 
 export function useWebSocketFallback() {
-  const mqttConnected = useDroneStore((state) => state.mqttConnected);
   const setStatus = useDroneStore((state) => state.setStatus);
   const setBackendOnline = useDroneStore((state) => state.setBackendOnline);
-  const setConnecting = useDroneStore((state) => state.setConnecting);
+  const setError = useDroneStore((state) => state.setError);
   const backendUrl = useBackendUrl();
 
   useEffect(() => {
-    if (mqttConnected) return;
-
-    const unsubscribe = watchStatus(backendUrl.apiUrl, {
-      onOpen: () => {
-        setBackendOnline(true);
-        setConnecting(false);
-      },
+    const unsub = watchStatus(backendUrl.apiUrl, {
       onStatus: (status) => {
         setStatus(status);
         setBackendOnline(true);
       },
-      // A closed status socket does not prove that the REST API is offline.
-      // Keep API reachability separate from the optional streaming fallback.
-      onClose: () => undefined,
-      onError: () => undefined,
+      onError: () => {
+        setBackendOnline(false);
+      },
     });
-    return unsubscribe;
-  }, [mqttConnected, backendUrl.apiUrl, setBackendOnline, setConnecting, setStatus]);
+    return () => {
+      unsub();
+    };
+  }, [setStatus, setBackendOnline, setError, backendUrl.apiUrl]);
 
   return null;
 }

@@ -1,0 +1,54 @@
+/* Tata letak halaman preview model drone (dev saja). */
+.av-app.dp-root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 100vh;
+  background: var(--av-bg);
+  color: var(--av-text);
+  font-family: var(--av-font-body);
+}
+
+.av-app .dp-stage {
+  min-height: 60vh;
+}
+
+.av-app .dp-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-4);
+  padding: var(--av-sp-6);
+  border-left: 1px solid var(--av-line);
+  background: var(--av-surface);
+}
+
+.av-app .dp-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.av-app .dp-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2);
+  margin-top: var(--av-sp-2);
+}
+
+.av-app .dp-check {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+  min-height: 32px;
+  font-size: var(--av-fs-caption);
+}
+
+@media (max-width: 820px) {
+  .av-app.dp-root {
+    grid-template-columns: 1fr;
+  }
+
+  .av-app .dp-panel {
+    border-left: 0;
+    border-top: 1px solid var(--av-line);
+  }
+}

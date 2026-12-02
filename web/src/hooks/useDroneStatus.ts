@@ -1,6 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createDroneClient, type DroneClient, type DroneStatus } from "../api/droneMqtt";
-import { fetchStatus } from "../api/client";
 import { useDroneStore } from "../store/droneStore";
 import { useBackendUrl } from "./useBackendUrl";
 import type { DropRecord } from "../types";
@@ -29,86 +28,56 @@ export function useDroneStatus(): UseDroneStatusResult {
   const client = useDroneStore((state) => state.client);
 
   const setClient = useDroneStore((state) => state.setClient);
-  const setBackendOnline = useDroneStore((state) => state.setBackendOnline);
   const setConnecting = useDroneStore((state) => state.setConnecting);
-  const setMqttConnected = useDroneStore((state) => state.setMqttConnected);
-  const setBridgeOnline = useDroneStore((state) => state.setBridgeOnline);
+  const setBackendOnline = useDroneStore((state) => state.setBackendOnline);
   const setStatus = useDroneStore((state) => state.setStatus);
   const setLastDrop = useDroneStore((state) => state.setLastDrop);
   const setError = useDroneStore((state) => state.setError);
 
   const backendUrl = useBackendUrl();
+  const clientRef = useRef<DroneClient | null>(null);
+  const closedRef = useRef(true);
+  const retryRef = useRef<number | null>(null);
 
   useEffect(() => {
-    let disposed = false;
-    let retryTimer: number | undefined;
-    let activeClient: DroneClient | null = null;
-
+    closedRef.current = false;
     setConnecting(true);
     setError(null);
-    setBackendOnline(false);
-    setMqttConnected(false);
-    setBridgeOnline(false);
-
-    // Load a one-time snapshot first so the dashboard can show the latest REST
-    // state while the primary MQTT stream is negotiating its browser connection.
-    void fetchStatus(backendUrl.apiUrl)
-      .then((initialStatus) => {
-        if (disposed) return;
-        setStatus(initialStatus);
-        setBackendOnline(true);
-      })
-      .catch(() => {
-        if (!disposed) setBackendOnline(false);
-      });
 
     const connect = async () => {
-      if (disposed) return;
+      if (closedRef.current) return;
       try {
-        const nextClient = await createDroneClient({
+        const c = await createDroneClient({
           apiUrl: backendUrl.apiUrl,
           username: backendUrl.username || undefined,
           password: backendUrl.password || undefined,
           brokerHost: backendUrl.brokerHost || undefined,
         });
-
-        // Each effect owns its own disposed flag. A connection resolving after
-        // settings changed must never replace the newer connection.
-        if (disposed) {
-          nextClient.close();
+        if (closedRef.current) {
+          c.close();
           return;
         }
-
-        activeClient = nextClient;
-        setClient(nextClient);
-        setBackendOnline(true);
+        clientRef.current = c;
+        setClient(c);
         setConnecting(false);
         setError(null);
-
-        nextClient.onStatus((nextStatus) => {
-          if (!disposed) setStatus(nextStatus);
+        c.onStatus((next) => {
+          setStatus(next);
         });
-        nextClient.onOnline((online) => {
-          if (!disposed) setBridgeOnline(online);
+        c.onOnline((online) => {
+          setBackendOnline(online);
         });
-        nextClient.onConnection((connected) => {
-          if (!disposed) setMqttConnected(connected);
-        });
-        nextClient.onDrop((drop) => {
-          if (!disposed) setLastDrop(drop);
+        c.onDrop((drop) => {
+          setLastDrop(drop);
         });
       } catch (err) {
-        if (disposed) return;
-        activeClient = null;
+        if (closedRef.current) return;
+        clientRef.current = null;
         setClient(null);
-        // An MQTT handshake failure is not proof that the REST API is offline.
-        // API reachability is tracked separately by GET /status and the /ws fallback.
-        setMqttConnected(false);
-        setBridgeOnline(false);
         setConnecting(false);
         setError(err instanceof Error ? err.message : String(err));
-        retryTimer = window.setTimeout(() => {
-          retryTimer = undefined;
+        retryRef.current = window.setTimeout(() => {
+          retryRef.current = null;
           void connect();
         }, RETRY_DELAY_MS);
       }
@@ -116,37 +85,27 @@ export function useDroneStatus(): UseDroneStatusResult {
 
     void connect();
 
-    const staleTimer = window.setInterval(() => {
+    const timer = setInterval(() => {
+      const nextNow = Date.now();
       const current = useDroneStore.getState();
-      const nextStale = current.status === null || Date.now() - current.lastStatusAt > STALE_AFTER_MS;
-      if (nextStale !== current.stale) current.setStale(nextStale);
-    }, 1000);
-
-    return () => {
-      disposed = true;
-      window.clearInterval(staleTimer);
-      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-      if (activeClient) {
-        activeClient.close();
-        if (useDroneStore.getState().client === activeClient) setClient(null);
+      const nextStale = current.status === null || nextNow - current.lastStatusAt > STALE_AFTER_MS;
+      if (nextStale !== current.stale) {
+        current.setStale(nextStale);
       }
-      setMqttConnected(false);
-      setBridgeOnline(false);
+    }, 1000);
+    return () => {
+      closedRef.current = true;
+      clearInterval(timer);
+      if (retryRef.current !== null) {
+        window.clearTimeout(retryRef.current);
+        retryRef.current = null;
+      }
+      void clientRef.current?.close();
+      clientRef.current = null;
+      setClient(null);
     };
-  }, [
-    backendUrl.apiUrl,
-    backendUrl.username,
-    backendUrl.password,
-    backendUrl.brokerHost,
-    setClient,
-    setBackendOnline,
-    setConnecting,
-    setError,
-    setMqttConnected,
-    setBridgeOnline,
-    setStatus,
-    setLastDrop,
-  ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return {
     client,

@@ -1,89 +1,90 @@
-/* Astra Versa — field-ready ground station palette. */
+/* Drone Command Center — token tema "tactical HUD". Nama variabel lama dipertahankan. */
 :root {
   color-scheme: dark;
-  --bg: #0b141d;
-  --bg-elev: #111d27;
-  --surface: #172632;
-  --surface-2: #203541;
-  --inset: #0e1922;
-  --border: #2b414e;
-  --border-strong: #3c5664;
-  --text: #edf4f5;
-  --text-muted: #a9bac2;
-  --text-dim: #718792;
 
-  --primary: #78c8bd;
-  --primary-strong: #4fa99f;
-  --primary-hover: #98ded2;
-  --primary-soft: rgba(120, 200, 189, 0.13);
-  --primary-ink: #0c211f;
-  --ok: #7bc69b;
-  --ok-soft: rgba(123, 198, 155, 0.13);
-  --warn: #e2b36d;
-  --warn-soft: rgba(226, 179, 109, 0.14);
-  --error: #e17f82;
-  --error-soft: rgba(225, 127, 130, 0.13);
-  --danger: #c8676b;
-  --danger-strong: #a94e55;
-  --danger-soft: rgba(200, 103, 107, 0.15);
-  --info: #88b9df;
-  --info-soft: rgba(136, 185, 223, 0.13);
-  --amber: #d8a45e;
-  --amber-soft: rgba(216, 164, 94, 0.13);
+  --bg: #05090e;
+  --bg-elev: #0a111a;
+  --surface: #0a111a;
+  --surface-2: #0f1926;
+  --inset: #070d14;
+  --border: #15222f;
+  --border-strong: #233648;
+  --text: #e8f2fb;
+  --text-muted: #8fa6bb;
+  --text-dim: #5a7086;
 
-  --overlay: rgba(4, 10, 14, 0.78);
-  --map-filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.6);
-  --radius: 11px;
-  --radius-sm: 7px;
-  --radius-lg: 15px;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-  --shadow-soft: 0 5px 18px rgba(0, 0, 0, 0.13);
+  --primary: #2de2e6;
+  --primary-strong: #22c5c9;
+  --primary-hover: #5cf0f3;
+  --primary-soft: rgba(45, 226, 230, 0.12);
+  --primary-ink: #04121a;
+  --ok: #3ddc97;
+  --ok-soft: rgba(61, 220, 151, 0.12);
+  --warn: #ffb020;
+  --warn-soft: rgba(255, 176, 32, 0.1);
+  --error: #ff4560;
+  --error-soft: rgba(255, 69, 96, 0.12);
+  --danger: #e5304b;
+  --danger-strong: #c42640;
+  --danger-soft: rgba(255, 69, 96, 0.14);
+  --info: #5aa9ff;
+  --info-soft: rgba(90, 169, 255, 0.12);
+
+  --overlay: rgba(5, 9, 14, 0.78);
+  --map-filter: invert(1) hue-rotate(180deg) brightness(0.62) contrast(0.95) saturate(0.55);
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 22px;
-  --space-6: 30px;
-  --font: Inter, "Segoe UI Variable", "Segoe UI", Roboto, Arial, sans-serif;
-  --head: Inter, "Segoe UI Variable", "Segoe UI", Roboto, Arial, sans-serif;
-  --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
-  --sidebar-w: 258px;
-  --sidebar-rail-w: 78px;
-  --topbar-h: 72px;
+  --space-5: 20px;
+  --space-6: 32px;
+
+  --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --head: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sidebar-w: 220px;
+  --topbar-h: 60px;
 }
 
+/* Tema terang */
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #edf2f3;
-  --bg-elev: #f9fbfb;
+
+  --bg: #eef2f8;
+  --bg-elev: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f1f5f6;
-  --inset: #e9eff1;
-  --border: #d5e0e3;
-  --border-strong: #bdcbd1;
-  --text: #1d2c34;
-  --text-muted: #536771;
-  --text-dim: #7c8e96;
-  --primary: #287f78;
-  --primary-strong: #236e68;
-  --primary-hover: #39978f;
-  --primary-soft: rgba(40, 127, 120, 0.11);
+  --surface-2: #f1f5fb;
+  --inset: #e7edf6;
+  --border: #d6dfec;
+  --border-strong: #b9c7dc;
+  --text: #0f172a;
+  --text-muted: #52617a;
+  --text-dim: #6b7b93;
+
+  --primary: #0a8f95;
+  --primary-strong: #087379;
+  --primary-hover: #0aa6ad;
+  --primary-soft: rgba(10, 143, 149, 0.12);
   --primary-ink: #ffffff;
-  --ok: #39865f;
-  --ok-soft: rgba(57, 134, 95, 0.11);
-  --warn: #a8752f;
-  --warn-soft: rgba(168, 117, 47, 0.11);
-  --error: #b6535b;
-  --error-soft: rgba(182, 83, 91, 0.11);
-  --danger: #b6535b;
-  --danger-strong: #96454d;
-  --danger-soft: rgba(182, 83, 91, 0.12);
-  --info: #477fa4;
-  --info-soft: rgba(71, 127, 164, 0.11);
-  --amber: #9a6b31;
-  --amber-soft: rgba(154, 107, 49, 0.11);
-  --overlay: rgba(26, 42, 49, 0.38);
+  --ok: #0f9d63;
+  --ok-soft: rgba(15, 157, 99, 0.12);
+  --warn: #b97700;
+  --warn-soft: rgba(185, 119, 0, 0.1);
+  --error: #d92b49;
+  --error-soft: rgba(217, 43, 73, 0.12);
+  --danger: #d92b49;
+  --danger-strong: #b91f38;
+  --danger-soft: rgba(217, 43, 73, 0.14);
+  --info: #2563eb;
+  --info-soft: rgba(37, 99, 235, 0.12);
+
+  --overlay: rgba(15, 23, 42, 0.45);
   --map-filter: none;
-  --shadow: 0 12px 30px rgba(28, 51, 61, 0.08);
-  --shadow-soft: 0 5px 16px rgba(28, 51, 61, 0.05);
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.09);
 }
