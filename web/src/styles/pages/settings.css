@@ -1,0 +1,135 @@
+/* ==========================================================================
+   Pengaturan: satu kolom baca. Setiap grup memiliki penjelasan di kiri dan
+   field di kanan, dipisah garis. Tanpa kartu.
+   ========================================================================== */
+.av-app .cfg {
+  display: grid;
+  gap: var(--av-sp-7);
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
+  color: var(--av-text);
+}
+
+.av-app .cfg h1,
+.av-app .cfg h2,
+.av-app .cfg p {
+  margin: 0;
+}
+
+.av-app .cfg-head {
+  display: grid;
+  gap: var(--av-sp-1);
+  padding-bottom: var(--av-sp-4);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cfg-group {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  gap: var(--av-sp-8);
+  padding-bottom: var(--av-sp-7);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cfg-group__intro {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-2);
+}
+
+.av-app .cfg-group__fields {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-4);
+  min-width: 0;
+}
+
+.av-app .cfg-status,
+.av-app .cfg-info {
+  display: grid;
+  margin: 0;
+}
+
+.av-app .cfg-status > div,
+.av-app .cfg-info > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  min-height: 36px;
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cfg-status dt,
+.av-app .cfg-info dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .cfg-status dd,
+.av-app .cfg-info dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.av-app .cfg-reconnect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .cfg-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--av-sp-3);
+  min-height: 44px;
+}
+
+.av-app .cfg-switch input,
+.av-app .cfg-radios input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--av-primary);
+}
+
+.av-app .cfg-switch > span {
+  display: grid;
+  gap: 2px;
+}
+
+.av-app .cfg-radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.av-app .cfg-radios legend {
+  width: 100%;
+  margin-bottom: var(--av-sp-2);
+}
+
+.av-app .cfg-radios label {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+  min-height: 44px;
+}
+
+@media (max-width: 760px) {
+  .av-app .cfg {
+    padding: 0 0 var(--av-sp-7);
+  }
+
+  .av-app .cfg-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-4);
+  }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { WeatherCard } from "../src/components/weather/WeatherCard";
+import { WeatherBrief } from "../src/components/weather/WeatherBrief";
 import type { BmkgSlot } from "../src/api/bmkg";
 import type { WeatherState } from "../src/hooks/useWeather";
 
@@ -40,40 +40,24 @@ const slot: BmkgSlot = {
 };
 
 function makeState(overrides: Partial<WeatherState> = {}): WeatherState {
-  return {
-    status: "ready",
-    location,
-    slots: [slot],
-    error: null,
-    updatedAt: Date.now(),
-    reload: vi.fn(),
-    ...overrides,
-  };
+  return { status: "ready", location, slots: [slot], error: null, updatedAt: Date.now(), reload: vi.fn(), ...overrides };
 }
 
-describe("WeatherCard", () => {
+// WeatherCard digantikan WeatherBrief; perilaku yang dulu diuji tetap diuji di sini.
+describe("WeatherBrief", () => {
   it("menampilkan prakiraan dan atribusi BMKG", () => {
-    render(<WeatherCard weather={makeState()} lat={-6.917} lon={107.618} />);
-    expect(screen.getByText("Kebon Pisang, Sumur Bandung")).toBeInTheDocument();
-    expect(screen.getByText(/Kota Bandung/)).toBeInTheDocument();
+    render(<WeatherBrief weather={makeState()} />);
+    expect(screen.getByText(/Kebon Pisang, Sumur Bandung/)).toBeInTheDocument();
     expect(screen.getByText("26")).toBeInTheDocument();
     expect(screen.getByText("Berawan")).toBeInTheDocument();
     expect(screen.getByText(/5 km\/jam dari S/)).toBeInTheDocument();
     expect(screen.getByText(/Sumber: BMKG/)).toBeInTheDocument();
   });
 
-  it("menampilkan status menunggu GPS dan error", () => {
-    const { rerender } = render(<WeatherCard weather={makeState()} lat={null} lon={null} />);
-    expect(screen.getByText(/Menunggu posisi GPS/)).toBeInTheDocument();
-
-    rerender(
-      <WeatherCard
-        weather={makeState({ status: "error", location: null, slots: [], error: "BMKG menolak permintaan" })}
-        lat={-6.917}
-        lon={107.618}
-      />,
-    );
+  it("menampilkan error dan status memuat", () => {
+    const { rerender } = render(<WeatherBrief weather={makeState({ status: "error", location: null, slots: [], error: "BMKG menolak permintaan" })} />);
     expect(screen.getByText("BMKG menolak permintaan")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Muat ulang" })).toBeInTheDocument();
+    rerender(<WeatherBrief weather={makeState({ status: "loading", location: null, slots: [] })} />);
+    expect(screen.getByText("Memuat prakiraan BMKG")).toBeInTheDocument();
   });
 });

@@ -1,0 +1,379 @@
+/* ==========================================================================
+   Mode detail (fullscreen monitoring): header ringkas dengan status koneksi,
+   judul, aksi, dan pita ringkasan telemetri; isi berupa grid dua kolom panel
+   terbuka. Panel lebar (peta, tabel, grafik) membentang penuh.
+   ========================================================================== */
+.av-app.av-detail {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--av-bg);
+  color: var(--av-text);
+  font-family: var(--av-font-body);
+}
+
+.av-app.av-detail:fullscreen {
+  overflow-y: auto;
+}
+
+.av-app .av-detail__head {
+  display: grid;
+  gap: var(--av-sp-4);
+  padding: var(--av-sp-3) var(--av-sp-6) var(--av-sp-4);
+  border-bottom: 1px solid var(--av-line);
+  background: var(--av-surface);
+}
+
+.av-app .av-detail__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-4);
+}
+
+.av-app .av-detail__clock {
+  margin-left: auto;
+}
+
+.av-app .av-detail__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--av-sp-4);
+}
+
+.av-app .av-detail__title {
+  display: grid;
+  gap: var(--av-sp-1);
+  max-width: 70ch;
+}
+
+.av-app .av-detail__title h1,
+.av-app .av-detail__title p {
+  margin: 0;
+}
+
+.av-app .av-detail__crumbs {
+  display: flex;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-detail__crumbs a {
+  color: var(--av-link);
+}
+
+.av-app .av-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-detail__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2) var(--av-sp-6);
+  margin: 0;
+  padding-top: var(--av-sp-3);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .av-detail__stats > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-detail__stats dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-detail__stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.av-app .av-detail__source {
+  margin-left: auto;
+}
+
+.av-app .av-detail__body {
+  display: grid;
+  gap: var(--av-sp-7);
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: var(--av-sp-6) var(--av-sp-6) var(--av-sp-8);
+}
+
+.av-app .av-detail__body:focus {
+  outline: none;
+}
+
+.av-app .av-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-6) var(--av-sp-8);
+  align-items: start;
+}
+
+.av-app .av-detail__grid > .av-panel--wide {
+  grid-column: 1 / -1;
+}
+
+.av-app .av-detail__map {
+  position: relative;
+  height: 60vh;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+}
+
+.av-app .av-detail__map .map-container {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.av-app .av-detail__map--small {
+  height: 320px;
+  min-height: 0;
+}
+
+.av-app .av-detail__charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--av-sp-6);
+}
+
+.av-app .av-raw {
+  max-height: 320px;
+  margin: 0;
+  overflow: auto;
+  padding: var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-sunken);
+  font: 12px / 1.5 var(--av-font-mono);
+}
+
+/* ---------- 404 ---------- */
+.av-app .av-notfound {
+  display: grid;
+  justify-items: start;
+  gap: var(--av-sp-3);
+  max-width: 60ch;
+  margin: var(--av-sp-9) auto;
+}
+
+.av-app .av-notfound h1,
+.av-app .av-notfound p {
+  margin: 0;
+}
+
+/* ---------- Mission Planner (komponen lama, kelas mp-*) ---------- */
+.av-app .mp-section {
+  padding: var(--av-sp-4) 0 0;
+  border: 0;
+  border-top: 1px solid var(--av-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+.av-app .mp-section-title {
+  font: 700 var(--av-fs-micro) / 1.3 var(--av-font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--av-text-2);
+}
+
+.av-app .mp-grid-2 {
+  gap: var(--av-sp-6) var(--av-sp-8);
+}
+
+.av-app .mp-kv {
+  border-bottom-color: var(--av-line);
+}
+
+.av-app .mp-kv span,
+.av-app .mp-row > span,
+.av-app .mp-mission-head span,
+.av-app .mp-empty span,
+.av-app .mp-raw-toggle summary {
+  color: var(--av-text-2);
+}
+
+.av-app .mp-kv b,
+.av-app .mp-row b {
+  font-family: var(--av-font-body);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--av-text);
+}
+
+.av-app .mp-mission-head b {
+  font: 700 var(--av-fs-heading) / 1.1 var(--av-font-display);
+}
+
+.av-app .mp-ok {
+  color: var(--av-ok-text);
+}
+
+.av-app .mp-empty {
+  border-color: var(--av-line);
+  background: var(--av-surface-sunken);
+}
+
+.av-app .mp-raw-toggle {
+  border-top-color: var(--av-line);
+}
+
+.av-app .mp-raw {
+  border-color: var(--av-line);
+  background: var(--av-surface-sunken);
+  color: var(--av-text);
+  font-family: var(--av-font-mono);
+}
+
+/* Badge lama (badge-ok/warn/error/primary): teks berwarna status dengan titik, tanpa kapsul. */
+.av-app .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--av-sp-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--av-text-2);
+  font: 600 var(--av-fs-caption) / 1.3 var(--av-font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.av-app .badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.av-app .badge-ok { color: var(--av-ok-text); }
+.av-app .badge-warn { color: var(--av-warn-text); }
+.av-app .badge-error { color: var(--av-danger-text); }
+.av-app .badge-primary { color: var(--av-link); }
+
+/* ---------- Overlay cuaca di peta detail (komponen lama, kelas wx-overlay*) ---------- */
+.av-app .wx-overlay {
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  box-shadow: var(--av-shadow-2);
+  backdrop-filter: none;
+}
+
+.av-app .wx-overlay-kicker {
+  color: var(--av-text-2);
+  font-family: var(--av-font-body);
+  letter-spacing: 0.12em;
+}
+
+.av-app .wx-overlay-main > b {
+  font-family: var(--av-font-display);
+  color: var(--av-text);
+}
+
+.av-app .wx-overlay-main span,
+.av-app .wx-overlay-metrics,
+.av-app .wx-overlay-muted,
+.av-app .wx-overlay-src {
+  color: var(--av-text-2);
+}
+
+.av-app .wx-overlay-metrics b,
+.av-app .wx-overlay-main strong {
+  color: var(--av-text);
+  font-family: var(--av-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.av-app .wx-overlay-note.warn { color: var(--av-warn-text); }
+.av-app .wx-overlay-note.bad { color: var(--av-danger-text); }
+
+.av-app .wx-reload {
+  border-color: var(--av-line-strong);
+  background: transparent;
+  color: var(--av-text);
+}
+
+@media (max-width: 1099px) {
+  .av-app .av-detail__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .av-app .av-detail__head,
+  .av-app .av-detail__body {
+    padding-left: var(--av-sp-4);
+    padding-right: var(--av-sp-4);
+  }
+
+  .av-app .av-detail__clock,
+  .av-app .av-detail__source {
+    margin-left: 0;
+  }
+
+  .av-app .av-detail__map {
+    height: 50vh;
+    min-height: 320px;
+  }
+}
+
+.av-app .av-detail__power {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--av-sp-6);
+}
+
+.av-app .av-detail__power > .av-status {
+  grid-column: 1 / -1;
+}
+
+.av-app .av-motorlist {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--av-sp-3) var(--av-sp-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .av-motorlist li {
+  display: grid;
+  grid-template-columns: auto minmax(60px, 1fr) auto auto;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-detail__video {
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+  overflow: hidden;
+  border-radius: var(--av-r-lg);
+}
+
+.av-app .av-detail__video .av-video {
+  height: 100%;
+}
+
+@media (max-width: 760px) {
+  .av-app .av-detail__power {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .av-app .av-detail__video {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+}

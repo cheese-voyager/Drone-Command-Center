@@ -9,7 +9,6 @@ import { WeatherMarker } from "../../components/map/WeatherMarker";
 import { WeatherOverlay } from "../../components/weather/WeatherOverlay";
 import { LineChart } from "../../components/charts/LineChart";
 import { DetailEmpty, DetailMetrics } from "../../components/detail/DetailPrimitives";
-import { LiveDroneStrip } from "../../components/telemetry/LiveDroneStrip";
 import { useDroneStore } from "../../store/droneStore";
 import { useDropHistory } from "../../hooks/useDropHistory";
 import { useWeather } from "../../hooks/useWeather";
@@ -29,19 +28,14 @@ export function MapDetailPage() {
   const points = useMemo(() => flightPathFromHistory(history), [history]);
   const summary = useMemo(() => summarizeFlight(points, history, drops), [points, history, drops]);
   const track = useMemo(() => sampledPoints(points), [points]);
-  const labels = useMemo(
-    () => points.map((point) => new Date(point.time).toLocaleTimeString("id-ID", { hour12: false })),
-    [points],
-  );
+  const labels = useMemo(() => points.map((point) => new Date(point.time).toLocaleTimeString("id-ID", { hour12: false })), [points]);
 
   const center = status && status.lat !== null && status.lon !== null ? { lat: status.lat, lon: status.lon } : null;
   const mapCenter = center ?? DEFAULT_MAP_CENTER;
   const weather = useWeather(mapCenter.lat, mapCenter.lon);
-  const durationText =
-    summary.duration_s === null
-      ? "-"
-      : `${Math.floor(summary.duration_s / 60)}m${(summary.duration_s % 60).toFixed(1)}s`;
+  const durationText = summary.duration_s === null ? "-" : `${Math.floor(summary.duration_s / 60)}m${(summary.duration_s % 60).toFixed(1)}s`;
 
+  // Tombol ekspor ada di header DetailLayout; halaman ini mendengarkan event-nya.
   useEffect(() => {
     const onPdf = () => exportFlightPdf(history, drops);
     const onExcel = () => exportFlightExcel(history, drops);
@@ -54,58 +48,23 @@ export function MapDetailPage() {
   }, [history, drops]);
 
   return (
-    <div className="detail-page">
-      <LiveDroneStrip />
-
-      <Card title="Ringkasan rute" meta="Akumulasi telemetri browser">
-        <DetailMetrics
-          items={[
-            { label: "Titik rute", value: summary.points, sub: "Akumulasi sampel" },
-            { label: "Jarak", value: `${fmtNumber(summary.distance_km, 2)} km`, sub: "Sesi telemetri" },
-            { label: "Durasi", value: durationText, sub: "Sepanjang rute" },
-            {
-              label: "Ketinggian maks",
-              value: summary.max_alt === null ? "-" : `${fmtNumber(summary.max_alt, 0)}m`,
-              sub: "Sepanjang rute",
-            },
-          ]}
-        />
-      </Card>
-
-      <div className="fit-2col" style={{ flex: "none", gap: "var(--space-4)" }}>
-        <Card title="Drop" meta="GET/drops + MQTT">
-          <b className="metric-value small">{drops.length} titik tercatat</b>
-        </Card>
-        <Card title="Posisi drone" meta="Telemetri GPS">
-          <b className="metric-value small num">{fmtCoord(status?.lat ?? null, status?.lon ?? null)}</b>
-        </Card>
-      </div>
-
+    <div className="av-detail__grid">
       <Card
         title="Peta lengkap"
         meta={center ? "Mengikuti posisi drone" : "Lokasi default ITENAS Bandung"}
+        className="av-panel--wide"
         actions={
-          <div className="page-actions">
-            <button
-              type="button"
-              className="btn btn-secondary map-toggle"
-              aria-pressed={showWeather}
-              onClick={() => setShowWeather((value) => !value)}
-            >
+          <div className="av-segmented" role="group" aria-label="Lapisan peta">
+            <button type="button" aria-pressed={showWeather} onClick={() => setShowWeather((value) => !value)}>
               Cuaca
             </button>
-            <button
-              type="button"
-              className="btn btn-secondary map-toggle"
-              aria-pressed={showCharts}
-              onClick={() => setShowCharts((value) => !value)}
-            >
+            <button type="button" aria-pressed={showCharts} onClick={() => setShowCharts((value) => !value)}>
               Grafik
             </button>
           </div>
         }
       >
-        <div className="map-monitor-shell">
+        <div className="av-detail__map">
           <DroneMap center={mapCenter} zoom={16} className="map-monitor" showScale>
             <SiteMarker site={DEFAULT_MAP_CENTER} label="ITENAS Bandung" />
             {center ? <DroneMarker lat={center.lat} lon={center.lon} /> : null}
@@ -118,40 +77,48 @@ export function MapDetailPage() {
       </Card>
 
       {showCharts ? (
-        <Card title="Profil jalur" meta="Ketinggian dan kecepatan terhadap waktu">
-          <div className="fit-2col" style={{ flex: "none", gap: "var(--space-4)" }}>
-            <LineChart
-              series={[{ label: "Ketinggian", color: "var(--primary)", values: points.map((point) => point.alt) }]}
-              labels={labels}
-              height={140}
-              format={(value) => `${value.toFixed(0)} m`}
-            />
-            <LineChart
-              series={[{ label: "Kecepatan", color: "var(--warn)", values: points.map((point) => point.speed) }]}
-              labels={labels}
-              height={140}
-              format={(value) => `${value.toFixed(1)} m/s`}
-            />
+        <Card title="Profil jalur" meta="Ketinggian dan kecepatan terhadap waktu" className="av-panel--wide">
+          <div className="av-detail__charts">
+            <LineChart series={[{ label: "Ketinggian", color: "var(--av-chart-1)", values: points.map((point) => point.alt) }]} labels={labels} height={160} format={(value) => `${value.toFixed(0)} m`} />
+            <LineChart series={[{ label: "Kecepatan", color: "var(--av-chart-2)", values: points.map((point) => point.speed) }]} labels={labels} height={160} format={(value) => `${value.toFixed(1)} m/s`} />
           </div>
         </Card>
       ) : null}
 
-      <Card
-        title="Semua sampel rute"
-        meta="Riwayat koordinat dari telemetri browser"
-        actions={<span className="metric-sub">{history.length} titik</span>}
-      >
+      <Card title="Ringkasan rute" meta="Akumulasi telemetri browser">
+        <DetailMetrics
+          className="grid-2"
+          items={[
+            { label: "Titik rute", value: summary.points },
+            { label: "Jarak", value: `${fmtNumber(summary.distance_km, 2)} km` },
+            { label: "Durasi", value: durationText },
+            { label: "Ketinggian maks", value: summary.max_alt === null ? "-" : `${fmtNumber(summary.max_alt, 0)} m` },
+          ]}
+        />
+      </Card>
+
+      <Card title="Posisi drone" meta="Telemetri GPS">
+        <DetailMetrics
+          className="grid-2"
+          items={[
+            { label: "Koordinat", value: fmtCoord(status?.lat ?? null, status?.lon ?? null) },
+            { label: "Drop tercatat", value: `${drops.length} titik`, sub: "GET /drops + MQTT" },
+          ]}
+        />
+      </Card>
+
+      <Card title="Semua sampel rute" meta={`${history.length} titik, 80 terbaru`}>
         {history.length === 0 ? (
           <DetailEmpty>Belum ada sampel rute. Data akan muncul saat telemetri GPS diterima.</DetailEmpty>
         ) : (
-          <div className="scroll-y">
-            <table className="table">
+          <div className="av-tablewrap__scroll">
+            <table className="av-table">
               <thead>
                 <tr>
-                  <th>Waktu</th>
-                  <th>Koordinat</th>
-                  <th>Alt</th>
-                  <th>Speed</th>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Koordinat</th>
+                  <th scope="col">Alt</th>
+                  <th scope="col">Speed</th>
                 </tr>
               </thead>
               <tbody>
@@ -161,10 +128,10 @@ export function MapDetailPage() {
                   .slice(0, 80)
                   .map((sample) => (
                     <tr key={`${sample.time}-${sample.lat}-${sample.lon}`}>
-                      <td className="num">{fmtDateTime(sample.time / 1000)}</td>
-                      <td className="num">{fmtCoord(sample.lat, sample.lon)}</td>
-                      <td className="num">{fmtNumber(sample.alt, 1)}</td>
-                      <td className="num">{fmtNumber(sample.speed, 1)} m/s</td>
+                      <td className="av-num">{fmtDateTime(sample.time / 1000)}</td>
+                      <td className="av-num">{fmtCoord(sample.lat, sample.lon)}</td>
+                      <td className="av-num">{fmtNumber(sample.alt, 1)}</td>
+                      <td className="av-num">{fmtNumber(sample.speed, 1)} m/s</td>
                     </tr>
                   ))}
               </tbody>
@@ -173,18 +140,18 @@ export function MapDetailPage() {
         )}
       </Card>
 
-      <Card title="Semua titik drop" meta="GET/drops + MQTT">
+      <Card title="Semua titik drop" meta="GET/drops + MQTT, 12 terbaru">
         {drops.length === 0 ? (
           <DetailEmpty>Belum ada drop benih.</DetailEmpty>
         ) : (
-          <div className="scroll-y">
-            <table className="table">
+          <div className="av-tablewrap__scroll">
+            <table className="av-table">
               <thead>
                 <tr>
-                  <th>Waktu</th>
-                  <th>Koordinat</th>
-                  <th>Thrust</th>
-                  <th>Durasi</th>
+                  <th scope="col">Waktu</th>
+                  <th scope="col">Koordinat</th>
+                  <th scope="col">Thrust</th>
+                  <th scope="col">Durasi</th>
                 </tr>
               </thead>
               <tbody>
@@ -194,10 +161,10 @@ export function MapDetailPage() {
                   .slice(0, 12)
                   .map((drop) => (
                     <tr key={`${drop.time}-${drop.lat}-${drop.lon}`}>
-                      <td className="num">{fmtDateTime(drop.time)}</td>
-                      <td className="num">{fmtCoord(drop.lat, drop.lon)}</td>
-                      <td className="num">{fmtNumber(drop.thrust, 0)}%</td>
-                      <td className="num">{fmtNumber(drop.duration, 1)} s</td>
+                      <td className="av-num">{fmtDateTime(drop.time)}</td>
+                      <td className="av-num">{fmtCoord(drop.lat, drop.lon)}</td>
+                      <td className="av-num">{fmtNumber(drop.thrust, 0)}%</td>
+                      <td className="av-num">{fmtNumber(drop.duration, 1)} s</td>
                     </tr>
                   ))}
               </tbody>

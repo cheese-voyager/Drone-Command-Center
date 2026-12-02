@@ -16,11 +16,9 @@ export function StatusDetailPage() {
 
   if (!status) {
     return (
-      <div className="detail-page">
-        <Card title="Payload status lengkap" meta="MQTT /status">
-          <DetailEmpty>
-            {error ?? (connecting ? "Menghubungkan ke backend..." : "Menunggu status pertama dari drone.")}
-          </DetailEmpty>
+      <div className="av-detail__grid">
+        <Card title="Payload status lengkap" meta="MQTT /status" className="av-panel--wide">
+          <DetailEmpty>{error ?? (connecting ? "Menghubungkan ke backend..." : "Menunggu status pertama dari drone.")}</DetailEmpty>
         </Card>
       </div>
     );
@@ -31,26 +29,25 @@ export function StatusDetailPage() {
   const motors = status.motors ?? [];
 
   return (
-    <div className="detail-page">
+    <div className="av-detail__grid">
       <Card title="Status perangkat" meta={status.connected ? "Terhubung" : "Terputus"}>
         <DetailMetrics
+          className="grid-3"
           items={[
             { label: "Mode", value: status.mode ?? "-" },
             { label: "Armed", value: status.armed ? "YA" : "TIDAK" },
             { label: "Backend", value: backendOnline ? "ONLINE" : "OFFLINE" },
             { label: "Data", value: stale ? "BASI" : "SEGAR" },
             { label: "Koneksi", value: connecting ? "CONNECTING" : error ? "ERROR" : "LIVE" },
-            {
-              label: "Status terakhir",
-              value: lastStatusAt === 0 ? "-" : new Date(lastStatusAt).toLocaleTimeString("id-ID", { hour12: false }),
-            },
+            { label: "Status terakhir", value: lastStatusAt === 0 ? "-" : new Date(lastStatusAt).toLocaleTimeString("id-ID", { hour12: false }) },
           ]}
         />
-        {error ? <p className="banner banner-error">{error}</p> : null}
+        {error ? <p className="av-field__error">{error}</p> : null}
       </Card>
 
       <Card title="Posisi dan navigasi" meta="GNSS / IMU">
         <DetailMetrics
+          className="grid-3"
           items={[
             { label: "Koordinat", value: fmtCoord(status.lat, status.lon) },
             { label: "Ketinggian", value: `${fmtNumber(status.alt)} m` },
@@ -58,8 +55,6 @@ export function StatusDetailPage() {
             { label: "Rata-rata kecepatan", value: `${fmtNumber(status.avg_speed)} m/s` },
             { label: "GPS fix", value: fixLabel },
             { label: "Satelit", value: status.satellites === null ? "-" : Math.round(status.satellites) },
-            { label: "Yaw", value: `${fmtNumber(status.yaw, 0)}°` },
-            { label: "Phase", value: status.gps_fix === null ? "-" : `${status.gps_fix}` },
           ]}
         />
       </Card>
@@ -67,8 +62,8 @@ export function StatusDetailPage() {
       <ImuAttitude pitch={status.pitch} roll={status.roll} yaw={status.yaw} />
 
       <Card title="Daya" meta="Baterai">
-        <div className="fit-2col" style={{ flex: "none", gap: "var(--space-5)" }}>
-          <BatteryGauge percent={battery.remaining_percent} size={180} />
+        <div className="av-detail__power">
+          <BatteryGauge percent={battery.remaining_percent} />
           <DetailMetrics
             className="grid-2"
             items={[
@@ -81,25 +76,25 @@ export function StatusDetailPage() {
         </div>
       </Card>
 
-      <Card title="Output motor" meta={`${motors.length} motor`}>
+      <Card title="Output motor" meta={`${motors.length} motor`} className="av-panel--wide">
         {motors.length === 0 ? (
           <DetailEmpty>Belum ada data motor.</DetailEmpty>
         ) : (
-          <div className="motor-grid">
+          <ul className="av-motorlist">
             {motors.map((motor) => (
-              <div className="motor-mini" key={motor.id}>
-                <span>M{motor.id}</span>
-                <DetailBar value={motor.percent} tone={motor.percent < 30 ? "warn" : ""} />
-                <span className="m-pct">{fmtNumber(motor.percent, 0)}%</span>
-                <span className="metric-sub">PWM {Math.round(motor.pwm)}</span>
-              </div>
+              <li key={motor.id}>
+                <b>M{motor.id}</b>
+                <DetailBar value={motor.percent} />
+                <span className="av-num">{fmtNumber(motor.percent, 0)}%</span>
+                <span className="av-caption av-num">PWM {Math.round(motor.pwm)}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </Card>
 
-      <Card title="Payload status mentah" meta="Payload apa adanya">
-        <pre className="mp-raw">{JSON.stringify(status, null, 2)}</pre>
+      <Card title="Payload status mentah" meta="Payload apa adanya" className="av-panel--wide">
+        <pre className="av-raw">{JSON.stringify(status, null, 2)}</pre>
       </Card>
     </div>
   );

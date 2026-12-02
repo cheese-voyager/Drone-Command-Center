@@ -6,6 +6,8 @@ import { useStatusSnapshot } from "../../hooks/useStatusSnapshot";
 import { useDroneStore } from "../../store/droneStore";
 import { GPS_FIX_NAMES } from "../../utils/constants";
 import { fmtClock, fmtNumber } from "../../utils/format";
+import logo from "../../assets/icons/Logo.png";
+import "../../styles/pages/detail.css";
 
 interface DetailHeaderConfig {
   eyebrow: string;
@@ -130,106 +132,89 @@ export function DetailLayout() {
   const fixLabel = status?.gps_fix == null ? "-" : GPS_FIX_NAMES[status.gps_fix] ?? "-";
 
   return (
-    <div className="detail-shell av-app" ref={shellRef}>
-      <header className="detail-header">
-        <div className="detail-topline">
-          <div className="detail-brand">
-            <span className="detail-brand-mark">AV</span>
-            <span className="detail-brand-copy">
-              <b>Astra Versa</b>
-              <small>Ground station</small>
-            </span>
-          </div>
-          <div className="detail-topline-actions">
-            <span className="detail-clock num">Diperbarui {lastStatusAt ? fmtClock(lastStatusAt / 1000) : "--:--:--"}</span>
-            <ConnectionStatus />
-          </div>
+    <div className="av-app av-detail" ref={shellRef}>
+      <a className="av-skip" href="#av-detail-main">
+        Lewati ke konten
+      </a>
+      <header className="av-detail__head">
+        <div className="av-detail__bar">
+          <Link to="/dashboard" className="av-brand" aria-label="Astra Versa, ke Overview">
+            <img src={logo} alt="" width={28} height={28} />
+            <span className="av-brand__name">Astra Versa</span>
+          </Link>
+          <span className="av-caption">Ground station · mode detail</span>
+          <span className="av-detail__clock av-caption av-num">Diperbarui {lastStatusAt ? fmtClock(lastStatusAt / 1000) : "--:--:--"}</span>
+          <ConnectionStatus />
         </div>
-        <div className="detail-mainline">
-          <div className="detail-header-title">
-            <nav className="detail-breadcrumb" aria-label="Breadcrumb">
+
+        <div className="av-detail__main">
+          <div className="av-detail__title">
+            <nav className="av-detail__crumbs av-caption" aria-label="Breadcrumb">
               <Link to="/dashboard">Dashboard</Link>
-              <span>/</span>
+              <span aria-hidden>/</span>
               <span>Detail</span>
-              <span>/</span>
+              <span aria-hidden>/</span>
               <span aria-current="page">{config.title}</span>
             </nav>
-            <span className="detail-eyebrow">{config.eyebrow}</span>
-            <h1 className="detail-title">{config.title}</h1>
-            <p className="detail-description">{config.description}</p>
-            <div className="page-stats detail-stats" aria-label="Ringkasan detail">
-              <span>
-                Mode <b>{status?.mode ?? "-"}</b>
-              </span>
-              <span>
-                Baterai <b>{fmtNumber(status?.battery.remaining_percent ?? null, 0)}%</b>
-              </span>
-              <span>
-                GPS <b>{fixLabel}</b>
-              </span>
-              <span>
-                Sampel <b>{historyCount}</b>
-              </span>
-              <span>
-                Drop <b>{dropCount}</b>
-              </span>
-            </div>
-            <div className="page-context">
-              <span className="page-source">{config.source}</span>
-              <div className="page-legend" aria-label="Legenda detail">
-                <span>
-                  <i className="legend-mark info" aria-hidden />
-                  Status
-                </span>
-                <span>
-                  <i className="legend-mark route" aria-hidden />
-                  Rute
-                </span>
-                <span>
-                  <i className="legend-mark drop" aria-hidden />
-                  Payload
-                </span>
-              </div>
-            </div>
+            <span className="av-label">{config.eyebrow}</span>
+            <h1 className="av-heading">{config.title}</h1>
+            <p className="av-caption">{config.description}</p>
           </div>
-          <div className="detail-header-actions">
+          <div className="av-detail__actions">
             {config.main ? (
-              <Link className="btn btn-ghost btn-sm" to={config.main.to}>
+              <Link className="av-btn av-btn--ghost av-btn--sm" to={config.main.to}>
                 {config.main.label}
               </Link>
             ) : null}
             {config.related ? (
-              <Link className="btn btn-ghost btn-sm" to={config.related.to}>
+              <Link className="av-btn av-btn--ghost av-btn--sm" to={config.related.to}>
                 {config.related.label}
               </Link>
             ) : null}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void toggleFullscreen()}>
+            <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => void toggleFullscreen()}>
               {fullscreen ? "Keluar layar penuh" : "Layar penuh"}
             </button>
             {config.exports ? (
               <>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => window.dispatchEvent(new Event("dcc-export-pdf"))}
-                  disabled={!canExport}
-                >
+                <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => window.dispatchEvent(new Event("dcc-export-pdf"))} disabled={!canExport}>
                   Ekspor PDF
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => window.dispatchEvent(new Event("dcc-export-excel"))}
-                  disabled={!canExport}
-                >
+                <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => window.dispatchEvent(new Event("dcc-export-excel"))} disabled={!canExport}>
                   Ekspor Excel
                 </button>
               </>
             ) : null}
           </div>
         </div>
+
+        <dl className="av-detail__stats" aria-label="Ringkasan detail">
+          <div>
+            <dt>Mode</dt>
+            <dd>{status?.mode ?? "-"}</dd>
+          </div>
+          <div>
+            <dt>Baterai</dt>
+            <dd className="av-num">{status?.battery ? `${fmtNumber(status.battery.remaining_percent, 0)}%` : "-"}</dd>
+          </div>
+          <div>
+            <dt>GPS</dt>
+            <dd>{fixLabel}</dd>
+          </div>
+          <div>
+            <dt>Sampel</dt>
+            <dd className="av-num">{historyCount}</dd>
+          </div>
+          <div>
+            <dt>Drop</dt>
+            <dd className="av-num">{dropCount}</dd>
+          </div>
+          <div className="av-detail__source">
+            <dt>Sumber</dt>
+            <dd>{config.source}</dd>
+          </div>
+        </dl>
       </header>
-      <main className="app-content app-main detail-body">
+      <main id="av-detail-main" className="av-detail__body" tabIndex={-1}>
         <Outlet />
         <MissionPlannerGroups />
       </main>

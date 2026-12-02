@@ -1,6 +1,5 @@
 import { useDroneStore } from "../../store/droneStore";
-
-type Tone = "ok" | "warn" | "error" | "primary";
+import { StatusIndicator, type Tone } from "../av/StatusIndicator";
 
 export function ConnectionStatus() {
   const error = useDroneStore((state) => state.error);
@@ -14,22 +13,21 @@ export function ConnectionStatus() {
 
   if (error) {
     label = "ERROR";
-    tone = "error";
+    tone = "danger";
   } else if (connecting && !hasStatus) {
     label = "CONNECTING";
-    tone = "primary";
+    tone = "info";
   } else if (!backendOnline) {
     label = "OFFLINE";
-    tone = "error";
+    tone = "offline";
   } else if (stale || !hasStatus) {
     label = "STALE";
     tone = "warn";
   }
 
   return (
-    <span className={`badge badge-${tone}`} data-testid="connection-status">
-      <i className={`status-dot ${tone === "ok" ? "ok" : tone === "primary" ? "" : tone}`} />
-      {label}
+    <span className="av-chip" data-tone={tone} data-testid="connection-status">
+      <StatusIndicator tone={tone} label={label} />
     </span>
   );
 }

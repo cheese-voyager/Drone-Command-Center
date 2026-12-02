@@ -99,7 +99,7 @@ export function MissionPlannerGroups() {
 
   if (!raw) {
     return (
-      <Card title="Mission Planner" meta="Telemetri terolah" className="detail-mp-card">
+      <Card title="Mission Planner" meta="Telemetri terolah" className="av-panel--wide">
         <div className="mp-empty">
           <b>Menunggu data Mission Planner</b>
           <span>Data Pixhawk akan dirangkum otomatis di sini.</span>
@@ -165,7 +165,7 @@ export function MissionPlannerGroups() {
     <Card
       title="Mission Planner"
       meta="Telemetri terolah"
-      className="detail-mp-card"
+      className="av-panel--wide"
       actions={<span className={badgeClass(healthTone)}>{healthLabel}</span>}
     >
       <div className="mp-dashboard">
@@ -173,7 +173,7 @@ export function MissionPlannerGroups() {
           <div className="mp-mission-head">
             <div>
               <span>Progres waypoint</span>
-              <b className="num">
+              <b className="av-num">
                 {currentWp ?? 0} / {totalWp ?? 0}
               </b>
             </div>
@@ -271,7 +271,7 @@ export function MissionPlannerGroups() {
                 </b>
               </div>
             </div>
-            <table className="table">
+            <table className="av-table">
               <thead>
                 <tr>
                   <th>CH</th>
