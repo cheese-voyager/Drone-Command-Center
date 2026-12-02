@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes } from "react";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -7,17 +7,18 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export function Input({ label, error, hint, id, ...rest }: InputProps) {
-  const inputId = id ?? rest.name ?? rest.placeholder;
+  const generatedId = useId();
+  // useId sebagai cadangan: tanpa id, label tidak terhubung ke field.
+  const inputId = id ?? rest.name ?? generatedId;
   return (
-    <div className="field">
-      {label ? <label className="label" htmlFor={inputId}>{label}</label> : null}
-      <input
-        id={inputId}
-        className="input"
-        aria-invalid={error ? true : undefined}
-        {...rest}
-      />
-      {error ? <span className="field-error">{error}</span> : hint ? <span className="hint">{hint}</span> : null}
+    <div className="av-field">
+      {label ? (
+        <label className="av-field__label" htmlFor={inputId}>
+          {label}
+        </label>
+      ) : null}
+      <input id={inputId} className="av-input" aria-invalid={error ? true : undefined} {...rest} />
+      {error ? <span className="av-field__error">{error}</span> : hint ? <span className="av-field__hint">{hint}</span> : null}
     </div>
   );
 }

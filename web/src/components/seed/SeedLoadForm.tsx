@@ -3,9 +3,10 @@ import { Button } from "../ui/Button";
 import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
+import { ERROR_TEXT } from "../../utils/constants";
 import type { SeedConfig } from "../../types";
-import { Card } from "../ui/Card";
 
+/** Perintah MQTT "seed-load". Backend mengganti jumlah dimuat dan mereset hitungan ditebar. */
 export function SeedLoadForm() {
   const [loaded, setLoaded] = useState("200");
   const [error, setError] = useState<string | undefined>(undefined);
@@ -29,20 +30,18 @@ export function SeedLoadForm() {
   };
 
   return (
-    <Card title="Muat benih">
-      <label className="label" htmlFor="seed-loaded">Jumlah benih dimuat</label>
-      <input
-        id="seed-loaded"
-        className="input"
-        type="number"
-        min={0}
-        value={loaded}
-        onChange={(e) => setLoaded(e.target.value)}
-      />
-      {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
+    <div className="av-form">
+      <div className="av-field">
+        <label className="av-field__label" htmlFor="seed-loaded">
+          Jumlah benih dimuat
+        </label>
+        <input id="seed-loaded" className="av-input" type="number" min={0} inputMode="numeric" value={loaded} onChange={(e) => setLoaded(e.target.value)} aria-invalid={error ? true : undefined} />
+        <span className="av-field__hint">Memuat ulang mengganti jumlah dimuat dan mereset hitungan ditebar.</span>
+      </div>
+      {error ? <p className="av-field__error">{ERROR_TEXT[error] ?? error}</p> : null}
       <Button variant="primary" onClick={() => void save()} loading={busy}>
         Muat benih
       </Button>
-    </Card>
+    </div>
   );
 }

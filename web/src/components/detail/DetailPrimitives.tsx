@@ -6,17 +6,19 @@ export interface DetailMetricItem {
   sub?: ReactNode;
 }
 
+/** Daftar metrik. className lama "grid-2"/"grid-3"/"grid-4" dibaca sebagai jumlah kolom. */
 export function DetailMetrics({ items, className = "grid-4" }: { items: DetailMetricItem[]; className?: string }) {
+  const cols = className.match(/grid-(\d)/)?.[1] ?? "4";
   return (
-    <div className={`grid ${className}`}>
+    <dl className={`av-metrics av-metrics--${cols}`}>
       {items.map((item) => (
-        <div className="metric" key={item.label}>
-          <span className="metric-label">{item.label}</span>
-          <span className="metric-value small">{item.value}</span>
-          {item.sub ? <span className="metric-sub">{item.sub}</span> : null}
+        <div key={item.label}>
+          <dt>{item.label}</dt>
+          <dd className="av-num">{item.value}</dd>
+          {item.sub ? <dd className="av-metrics__sub">{item.sub}</dd> : null}
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -30,17 +32,14 @@ export function DetailBar({
   tone?: "" | "ok" | "warn" | "error";
 }) {
   const safeMax = max > 0 ? max : 1;
-  const percent =
-    value === null || !Number.isFinite(value)
-      ? 0
-      : Math.max(0, Math.min(100, (value / safeMax) * 100));
+  const percent = value === null || !Number.isFinite(value) ? 0 : Math.max(0, Math.min(100, (value / safeMax) * 100));
   return (
-    <div className={`bar ${tone}`.trim()}>
+    <span className="av-meter" data-tone={tone || undefined} aria-hidden>
       <span style={{ width: `${percent}%` }} />
-    </div>
+    </span>
   );
 }
 
 export function DetailEmpty({ children }: { children: ReactNode }) {
-  return <div className="empty">{children}</div>;
+  return <p className="av-empty">{children}</p>;
 }

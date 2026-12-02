@@ -7,7 +7,10 @@ import { useBackendUrl } from "../../hooks/useBackendUrl";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
 import type { DropRecord } from "../../types";
 
-export function DropButton() {
+/** Status perintah drop: hanya "ok" bila backend membalas sukses. */
+export type DropCommandEvent = { state: "pending" } | { state: "ok"; record: DropRecord } | { state: "error"; code: string };
+
+export function DropButton({ onCommand }: { onCommand?: (event: DropCommandEvent) => void } = {}) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const send = useDroneStore((state) => state.send);
@@ -16,15 +19,17 @@ export function DropButton() {
 
   const drop = async () => {
     setBusy(true);
+    onCommand?.({ state: "pending" });
     try {
       const result = await send<DropRecord>("drop");
       push("Drop berhasil dicatat.", "ok");
-      void result;
+      onCommand?.({ state: "ok", record: result });
       void url;
       setConfirming(false);
     } catch (e) {
       const commandError = e as CommandError;
       push(`Drop gagal: ${commandError.code ?? ""}`, "error");
+      onCommand?.({ state: "error", code: commandError.code ?? commandError.message ?? "drop_failed" });
       setConfirming(false);
     } finally {
       setBusy(false);

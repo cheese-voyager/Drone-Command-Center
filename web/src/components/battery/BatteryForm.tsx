@@ -4,9 +4,10 @@ import { Input } from "../ui/Input";
 import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
+import { ERROR_TEXT } from "../../utils/constants";
 import type { BatteryConfig } from "../../types";
-import { Card } from "../ui/Card";
 
+/** Perintah MQTT "battery": menyimpan data paket baru dan mereset hitungan mAh terpakai. */
 export function BatteryForm() {
   const [capacityMah, setCapacityMah] = useState("10000");
   const [cells, setCells] = useState("6");
@@ -36,29 +37,17 @@ export function BatteryForm() {
   };
 
   return (
-    <Card title="Ganti Baterai">
-      <Input
-        label="Kapasitas (mAh)"
-        type="number"
-        value={capacityMah}
-        onChange={(e) => setCapacityMah(e.target.value)}
-      />
-      <Input
-        label="Jumlah cell (S)"
-        type="number"
-        value={cells}
-        onChange={(e) => setCells(e.target.value)}
-      />
-      <Input
-        label="Batas sisa aman (%)"
-        type="number"
-        value={minSafePercent}
-        onChange={(e) => setMinSafePercent(e.target.value)}
-      />
-      {error ? <span className="field-error" style={{ marginBottom: "var(--space-3)" }}>{error}</span> : null}
+    <div className="av-form">
+      <Input label="Kapasitas (mAh)" type="number" inputMode="numeric" value={capacityMah} onChange={(e) => setCapacityMah(e.target.value)} id="bat-capacity" />
+      <div className="av-form__row">
+        <Input label="Jumlah cell (S)" type="number" inputMode="numeric" value={cells} onChange={(e) => setCells(e.target.value)} id="bat-cells" />
+        <Input label="Batas sisa aman (%)" type="number" inputMode="numeric" value={minSafePercent} onChange={(e) => setMinSafePercent(e.target.value)} id="bat-minsafe" />
+      </div>
+      {error ? <p className="av-field__error">{ERROR_TEXT[error] ?? error}</p> : null}
       <Button variant="primary" onClick={() => void save()} loading={busy}>
-        Simpan baterai
+        Simpan dan reset hitungan
       </Button>
-    </Card>
+      <p className="av-caption">Menyimpan paket baru mereset mAh terpakai ke nol. Lakukan setiap mengganti baterai.</p>
+    </div>
   );
 }

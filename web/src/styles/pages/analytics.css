@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Pengolahan data: editorial analytics. Filter periode di kepala, status
+   ketersediaan data, angka ringkasan dengan sumbernya, tabel statistik,
+   dua grafik berdampingan, lalu daftar metrik yang belum tersedia.
+   ========================================================================== */
+.av-app .an {
+  display: grid;
+  gap: var(--av-sp-7);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
+  color: var(--av-text);
+}
+
+.av-app .an h2 {
+  margin: 0;
+}
+
+.av-app .an-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--av-sp-4);
+  padding-bottom: var(--av-sp-4);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .an-head__title {
+  display: grid;
+  gap: var(--av-sp-1);
+}
+
+.av-app .an-head__title p,
+.av-app .an-head__title h1 {
+  margin: 0;
+}
+
+.av-app .an-availability {
+  display: grid;
+  gap: var(--av-sp-2);
+  max-width: 80ch;
+}
+
+.av-app .an-availability p {
+  margin: 0;
+  line-height: var(--av-lh-body);
+}
+
+.av-app .an-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: var(--av-sp-6);
+  align-items: end;
+}
+
+.av-app .an-figure {
+  display: grid;
+  gap: var(--av-sp-1);
+  padding-left: var(--av-sp-5);
+  border-left: 1px solid var(--av-line);
+}
+
+.av-app .an-figure--lead {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.av-app .an-figure__value {
+  font: 700 var(--av-fs-heading) / 1.1 var(--av-font-display);
+}
+
+.av-app .an-figure--lead .an-figure__value {
+  font-size: clamp(40px, 5vw, var(--av-fs-hero));
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.av-app .an-figure__value--na {
+  font: 600 var(--av-fs-body-lg) / 1.3 var(--av-font-body);
+  color: var(--av-offline-text);
+}
+
+.av-app .an-section {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .an-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  padding-top: var(--av-sp-4);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .an-table th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+}
+
+.av-app .an-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-8);
+}
+
+.av-app .an-missing {
+  display: grid;
+  gap: var(--av-sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .an-missing li {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 1099px) {
+  .av-app .an-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .av-app .an-figure:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .av-app .an-charts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-6);
+  }
+}
+
+@media (max-width: 760px) {
+  .av-app .an {
+    padding: 0 0 var(--av-sp-7);
+  }
+
+  .av-app .an-figure--lead {
+    grid-column: 1 / -1;
+  }
+
+  .av-app .an-figure--lead .an-figure__value {
+    font-size: 40px;
+  }
+
+  .av-app .an-figure:nth-child(3) {
+    padding-left: var(--av-sp-5);
+    border-left: 1px solid var(--av-line);
+  }
+
+  .av-app .an-figure:nth-child(2),
+  .av-app .an-figure:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .av-app .an .av-segmented {
+    width: 100%;
+  }
+
+  .av-app .an .av-segmented button {
+    flex: 1;
+    padding: 0 var(--av-sp-1);
+  }
+}

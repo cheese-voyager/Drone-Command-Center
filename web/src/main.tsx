@@ -5,6 +5,7 @@ import { ToastProvider } from "./components/ui/Toast";
 import "leaflet/dist/leaflet.css";
 import "./styles/globals.css";
 import "./styles/layout.css";
+import "./styles/dashboard.css";
 
 
 createRoot(document.getElementById("root")!).render(

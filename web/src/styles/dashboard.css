@@ -1,0 +1,1587 @@
+/* ==========================================================================
+   ASTRA VERSA dashboard design system.
+   Setiap aturan berada di bawah .av-app (dipasang di AppLayout dan DetailLayout)
+   supaya landing page (.lp3d) tidak terpengaruh. Jangan menulis selector global
+   di file ini. Nilai warna diturunkan dari landing.css dan material scene;
+   alasan tiap keputusan ada di docs/dashboard-design-system.md.
+   ========================================================================== */
+
+/* ---------- Token: tema terang (default, identitas landing) ---------- */
+.av-app {
+  /* Latar dan permukaan */
+  --av-bg: #eaf3e6;
+  --av-surface: #f8fbf5;
+  --av-surface-sunken: #e1ebdc;
+  --av-surface-raised: #ffffff;
+  --av-overlay: rgba(22, 43, 35, 0.42);
+
+  /* Teks */
+  --av-text: #162b23;
+  --av-text-2: #465f54;
+  --av-text-disabled: #8a9c93;
+  --av-text-inverse: #f4f8f2;
+
+  /* Garis */
+  --av-line: #c3d4c6;
+  --av-line-strong: #7a9384;
+
+  /* Interaktif */
+  --av-primary: #1f4535;
+  --av-primary-hover: #173829;
+  --av-primary-active: #10291e;
+  --av-on-primary: #f4f8f2;
+  --av-link: #226b80;
+  --av-secondary: #2a7f97;
+  --av-hover-wash: rgba(31, 69, 53, 0.06);
+  --av-selected-wash: rgba(31, 69, 53, 0.1);
+
+  /* Aksen drone (oranye landing). Teks oranye memakai --av-accent-text. */
+  --av-accent: #e46b24;
+  --av-accent-text: #a8460f;
+
+  /* Status keselamatan: hijau aman, kuning waspada, merah bahaya. */
+  --av-ok: #23874f;
+  --av-ok-text: #1b6e40;
+  --av-ok-soft: rgba(35, 135, 79, 0.12);
+  --av-warn: #e3b021;
+  --av-warn-edge: #8a6500;
+  --av-warn-text: #765600;
+  --av-warn-soft: rgba(227, 176, 33, 0.18);
+  --av-danger: #c0352a;
+  --av-danger-hover: #a52c22;
+  --av-on-danger: #ffffff;
+  --av-danger-text: #a8291f;
+  --av-danger-soft: rgba(192, 53, 42, 0.1);
+  /* Online = aman. Offline = tidak ada data, netral, bukan merah. */
+  --av-online: var(--av-ok);
+  --av-offline: #6f8279;
+  --av-offline-text: #516459;
+  --av-info: var(--av-secondary);
+
+  /* Grafik (kategori telemetri, bukan status) */
+  --av-chart-1: #2a7f97;
+  --av-chart-2: #e46b24;
+  --av-chart-3: #8c6a3f;
+  --av-chart-4: #4f8a5b;
+  --av-chart-grid: #d3e0d5;
+  --av-chart-axis: var(--av-text-2);
+
+  /* Fokus */
+  --av-focus: #226b80;
+
+  /* Bayangan bernuansa hijau tua seperti landing, hanya untuk elevasi nyata */
+  --av-shadow-1: 0 1px 2px rgba(22, 43, 35, 0.08);
+  --av-shadow-2: 0 8px 24px rgba(22, 43, 35, 0.1);
+  --av-shadow-3: 0 18px 44px rgba(22, 43, 35, 0.18);
+
+  /* Tipografi */
+  --av-font-display: "Chakra Petch", "Inter", system-ui, sans-serif;
+  --av-font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --av-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --av-fs-micro: 11px;
+  --av-fs-caption: 12px;
+  --av-fs-body: 14px;
+  --av-fs-body-lg: 16px;
+  --av-fs-title: 20px;
+  --av-fs-heading: 26px;
+  --av-fs-display: 36px;
+  --av-fs-hero: 56px;
+  --av-lh-tight: 1.05;
+  --av-lh-snug: 1.3;
+  --av-lh-body: 1.55;
+
+  /* Spasi (kelipatan 4) */
+  --av-sp-1: 4px;
+  --av-sp-2: 8px;
+  --av-sp-3: 12px;
+  --av-sp-4: 16px;
+  --av-sp-5: 20px;
+  --av-sp-6: 24px;
+  --av-sp-7: 32px;
+  --av-sp-8: 40px;
+  --av-sp-9: 56px;
+  --av-sp-10: 72px;
+
+  /* Radius */
+  --av-r-sm: 4px;
+  --av-r-md: 8px;
+  --av-r-lg: 12px;
+  --av-r-pill: 999px;
+
+  /* Gerak */
+  --av-dur-fast: 120ms;
+  --av-dur-base: 180ms;
+  --av-dur-slow: 320ms;
+  --av-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Target sentuh */
+  --av-control-h: 40px;
+}
+
+/* ---------- Token: tema gelap (diturunkan dari hijau tua dan tanah landing) ---------- */
+html[data-theme="dark"] .av-app {
+  --av-bg: #0e1913;
+  --av-surface: #14231b;
+  --av-surface-sunken: #0a130e;
+  --av-surface-raised: #1b2e24;
+  --av-overlay: rgba(4, 10, 7, 0.7);
+
+  --av-text: #e4eee6;
+  --av-text-2: #a6bbb0;
+  --av-text-disabled: #61756b;
+  --av-text-inverse: #10201a;
+
+  --av-line: #2a3f33;
+  --av-line-strong: #5a7766;
+
+  --av-primary: #cfe5d4;
+  --av-primary-hover: #e0efe3;
+  --av-primary-active: #b9d6c0;
+  --av-on-primary: #10201a;
+  --av-link: #6cbcd1;
+  --av-secondary: #5fb3c9;
+  --av-hover-wash: rgba(207, 229, 212, 0.06);
+  --av-selected-wash: rgba(207, 229, 212, 0.11);
+
+  --av-accent: #f0843f;
+  --av-accent-text: #f39257;
+
+  --av-ok: #5bc887;
+  --av-ok-text: #5bc887;
+  --av-ok-soft: rgba(91, 200, 135, 0.14);
+  --av-warn: #f0c64a;
+  --av-warn-edge: #f0c64a;
+  --av-warn-text: #f0c64a;
+  --av-warn-soft: rgba(240, 198, 74, 0.14);
+  --av-danger: #e2574b;
+  --av-danger-hover: #ec6c61;
+  --av-on-danger: #10201a;
+  --av-danger-text: #f47a70;
+  --av-danger-soft: rgba(226, 87, 75, 0.16);
+  --av-offline: #7f9389;
+  --av-offline-text: #93a69c;
+
+  --av-chart-1: #5fb3c9;
+  --av-chart-2: #f0843f;
+  --av-chart-3: #c49a62;
+  --av-chart-4: #8cc49a;
+  --av-chart-grid: #22352b;
+
+  --av-focus: #6cbcd1;
+
+  --av-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --av-shadow-2: 0 8px 24px rgba(0, 0, 0, 0.32);
+  --av-shadow-3: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-app {
+    --av-dur-fast: 0ms;
+    --av-dur-base: 0ms;
+    --av-dur-slow: 0ms;
+  }
+}
+
+@media (pointer: coarse) {
+  .av-app {
+    --av-control-h: 44px;
+  }
+}
+
+/* ---------- Dasar interaksi (R-32, R-39) ---------- */
+.av-app :focus-visible {
+  outline: 2px solid var(--av-focus);
+  outline-offset: 2px;
+}
+
+.av-app :is(button, summary, select, a[href], label[for], [role="button"], [role="tab"], [role="switch"]):not(:disabled) {
+  cursor: pointer;
+}
+
+.av-app :is(button, input, select, textarea):disabled {
+  cursor: not-allowed;
+}
+
+/* ---------- Tipografi ---------- */
+.av-app .av-hero,
+.av-app .av-display,
+.av-app .av-heading,
+.av-app .av-title {
+  margin: 0;
+  font-family: var(--av-font-display);
+  color: var(--av-text);
+}
+
+.av-app .av-hero {
+  font-size: clamp(40px, 5vw, var(--av-fs-hero));
+  font-weight: 700;
+  line-height: var(--av-lh-tight);
+  letter-spacing: -0.04em;
+}
+
+.av-app .av-display {
+  font-size: var(--av-fs-display);
+  font-weight: 700;
+  line-height: var(--av-lh-tight);
+  letter-spacing: -0.03em;
+}
+
+.av-app .av-heading {
+  font-size: var(--av-fs-heading);
+  font-weight: 700;
+  line-height: var(--av-lh-snug);
+  letter-spacing: -0.02em;
+}
+
+.av-app .av-title {
+  font-size: var(--av-fs-title);
+  font-weight: 600;
+  line-height: var(--av-lh-snug);
+}
+
+.av-app .av-body {
+  font-family: var(--av-font-body);
+  font-size: var(--av-fs-body);
+  line-height: var(--av-lh-body);
+  color: var(--av-text);
+}
+
+.av-app .av-caption {
+  font-size: var(--av-fs-caption);
+  line-height: var(--av-lh-snug);
+  color: var(--av-text-2);
+}
+
+/* Label mikro: suara tipografi landing (Inter tebal, kapital, tracking), dosis dikurangi */
+.av-app .av-label {
+  font-family: var(--av-font-body);
+  font-size: var(--av-fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--av-text-2);
+}
+
+.av-app .av-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Struktur ---------- */
+/* Section: wilayah informasi tanpa kotak. Dipisah garis, bukan kartu. */
+.av-app .av-section {
+  display: grid;
+  gap: var(--av-sp-3);
+  padding-top: var(--av-sp-4);
+  border-top: 1px solid var(--av-line);
+  min-width: 0;
+}
+
+.av-app .av-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .av-section__title {
+  margin: 0;
+}
+
+/* Surface: hanya untuk area yang benar-benar terangkat (form, panel kontrol, overlay peta). */
+.av-app .av-surface {
+  background: var(--av-surface);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  padding: var(--av-sp-5);
+  min-width: 0;
+}
+
+.av-app .av-surface--raised {
+  background: var(--av-surface-raised);
+  box-shadow: var(--av-shadow-2);
+}
+
+.av-app .av-surface--sunken {
+  background: var(--av-surface-sunken);
+  border-color: transparent;
+}
+
+/* Tepi oranye: motif dari panel hero landing. Satu per layar, menandai fokus utama. */
+.av-app .av-focal {
+  border-inline-end: 2px solid var(--av-accent);
+}
+
+.av-app .av-divider {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--av-line);
+}
+
+/* ---------- Tombol ---------- */
+.av-app .av-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--av-sp-2);
+  min-height: var(--av-control-h);
+  padding: 0 var(--av-sp-4);
+  border: 1px solid transparent;
+  border-radius: var(--av-r-md);
+  font: 600 var(--av-fs-body) / 1 var(--av-font-body);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--av-dur-fast) var(--av-ease),
+    border-color var(--av-dur-fast) var(--av-ease),
+    color var(--av-dur-fast) var(--av-ease);
+}
+
+.av-app .av-btn:disabled,
+.av-app .av-btn[aria-disabled="true"] {
+  opacity: 0.45;
+}
+
+.av-app .av-btn--primary {
+  background: var(--av-primary);
+  color: var(--av-on-primary);
+}
+.av-app .av-btn--primary:hover:not(:disabled) { background: var(--av-primary-hover); }
+.av-app .av-btn--primary:active:not(:disabled) { background: var(--av-primary-active); }
+
+.av-app .av-btn--secondary {
+  background: transparent;
+  border-color: var(--av-line-strong);
+  color: var(--av-text);
+}
+.av-app .av-btn--secondary:hover:not(:disabled) { background: var(--av-hover-wash); }
+.av-app .av-btn--secondary:active:not(:disabled) { background: var(--av-selected-wash); }
+
+.av-app .av-btn--ghost {
+  background: transparent;
+  color: var(--av-text);
+}
+.av-app .av-btn--ghost:hover:not(:disabled) { background: var(--av-hover-wash); }
+.av-app .av-btn--ghost:active:not(:disabled) { background: var(--av-selected-wash); }
+
+/* Merah hanya untuk aksi berbahaya: drop, stop darurat, hapus data. */
+.av-app .av-btn--danger {
+  background: var(--av-danger);
+  color: var(--av-on-danger);
+}
+.av-app .av-btn--danger:hover:not(:disabled) { background: var(--av-danger-hover); }
+.av-app .av-btn--danger:active:not(:disabled) { box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.18); }
+
+.av-app .av-btn--sm {
+  min-height: 32px;
+  padding: 0 var(--av-sp-3);
+  font-size: var(--av-fs-caption);
+}
+
+@media (pointer: coarse) {
+  .av-app .av-btn--sm { min-height: 44px; }
+}
+
+/* ---------- Field ---------- */
+.av-app .av-field {
+  display: grid;
+  gap: var(--av-sp-1);
+  min-width: 0;
+}
+
+.av-app .av-field__label {
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+  color: var(--av-text);
+}
+
+.av-app .av-input {
+  width: 100%;
+  min-height: var(--av-control-h);
+  padding: 0 var(--av-sp-3);
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font: 400 var(--av-fs-body) / 1.2 var(--av-font-body);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--av-dur-fast) var(--av-ease);
+}
+.av-app .av-input:hover:not(:disabled) { border-color: var(--av-text-2); }
+.av-app .av-input:disabled { background: var(--av-surface-sunken); color: var(--av-text-disabled); }
+.av-app .av-input[aria-invalid="true"] { border-color: var(--av-danger); }
+
+.av-app .av-field__hint {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-field__error {
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+  color: var(--av-danger-text);
+}
+
+/* ---------- Status ---------- */
+/* Warna selalu didampingi teks (tidak pernah warna saja). */
+.av-app .av-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+  color: var(--av-text);
+  white-space: nowrap;
+}
+
+.av-app .av-status__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.av-app .av-status[data-tone="ok"] { color: var(--av-ok-text); }
+.av-app .av-status[data-tone="warn"] { color: var(--av-warn-text); }
+.av-app .av-status[data-tone="danger"] { color: var(--av-danger-text); }
+.av-app .av-status[data-tone="info"] { color: var(--av-link); }
+.av-app .av-status[data-tone="offline"] { color: var(--av-offline-text); }
+.av-app .av-status[data-tone="ok"] .av-status__dot { background: var(--av-ok); }
+.av-app .av-status[data-tone="warn"] .av-status__dot { background: var(--av-warn); box-shadow: inset 0 0 0 1px var(--av-warn-edge); }
+.av-app .av-status[data-tone="danger"] .av-status__dot { background: var(--av-danger); }
+/* Offline: titik berongga, menandakan tidak ada data, bukan kegagalan. */
+.av-app .av-status[data-tone="offline"] .av-status__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--av-offline); }
+
+/* ---------- Readout telemetri ---------- */
+.av-app .av-readout {
+  display: grid;
+  gap: var(--av-sp-1);
+  min-width: 0;
+}
+
+.av-app .av-readout__value {
+  display: flex;
+  align-items: baseline;
+  gap: var(--av-sp-1);
+  font-family: var(--av-font-display);
+  font-size: var(--av-fs-title);
+  font-weight: 600;
+  line-height: var(--av-lh-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--av-text);
+}
+
+.av-app .av-readout--lg .av-readout__value {
+  font-size: var(--av-fs-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.av-app .av-readout__unit {
+  font-family: var(--av-font-body);
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+  color: var(--av-text-2);
+}
+
+.av-app .av-readout__sub {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-readout[data-empty="true"] .av-readout__value { color: var(--av-offline-text); }
+.av-app .av-readout[data-tone="ok"] .av-readout__value { color: var(--av-ok-text); }
+.av-app .av-readout[data-tone="warn"] .av-readout__value { color: var(--av-warn-text); }
+.av-app .av-readout[data-tone="danger"] .av-readout__value { color: var(--av-danger-text); }
+
+/* ---------- Segmen progres: motif timeline landing ---------- */
+.av-app .av-segments {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--av-sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .av-segments > * {
+  height: 4px;
+  border-radius: var(--av-r-pill);
+  background: var(--av-line);
+}
+
+.av-app .av-segments > [data-state="done"] { background: var(--av-ok); }
+.av-app .av-segments > [data-state="active"] { background: var(--av-accent); }
+.av-app .av-segments > [data-state="warn"] { background: var(--av-warn); }
+.av-app .av-segments > [data-state="danger"] { background: var(--av-danger); }
+
+/* ---------- Viewer drone 3D ---------- */
+/* Latar transparan: surface di belakangnya yang menentukan warna. */
+.av-app .av-drone-viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 240px;
+}
+
+.av-app .av-drone-viewer canvas {
+  display: block;
+}
+
+.av-app .av-drone-viewer__fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+}
+
+/* ==========================================================================
+   Application shell
+   Header satu baris di desktop (brand, navigasi grup, status, keselamatan, utilitas),
+   dua baris di tablet (navigasi turun ke baris kedua), dan di seluler navigasi
+   pindah ke drawer sementara status, ARMED, dan stop darurat tetap di header.
+   ========================================================================== */
+.av-app [hidden] {
+  display: none !important;
+}
+
+.av-app .av-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.av-app.av-shell {
+  background: var(--av-bg);
+  color: var(--av-text);
+  font-family: var(--av-font-body);
+}
+
+.av-app .av-skip {
+  position: absolute;
+  top: -100px;
+  left: var(--av-sp-3);
+  z-index: 300;
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  background: var(--av-primary);
+  color: var(--av-on-primary);
+  font-weight: 600;
+}
+
+.av-app .av-skip:focus {
+  top: var(--av-sp-2);
+}
+
+.av-app .av-header {
+  position: relative;
+  z-index: 50;
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas: "brand nav status arm safety utility";
+  align-items: center;
+  gap: var(--av-sp-4);
+  min-height: 60px;
+  padding: var(--av-sp-2) var(--av-sp-5);
+  background: var(--av-surface);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .av-brand {
+  grid-area: brand;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+  min-height: 44px;
+  color: var(--av-text);
+  text-decoration: none;
+  font: 700 var(--av-fs-body-lg) / 1 var(--av-font-display);
+  letter-spacing: 0.01em;
+}
+
+.av-app .av-brand img {
+  border-radius: 6px;
+}
+
+.av-app .av-mainnav {
+  grid-area: nav;
+  min-width: 0;
+}
+
+.av-app .av-mainnav ul {
+  display: flex;
+  gap: var(--av-sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.av-app .av-mainnav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--av-dur-fast) var(--av-ease), background-color var(--av-dur-fast) var(--av-ease);
+}
+
+.av-app .av-mainnav__link:hover {
+  color: var(--av-text);
+  background: var(--av-hover-wash);
+}
+
+/* Grup aktif: garis oranye seperti langkah aktif di timeline landing. */
+.av-app .av-mainnav__link.active {
+  color: var(--av-text);
+}
+
+.av-app .av-mainnav__link.active::after {
+  content: "";
+  position: absolute;
+  right: var(--av-sp-3);
+  bottom: 4px;
+  left: var(--av-sp-3);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--av-accent);
+}
+
+.av-app .av-header__status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .av-clock {
+  font: 600 var(--av-fs-body) / 1 var(--av-font-display);
+  color: var(--av-text-2);
+}
+
+.av-app .av-linkstatus {
+  position: relative;
+}
+
+.av-app .av-linkstatus__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--av-control-h);
+  padding: 0 var(--av-sp-2) 0 var(--av-sp-3);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: transparent;
+  color: var(--av-text-2);
+  font: inherit;
+  transition: background-color var(--av-dur-fast) var(--av-ease);
+}
+
+.av-app .av-linkstatus__button:hover {
+  background: var(--av-hover-wash);
+}
+
+.av-app .av-linkstatus__button[data-tone="warn"] {
+  border-color: var(--av-warn-edge);
+  background: var(--av-warn-soft);
+}
+
+.av-app .av-linkstatus__button[data-tone="danger"] {
+  border-color: var(--av-danger);
+  background: var(--av-danger-soft);
+}
+
+.av-app .av-linkstatus__panel {
+  position: absolute;
+  top: calc(100% + var(--av-sp-2));
+  right: 0;
+  z-index: 60;
+  display: grid;
+  gap: var(--av-sp-3);
+  width: 300px;
+  padding: var(--av-sp-4);
+}
+
+.av-app .av-linkstatus__rows {
+  display: grid;
+  margin: 0;
+}
+
+.av-app .av-linkstatus__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  padding: var(--av-sp-2) 0;
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .av-linkstatus__row dd {
+  margin: 0;
+}
+
+.av-app .av-header__arm {
+  grid-area: arm;
+}
+
+.av-app .av-header__safety {
+  grid-area: safety;
+  display: flex;
+  align-items: center;
+}
+
+.av-app .av-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--av-control-h);
+  padding: 0 var(--av-sp-3);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+}
+
+.av-app .av-chip[data-tone="danger"] {
+  border-color: var(--av-danger);
+  background: var(--av-danger-soft);
+}
+
+.av-app .av-chip[data-tone="danger"] .av-status {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.av-app .av-estop {
+  font-weight: 700;
+}
+
+.av-app .av-header__utility {
+  grid-area: utility;
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-1);
+}
+
+.av-app .av-iconbtn {
+  width: var(--av-control-h);
+  padding: 0;
+}
+
+.av-app .av-menubtn {
+  display: none;
+}
+
+/* Sub-navigasi kontekstual: saudara dalam satu grup, satu klik. */
+.av-app .av-contextnav {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-1);
+  min-height: 48px;
+  padding: 0 var(--av-sp-5);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--av-line);
+  background: var(--av-bg);
+  scrollbar-width: none;
+}
+
+.av-app .av-contextnav__group {
+  margin-right: var(--av-sp-3);
+}
+
+.av-app .av-contextnav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.av-app .av-contextnav__link:hover {
+  color: var(--av-text);
+  background: var(--av-hover-wash);
+}
+
+.av-app .av-contextnav__link.active {
+  color: var(--av-text);
+  background: var(--av-selected-wash);
+}
+
+.av-app .av-main {
+  background: var(--av-bg);
+}
+
+.av-app .av-main:focus {
+  outline: none;
+}
+
+/* Drawer seluler */
+.av-app .av-drawer__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: var(--av-overlay);
+}
+
+.av-app .av-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 86vw);
+  padding: var(--av-sp-4);
+  overflow-y: auto;
+  background: var(--av-surface);
+  border-left: 1px solid var(--av-line);
+  box-shadow: var(--av-shadow-3);
+}
+
+.av-app .av-drawer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--av-sp-3);
+}
+
+.av-app .av-drawer__nav {
+  display: grid;
+  gap: var(--av-sp-4);
+}
+
+.av-app .av-drawer__group {
+  display: grid;
+  gap: 2px;
+}
+
+.av-app .av-drawer__group h2 {
+  margin: 0 0 var(--av-sp-1);
+}
+
+.av-app .av-drawer__link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  color: var(--av-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.av-app .av-drawer__link.active {
+  background: var(--av-selected-wash);
+}
+
+.av-app .av-drawer__foot {
+  display: grid;
+  gap: var(--av-sp-1);
+  margin-top: auto;
+  padding-top: var(--av-sp-4);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .av-drawer__foot .av-iconbtn {
+  justify-content: flex-start;
+  width: auto;
+  min-height: 44px;
+  padding: 0 var(--av-sp-3);
+}
+
+/* Toast: dirender di luar shell, jadi memiliki scope .av-app sendiri. */
+.av-app.av-toasts {
+  right: var(--av-sp-5);
+  bottom: var(--av-sp-5);
+  max-width: min(380px, calc(100vw - 32px));
+}
+
+.av-app .av-toast {
+  padding: var(--av-sp-3) var(--av-sp-4);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font: 500 var(--av-fs-body) / var(--av-lh-snug) var(--av-font-body);
+  box-shadow: var(--av-shadow-2);
+}
+
+.av-app .av-toast[data-tone="ok"] {
+  border-color: var(--av-ok);
+}
+
+.av-app .av-toast[data-tone="danger"] {
+  border-color: var(--av-danger);
+  background: linear-gradient(var(--av-danger-soft), var(--av-danger-soft)), var(--av-surface-raised);
+  font-weight: 600;
+}
+
+/* Tablet: navigasi turun ke baris kedua. */
+@media (max-width: 1199px) {
+  .av-app .av-header {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      "brand status arm safety utility"
+      "nav nav nav nav nav";
+    row-gap: 0;
+    padding-bottom: 0;
+  }
+
+  .av-app .av-header__status {
+    justify-self: end;
+  }
+
+  .av-app .av-mainnav ul {
+    margin-left: calc(var(--av-sp-3) * -1);
+  }
+}
+
+/* Seluler: navigasi ke drawer; status gabungan mendapat baris sendiri. */
+@media (max-width: 760px) {
+  .av-app .av-header {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "brand brand safety utility"
+      "status status arm arm";
+    gap: var(--av-sp-2);
+    padding: var(--av-sp-2) var(--av-sp-3);
+  }
+
+  .av-app .av-mainnav,
+  .av-app .av-clock,
+  .av-app .av-header__utility > .av-iconbtn:not(.av-menubtn) {
+    display: none;
+  }
+
+  .av-app .av-menubtn {
+    display: inline-flex;
+  }
+
+  .av-app .av-header__safety {
+    justify-self: end;
+  }
+
+  .av-app .av-header__status,
+  .av-app .av-linkstatus,
+  .av-app .av-linkstatus__button {
+    width: 100%;
+  }
+
+  .av-app .av-linkstatus__button {
+    justify-content: space-between;
+  }
+
+  .av-app .av-linkstatus__panel {
+    left: 0;
+    width: auto;
+  }
+
+  .av-app .av-linkstatus__button,
+  .av-app .av-chip {
+    padding: 0 var(--av-sp-2);
+  }
+
+  .av-app .av-linkstatus__button .av-status {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .av-app .av-contextnav {
+    padding: 0 var(--av-sp-3);
+  }
+}
+
+@media (max-width: 480px) {
+  .av-app .av-brand__name,
+  .av-app .av-linkstatus__button > svg {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .av-app .av-header {
+    grid-template-areas:
+      "brand brand safety utility"
+      "status status status status"
+      "arm arm arm arm";
+  }
+
+  .av-app .av-chip {
+    width: 100%;
+  }
+}
+
+@media (min-width: 761px) {
+  .av-app .av-drawer,
+  .av-app .av-drawer__backdrop {
+    display: none !important;
+  }
+}
+
+/* ---------- Kosong / tidak ada data ---------- */
+.av-app .av-empty {
+  padding: var(--av-sp-5) 0;
+  font-size: var(--av-fs-body);
+  color: var(--av-text-2);
+}
+
+/* ---------- Dialog dan kontrol peta (komponen lama, gaya design system) ---------- */
+.av-app .modal-overlay {
+  background: var(--av-overlay);
+}
+
+.av-app .modal {
+  max-width: 460px;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  box-shadow: var(--av-shadow-3);
+}
+
+.av-app .modal-header {
+  font: 700 var(--av-fs-title) / var(--av-lh-snug) var(--av-font-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.av-app .modal-body {
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+  line-height: var(--av-lh-body);
+}
+
+.av-app .leaflet-control-zoom a {
+  background: var(--av-surface-raised) !important;
+  color: var(--av-text) !important;
+  border-color: var(--av-line) !important;
+}
+
+/* ---------- Ringkasan cuaca bersama (WeatherBrief) ---------- */
+.av-app .av-wx {
+  display: grid;
+  gap: var(--av-sp-4);
+}
+
+.av-app .av-wx p {
+  margin: 0;
+}
+
+.av-app .av-wx__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-4);
+}
+
+.av-app .av-wx__temp {
+  display: flex;
+  align-items: baseline;
+  gap: var(--av-sp-1);
+}
+
+.av-app .av-wx__temp .av-num {
+  font: 700 44px / var(--av-lh-tight) var(--av-font-display);
+  letter-spacing: -0.03em;
+}
+
+.av-app .av-wx--compact .av-wx__temp .av-num {
+  font-size: var(--av-fs-display);
+}
+
+.av-app .av-wx__desc {
+  font-weight: 600;
+}
+
+.av-app .av-wx__pairs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--av-sp-3) var(--av-sp-5);
+  margin: 0;
+}
+
+.av-app .av-wx--compact .av-wx__pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.av-app .av-wx__pairs dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-wx__pairs dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.av-app .av-wx .av-status {
+  white-space: normal;
+}
+
+.av-app .av-wx__slots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--av-sp-2);
+  margin: 0;
+  padding: var(--av-sp-3) 0 0;
+  border-top: 1px solid var(--av-line);
+  list-style: none;
+}
+
+.av-app .av-wx__slots li {
+  display: grid;
+  justify-items: center;
+  gap: var(--av-sp-1);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .av-app .av-wx__pairs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Simbol peta: drone oranye, rute teal, drop tanah, titik BMKG netral ---------- */
+.av-app .drone-marker {
+  background: var(--av-accent);
+  border: 3px solid var(--av-surface-raised);
+  box-shadow: 0 0 0 4px rgba(228, 107, 36, 0.24);
+}
+
+.av-app .drop-marker,
+.av-app .drop-marker.first {
+  background: var(--av-chart-3);
+  border: 2px solid var(--av-surface-raised);
+}
+
+/* Drop pertama ditandai cincin, bukan warna status. */
+.av-app .drop-marker.first {
+  box-shadow: 0 0 0 2px var(--av-chart-3);
+}
+
+.av-app .av-route {
+  stroke: var(--av-secondary);
+}
+
+.av-app .av-site {
+  stroke: var(--av-secondary);
+  fill: var(--av-secondary);
+}
+
+.av-app .av-wxpoint {
+  stroke: var(--av-offline);
+  fill: var(--av-offline);
+}
+
+.av-app .leaflet-tooltip {
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font: 500 var(--av-fs-caption) / var(--av-lh-snug) var(--av-font-body);
+  box-shadow: var(--av-shadow-2);
+}
+
+.av-app .leaflet-control-scale-line {
+  border-color: var(--av-text-2);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+}
+
+/* ---------- Grafik garis (LineChart) ---------- */
+.av-app .chart-grid {
+  stroke: var(--av-chart-grid);
+}
+
+.av-app .chart-y,
+.av-app .chart-x {
+  background: transparent;
+  color: var(--av-chart-axis);
+  font: 500 11px / 1.2 var(--av-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.av-app .chart-legend {
+  color: var(--av-text-2);
+  font: 500 var(--av-fs-caption) / 1.3 var(--av-font-body);
+}
+
+.av-app .chart-legend-item b {
+  color: var(--av-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.av-app .chart-empty {
+  border-color: var(--av-line);
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+}
+
+/* ---------- Video (LiveVideo) ---------- */
+/* Area video selalu gelap di kedua tema agar gambar tidak silau; token lokal ikut gelap. */
+.av-app .av-video {
+  --av-text: #e4eee6;
+  --av-text-2: #a6bbb0;
+  --av-line-strong: #5a7766;
+  --av-primary: #cfe5d4;
+  --av-primary-hover: #e0efe3;
+  --av-primary-active: #b9d6c0;
+  --av-on-primary: #10201a;
+  --av-hover-wash: rgba(207, 229, 212, 0.08);
+  --av-focus: #6cbcd1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  overflow: hidden;
+  background: #0b120e;
+  color: var(--av-text);
+}
+
+.av-app .av-video img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.av-app .av-video[data-state="connecting"] img {
+  position: absolute;
+  inset: 0;
+}
+
+.av-app .av-video__msg {
+  position: relative;
+  margin: 0;
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+}
+
+.av-app .av-video__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--av-sp-3);
+  max-width: 460px;
+  padding: var(--av-sp-6);
+  text-align: center;
+}
+
+.av-app .av-video__empty svg {
+  color: var(--av-text-2);
+}
+
+.av-app .av-video__title {
+  margin: 0;
+  font: 600 var(--av-fs-title) / var(--av-lh-snug) var(--av-font-display);
+}
+
+.av-app .av-video__text {
+  margin: 0;
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+  line-height: var(--av-lh-body);
+}
+
+.av-app .av-video__text code {
+  font-family: var(--av-font-mono);
+  font-size: var(--av-fs-caption);
+  color: var(--av-text);
+  overflow-wrap: anywhere;
+}
+
+.av-app .av-video__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--av-sp-2);
+  margin-top: var(--av-sp-2);
+}
+
+/* ---------- Form, slider, segmented control ---------- */
+.av-app .av-form {
+  display: grid;
+  gap: var(--av-sp-4);
+  align-content: start;
+}
+
+.av-app .av-form > .av-btn {
+  justify-self: start;
+}
+
+.av-app .av-slider__row {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-slider input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: var(--av-control-h);
+  accent-color: var(--av-primary);
+}
+
+.av-app .av-slider__value {
+  min-width: 56px;
+  text-align: right;
+  font: 600 var(--av-fs-body-lg) / 1 var(--av-font-display);
+}
+
+.av-app .av-segmented {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+}
+
+.av-app .av-segmented button {
+  min-height: 32px;
+  padding: 0 var(--av-sp-3);
+  border: 0;
+  border-radius: calc(var(--av-r-md) - 2px);
+  background: transparent;
+  color: var(--av-text-2);
+  font: 600 var(--av-fs-caption) / 1 var(--av-font-body);
+}
+
+.av-app .av-segmented button:hover {
+  color: var(--av-text);
+}
+
+.av-app .av-segmented button[aria-pressed="true"],
+.av-app .av-segmented button[aria-selected="true"] {
+  background: var(--av-selected-wash);
+  color: var(--av-text);
+}
+
+@media (pointer: coarse) {
+  .av-app .av-segmented button {
+    min-height: 44px;
+  }
+}
+
+/* ---------- Tabel ---------- */
+.av-app .av-tablewrap {
+  display: grid;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .av-tablewrap__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-tablewrap__actions {
+  display: flex;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-tablewrap__scroll {
+  max-height: 520px;
+  overflow: auto;
+}
+
+.av-app .av-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--av-fs-body);
+}
+
+.av-app .av-table thead th {
+  position: sticky;
+  top: 0;
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-bottom: 1px solid var(--av-line-strong);
+  background: var(--av-bg);
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+  text-align: left;
+}
+
+.av-app .av-table td,
+.av-app .av-table tbody th {
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-bottom: 1px solid var(--av-line);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* ---------- Riwayat drop ---------- */
+.av-app .av-history {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: var(--av-sp-8);
+  align-items: start;
+}
+
+.av-app .av-history__side {
+  display: grid;
+  gap: var(--av-sp-6);
+}
+
+.av-app .av-history__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-4) var(--av-sp-5);
+  margin: 0;
+}
+
+.av-app .av-history__figures dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-history__figures dd {
+  margin: 0;
+  font: 700 var(--av-fs-heading) / var(--av-lh-snug) var(--av-font-display);
+}
+
+@media (max-width: 1099px) {
+  .av-app .av-history {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-6);
+  }
+}
+
+/* ---------- Grafik batang (BarChart) ---------- */
+.av-app .barchart-val,
+.av-app .barchart-label {
+  color: var(--av-text-2);
+  font: 500 11px / 1.2 var(--av-font-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.av-app .barchart-track {
+  background: var(--av-surface-sunken);
+}
+
+.av-app .av-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-4);
+}
+
+@media (max-width: 480px) {
+  .av-app .av-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Panel terbuka (Card), metrik, meter (halaman detail) ---------- */
+.av-app .av-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-3);
+  min-width: 0;
+  padding-top: var(--av-sp-4);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .av-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-panel__title {
+  margin: 0 auto 0 0;
+}
+
+.av-app .av-panel__body {
+  display: grid;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .av-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--av-sp-3) var(--av-sp-5);
+  margin: 0;
+}
+
+.av-app .av-metrics--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.av-app .av-metrics--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.av-app .av-metrics dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .av-metrics dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.av-app .av-metrics .av-metrics__sub {
+  font-size: var(--av-fs-caption);
+  font-weight: 400;
+  color: var(--av-text-2);
+}
+
+.av-app .av-meter {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--av-r-pill);
+  background: var(--av-surface-sunken);
+}
+
+.av-app .av-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--av-secondary);
+}
+
+.av-app .av-meter[data-tone="ok"] > span { background: var(--av-ok); }
+.av-app .av-meter[data-tone="warn"] > span { background: var(--av-warn); }
+.av-app .av-meter[data-tone="error"] > span { background: var(--av-danger); }
+
+.av-app .av-gauge {
+  display: grid;
+  gap: var(--av-sp-1);
+  min-width: 160px;
+}
+
+.av-app .av-gauge__value {
+  font: 700 var(--av-fs-display) / 1 var(--av-font-display);
+}
+
+@media (max-width: 760px) {
+  .av-app .av-metrics,
+  .av-app .av-metrics--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

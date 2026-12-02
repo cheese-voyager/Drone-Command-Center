@@ -6,6 +6,7 @@ import { BatteryPage } from "../pages/BatteryPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { DropControlPage } from "../pages/DropControlPage";
 import { FlightHistoryPage } from "../pages/FlightHistoryPage";
+import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { MapPage } from "../pages/MapPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { SeedPage } from "../pages/SeedPage";
@@ -48,6 +49,7 @@ export const routes: RouteObject[] = [
       { path: "seed", element: <SeedPage /> },
       { path: "history", element: <Navigate to="/drop?tab=riwayat" replace /> },
       { path: "flights", element: <FlightHistoryPage /> },
+      { path: "analytics", element: <AnalyticsPage /> },
       { path: "video", element: <VideoPage /> },
       { path: "weather", element: <WeatherPage /> },
       { path: "settings", element: <SettingsPage /> },

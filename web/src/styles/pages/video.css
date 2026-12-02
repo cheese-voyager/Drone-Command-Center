@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Kamera (video-first). Stage video mengambil hampir seluruh lebar; bilah
+   kontrol tipis di bawahnya; rail telemetri sempit di kanan. Overlay di atas
+   video hanya satu baris kecil di kiri bawah dan bisa dimatikan.
+   ========================================================================== */
+.av-app .vp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "stage rail"
+    "bar rail";
+  column-gap: var(--av-sp-6);
+  row-gap: var(--av-sp-3);
+  height: 100%;
+  min-height: 520px;
+  color: var(--av-text);
+}
+
+.av-app .vp-stage {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--av-r-lg);
+}
+
+.av-app .vp-stage .av-video {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.av-app .vp-stage:fullscreen {
+  border-radius: 0;
+}
+
+/* HUD minimal: satu baris di kiri bawah dengan scrim gelap tipis agar teks tetap terbaca. */
+.av-app .vp-hud {
+  position: absolute;
+  bottom: var(--av-sp-4);
+  left: var(--av-sp-4);
+  display: flex;
+  gap: var(--av-sp-5);
+  margin: 0;
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  background: rgba(8, 14, 11, 0.62);
+  color: #eef3ef;
+  pointer-events: none;
+}
+
+.av-app .vp-hud dt {
+  font: 700 10px / 1 var(--av-font-body);
+  letter-spacing: 0.12em;
+  color: #b9c9bf;
+}
+
+.av-app .vp-hud dd {
+  margin: 2px 0 0;
+  font: 600 var(--av-fs-body) / 1.2 var(--av-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.av-app .vp-bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .vp-bar__endpoint {
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-app .vp-bar [aria-pressed="true"] {
+  background: var(--av-selected-wash);
+}
+
+.av-app .vp-rail {
+  grid-area: rail;
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-5);
+  min-width: 0;
+}
+
+.av-app .vp-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+}
+
+.av-app .vp-rail__head h1 {
+  margin: 0;
+}
+
+.av-app .vp-links {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .vp-links > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  min-height: 40px;
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .vp-links dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .vp-links dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.av-app .vp-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-4) var(--av-sp-5);
+}
+
+@media (max-width: 1099px) {
+  .av-app .vp {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "stage"
+      "bar"
+      "rail";
+    height: auto;
+  }
+
+  /* Tinggi minimal 16:9, tapi boleh tumbuh agar empty state tidak terpotong. */
+  .av-app .vp-stage .av-video {
+    min-height: max(240px, calc((100vw - 40px) * 9 / 16));
+  }
+
+  .av-app .vp-readouts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .av-app .vp-hud {
+    gap: var(--av-sp-3);
+    bottom: var(--av-sp-2);
+    left: var(--av-sp-2);
+  }
+
+  .av-app .vp-readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .av-app .vp-bar__endpoint {
+    flex-basis: 100%;
+    order: 2;
+  }
+}

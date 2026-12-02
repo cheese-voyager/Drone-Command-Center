@@ -102,7 +102,7 @@ describe("mode detail", () => {
     expect(screen.getByText("Kapasitas, tegangan, arus, dan estimasi waktu operasi tersisa.")).toBeInTheDocument();
     expect(screen.getByText("Halaman baterai")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
-    expect(screen.getByRole("link", { name: "Kembali ke Baterai" })).toHaveAttribute("href", "/baterai");
+    expect(screen.getByRole("link", { name: "Kembali ke Baterai" })).toHaveAttribute("href", "/battery");
     expect(screen.getByRole("link", { name: "Detail status" })).toHaveAttribute("href", "/detail/status");
   });
 });

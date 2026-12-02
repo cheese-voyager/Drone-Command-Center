@@ -25,7 +25,7 @@ export function EmergencyStopButton() {
   };
 
   return (
-    <button className="btn btn-danger" onClick={() => void run()} disabled={busy}>
+    <button type="button" className="av-btn av-btn--danger av-estop" onClick={() => void run()} disabled={busy}>
       Stop darurat
     </button>
   );
