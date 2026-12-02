@@ -109,7 +109,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const stale = useDroneStore((state) => state.stale);
 
   const operations: NavItem[] = [
-    { to: "/", label: "Dashboard", icon: <IconDashboard /> },
+    { to: "/dashboard", label: "Dashboard", icon: <IconDashboard /> },
     { to: "/map", label: "Peta", icon: <IconMap /> },
     { to: "/drop", label: "Drop benih", icon: <IconDrop /> },
     { to: "/thruster", label: "Tes thruster dan motor", icon: <IconThruster /> },
@@ -125,7 +125,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
   const renderItems = (items: NavItem[]) =>
     items.map((item) => (
-      <NavLink key={item.to} to={item.to} end={item.to === "/"} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={onClose}>
+      <NavLink key={item.to} to={item.to} end={item.to === "/dashboard"} className={({ isActive }) => `nav-link${isActive ? " active" : ""}`} onClick={onClose}>
         {item.icon}
         <span>{item.label}</span>
       </NavLink>

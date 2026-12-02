@@ -1,4 +1,5 @@
 import { fmtNumber } from "../../utils/format";
+import { Card } from "../ui/Card";
 
 interface ImuAttitudeProps {
   pitch: number | null;
@@ -8,8 +9,7 @@ interface ImuAttitudeProps {
 
 export function ImuAttitude({ pitch, roll, yaw }: ImuAttitudeProps) {
   return (
-    <div className="card card-pad">
-      <div className="section-title">Orientasi (IMU)</div>
+    <Card title="Orientasi (IMU)">
       <div className="grid grid-3" style={{ gap: "var(--space-3)" }}>
         <div className="metric">
           <span className="metric-label">Pitch</span>
@@ -24,6 +24,6 @@ export function ImuAttitude({ pitch, roll, yaw }: ImuAttitudeProps) {
           <span className="metric-value small">{fmtNumber(yaw, 0)}°</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

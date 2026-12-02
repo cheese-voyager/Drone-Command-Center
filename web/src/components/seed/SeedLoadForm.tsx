@@ -4,6 +4,7 @@ import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
 import type { SeedConfig } from "../../types";
+import { Card } from "../ui/Card";
 
 export function SeedLoadForm() {
   const [loaded, setLoaded] = useState("200");
@@ -28,8 +29,7 @@ export function SeedLoadForm() {
   };
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Muat benih</div>
+    <Card title="Muat benih">
       <label className="label" htmlFor="seed-loaded">Jumlah benih dimuat</label>
       <input
         id="seed-loaded"
@@ -43,6 +43,6 @@ export function SeedLoadForm() {
       <Button variant="primary" onClick={() => void save()} loading={busy}>
         Muat benih
       </Button>
-    </div>
+    </Card>
   );
 }

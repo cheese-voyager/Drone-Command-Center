@@ -23,7 +23,7 @@ const HEADERS: Record<string, DetailHeaderConfig> = {
     title: "Status lengkap",
     description: "Posisi, navigasi, daya, dan kesehatan perangkat secara real-time.",
     source: "MQTT status · Mission Planner",
-    main: { label: "Kembali ke Dashboard", to: "/" },
+    main: { label: "Kembali ke Dashboard", to: "/dashboard" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/peta": {
@@ -98,7 +98,7 @@ const DEFAULT_HEADER: DetailHeaderConfig = {
   title: "Detail",
   description: "Ringkasan langsung perangkat dan misi drone.",
   source: "MQTT status",
-  main: { label: "Kembali ke Dashboard", to: "/" },
+  main: { label: "Kembali ke Dashboard", to: "/dashboard" },
 };
 
 export function DetailLayout() {
@@ -148,7 +148,7 @@ export function DetailLayout() {
         <div className="detail-mainline">
           <div className="detail-header-title">
             <nav className="detail-breadcrumb" aria-label="Breadcrumb">
-              <Link to="/">Dashboard</Link>
+              <Link to="/dashboard">Dashboard</Link>
               <span>/</span>
               <span>Detail</span>
               <span>/</span>

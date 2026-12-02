@@ -1,4 +1,5 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
 import { DetailLayout } from "../components/layout/DetailLayout";
 import { BatteryPage } from "../pages/BatteryPage";
@@ -24,12 +25,22 @@ import {
   WeatherDetailPage,
 } from "../pages/detail/DetailPages";
 
-export const router = createBrowserRouter([
+const LandingPage = lazy(() => import("../pages/LandingPage").then((module) => ({ default: module.LandingPage })));
+
+export const routes: RouteObject[] = [
+  { path: "/", element: <Navigate to="/home" replace /> },
   {
-    path: "/",
+    path: "/home",
+    element: (
+      <Suspense fallback={<div className="empty">Memuat...</div>}>
+        <LandingPage />
+      </Suspense>
+    ),
+  },
+  {
     element: <AppLayout />,
     children: [
-      { index: true, element: <DashboardPage /> },
+      { path: "dashboard", element: <DashboardPage /> },
       { path: "map", element: <MapPage /> },
       { path: "drop", element: <DropControlPage /> },
       { path: "thruster", element: <ThrusterTestPage /> },
@@ -59,4 +70,6 @@ export const router = createBrowserRouter([
       { path: "penerbangan", element: <FlightDetailPage /> },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

@@ -7,6 +7,7 @@ import { CommandError } from "../../api/droneMqtt";
 import { useBackendUrl } from "../../hooks/useBackendUrl";
 import { MOTOR_TEST_MAX_PERCENT, TEST_TARGETS, DEFAULT_TEST_DURATION_S } from "../../utils/constants";
 import type { TestTarget, ThrusterTestResponse } from "../../types";
+import { Card } from "../ui/Card";
 
 export function ThrusterTestForm() {
   const send = useDroneStore((state) => state.send);
@@ -44,8 +45,7 @@ export function ThrusterTestForm() {
   };
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Tes thruster</div>
+    <Card title="Tes thruster">
       <label className="label" htmlFor="thr-target">Yang dites</label>
       <select id="thr-target" className="input" value={target} onChange={(e) => setTarget(e.target.value as TestTarget)}>
         {TEST_TARGETS.map((t) => (
@@ -81,6 +81,6 @@ export function ThrusterTestForm() {
       <Button variant="primary" onClick={() => void run()} loading={busy}>
         Jalankan Tes
       </Button>
-    </div>
+    </Card>
   );
 }

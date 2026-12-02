@@ -6,6 +6,7 @@ import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
 import { useBackendUrl } from "../../hooks/useBackendUrl";
 import type { DropConfig } from "../../types";
+import { Card } from "../ui/Card";
 
 export function DropConfigForm() {
   const [thrustPercent, setThrustPercent] = useState("70");
@@ -37,8 +38,7 @@ export function DropConfigForm() {
   };
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Pengaturan Drop</div>
+    <Card title="Pengaturan Drop">
       <Slider
         label="Thrust (%)"
         min={0}
@@ -61,6 +61,6 @@ export function DropConfigForm() {
       <Button variant="primary" onClick={() => void save()} loading={busy}>
         Simpan pengaturan drop
       </Button>
-    </div>
+    </Card>
   );
 }

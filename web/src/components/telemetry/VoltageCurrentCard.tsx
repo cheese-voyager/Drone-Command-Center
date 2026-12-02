@@ -1,4 +1,5 @@
 import { fmtNumber } from "../../utils/format";
+import { Card } from "../ui/Card";
 
 interface VoltageCurrentCardProps {
   voltage: number | null;
@@ -8,8 +9,7 @@ interface VoltageCurrentCardProps {
 
 export function VoltageCurrentCard({ voltage, current, avgCurrent }: VoltageCurrentCardProps) {
   return (
-    <div className="card card-pad">
-      <div className="section-title">Tegangan &amp; Arus</div>
+    <Card title="Tegangan & Arus">
       <div className="grid grid-2" style={{ gap: "var(--space-3)" }}>
         <div className="metric">
           <span className="metric-label">Tegangan</span>
@@ -24,6 +24,6 @@ export function VoltageCurrentCard({ voltage, current, avgCurrent }: VoltageCurr
           <span className="metric-value small">{fmtNumber(avgCurrent)} A</span>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

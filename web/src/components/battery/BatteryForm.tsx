@@ -5,6 +5,7 @@ import { useToast } from "../ui/Toast";
 import { useDroneStore } from "../../store/droneStore";
 import { CommandError } from "../../api/droneMqtt";
 import type { BatteryConfig } from "../../types";
+import { Card } from "../ui/Card";
 
 export function BatteryForm() {
   const [capacityMah, setCapacityMah] = useState("10000");
@@ -35,8 +36,7 @@ export function BatteryForm() {
   };
 
   return (
-    <div className="card card-pad">
-      <div className="section-title">Ganti Baterai</div>
+    <Card title="Ganti Baterai">
       <Input
         label="Kapasitas (mAh)"
         type="number"
@@ -59,6 +59,6 @@ export function BatteryForm() {
       <Button variant="primary" onClick={() => void save()} loading={busy}>
         Simpan baterai
       </Button>
-    </div>
+    </Card>
   );
 }
