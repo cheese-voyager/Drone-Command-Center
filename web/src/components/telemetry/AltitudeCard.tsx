@@ -1,5 +1,4 @@
 import { fmtNumber } from "../../utils/format";
-import { Card } from "../ui/Card";
 
 interface AltitudeCardProps {
   alt: number | null;
@@ -9,7 +8,8 @@ interface AltitudeCardProps {
 
 export function AltitudeCard({ alt, speed, avgSpeed }: AltitudeCardProps) {
   return (
-    <Card title="Ketinggian & Kecepatan">
+    <div className="card card-pad">
+      <div className="section-title">Ketinggian &amp; Kecepatan</div>
       <div className="grid grid-2" style={{ gap: "var(--space-3)" }}>
         <div className="metric">
           <span className="metric-label">Ketinggian</span>
@@ -24,6 +24,6 @@ export function AltitudeCard({ alt, speed, avgSpeed }: AltitudeCardProps) {
           <span className="metric-value small">{fmtNumber(avgSpeed)} m/s</span>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

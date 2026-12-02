@@ -30,6 +30,8 @@ interface DroneStoreState {
   history: TelemetrySample[];
   drops: DropRecord[];
   backendOnline: boolean;
+  mqttConnected: boolean;
+  bridgeOnline: boolean;
   stale: boolean;
   lastDrop: DropRecord | null;
   error: string | null;
@@ -38,6 +40,8 @@ interface DroneStoreState {
   setClient: (client: DroneClient | null) => void;
   setConnecting: (connecting: boolean) => void;
   setBackendOnline: (online: boolean) => void;
+  setMqttConnected: (connected: boolean) => void;
+  setBridgeOnline: (online: boolean) => void;
   setStatus: (status: DroneStatus) => void;
   setLastDrop: (drop: DropRecord) => void;
   pushDrop: (drop: DropRecord) => void;
@@ -53,6 +57,8 @@ export const useDroneStore = create<DroneStoreState>((set, get) => ({
   history: [],
   drops: [],
   backendOnline: false,
+  mqttConnected: false,
+  bridgeOnline: false,
   stale: false,
   lastDrop: null,
   error: null,
@@ -61,6 +67,8 @@ export const useDroneStore = create<DroneStoreState>((set, get) => ({
   setClient: (client) => set({ client }),
   setConnecting: (connecting) => set({ connecting }),
   setBackendOnline: (online) => set({ backendOnline: online }),
+  setMqttConnected: (mqttConnected) => set({ mqttConnected }),
+  setBridgeOnline: (bridgeOnline) => set({ bridgeOnline }),
   setStatus: (status) =>
     set((state) => {
       const sample = sampleFromStatus(status);

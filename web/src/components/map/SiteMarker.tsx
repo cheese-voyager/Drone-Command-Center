@@ -12,7 +12,7 @@ export function SiteMarker({ site, label }: SiteMarkerProps) {
     <CircleMarker
       center={[site.lat, site.lon] as LatLngExpression}
       radius={8}
-      pathOptions={{ color: "#2a7f97", weight: 2, fillColor: "#2a7f97", fillOpacity: 0.2, className: "av-site" }}
+      pathOptions={{ color: "#2de2e6", weight: 2, fillColor: "#2de2e6", fillOpacity: 0.24 }}
     >
       <Tooltip direction="top" offset={[0, -8]}>
         {label} - {site.lat.toFixed(6)}, {site.lon.toFixed(6)}

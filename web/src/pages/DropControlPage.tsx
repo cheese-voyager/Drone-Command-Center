@@ -1,30 +1,18 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useDroneStore } from "../store/droneStore";
 import { useDropHistory } from "../hooks/useDropHistory";
-import { DropButton, type DropCommandEvent } from "../components/drop/DropButton";
+import { Card } from "../components/ui/Card";
+import { DropButton } from "../components/drop/DropButton";
 import { DropConfigForm } from "../components/drop/DropConfigForm";
 import { DropHistoryPanel } from "../components/drop/DropHistoryPanel";
-import { DetailLink } from "../components/detail/DetailLink";
-import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
-import { StatusIndicator } from "../components/av/StatusIndicator";
-import { ERROR_TEXT } from "../utils/constants";
-import { fmtClock, fmtInt } from "../utils/format";
-import { seedRatio } from "./overview/overviewText";
-import { dropReadiness } from "./drop/readiness";
-import "../styles/pages/drop.css";
+import { SeedCounter } from "../components/seed/SeedCounter";
+import { LiveDroneStrip } from "../components/telemetry/LiveDroneStrip";
+import { PageHeader } from "../components/layout/PageHeader";
 
-const SEED_PARTS = ["seedMagazine", "rotaryChamber", "seedBalls"] as const;
-
-function CommandStatus({ command, backendOnline }: { command: DropCommandEvent | null; backendOnline: boolean }) {
-  if (command?.state === "pending") return <StatusIndicator tone="info" label="Menunggu balasan backend" />;
-  if (command?.state === "ok") {
-    const r = command.record;
-    return <StatusIndicator tone="ok" label={`Dikonfirmasi backend ${fmtClock(r.time)}: thrust ${r.thrust}%, durasi ${r.duration} s`} />;
-  }
-  if (command?.state === "error") return <StatusIndicator tone="danger" label={`Ditolak: ${ERROR_TEXT[command.code] ?? command.code}`} />;
-  if (!backendOnline) return <StatusIndicator tone="offline" label="Backend offline. Drop tidak dapat dikirim." />;
-  return <span className="av-caption">Belum ada perintah drop di sesi ini.</span>;
+interface Check {
+  label: string;
+  detail: string;
+  ok: boolean;
 }
 
 export function DropControlPage() {
@@ -35,13 +23,16 @@ export function DropControlPage() {
   const status = useDroneStore((state) => state.status);
   const lastDrop = useDroneStore((state) => state.lastDrop);
   const drops = useDropHistory(lastDrop);
-  const [command, setCommand] = useState<DropCommandEvent | null>(null);
-  const [transparent, setTransparent] = useState(true);
 
-  const checks = dropReadiness(status);
-  const readyCount = checks.filter((c) => c.ok === true).length;
-  const pending = checks.length - readyCount;
-  const seed = status?.seed ?? null;
+  const remaining = status?.seed?.remaining ?? null;
+  const battery = status?.battery;
+  const checks: Check[] = [
+    { label: "Pixhawk terhubung", detail: status?.connected ? "Data MAVLink masuk" : "Belum ada data MAVLink", ok: status?.connected ?? false },
+    { label: "GPS 3D fix", detail: status?.satellites != null ? `${Math.round(status.satellites)} satelit` : "Belum ada data GPS", ok: (status?.gps_fix ?? 0) >= 3 },
+    { label: "Benih tersedia", detail: remaining !== null ? `${remaining} tersisa` : "Belum ada data benih", ok: (remaining ?? 0) > 0 },
+    { label: "Baterai di atas batas aman", detail: battery ? `${battery.remaining_percent.toFixed(0)}% tersisa` : "Belum ada data baterai", ok: battery ? !battery.low : false },
+  ];
+  const readyCount = checks.filter((c) => c.ok).length;
   const latestDrop = drops.length > 0 ? drops[drops.length - 1] : null;
 
   const setTab = (next: "kontrol" | "riwayat") => {
@@ -55,141 +46,132 @@ export function DropControlPage() {
   };
 
   return (
-    <div className="dc">
-      <header className="dc-head">
-        <div className="dc-head__title">
-          <p className="av-label">Misi · payload</p>
-          <h1 className="av-heading">Drop benih</h1>
-        </div>
-        <div className="av-segmented" role="tablist" aria-label="Drop benih">
-          <button type="button" role="tab" aria-selected={tab === "kontrol"} onClick={() => setTab("kontrol")}>
-            Kontrol
-          </button>
-          <button type="button" role="tab" aria-selected={tab === "riwayat"} onClick={() => setTab("riwayat")}>
-            Riwayat
-          </button>
-        </div>
-        <DetailLink to="/detail/drop" label="Buka detail drop benih" />
-      </header>
+    <div className="page-fit">
+      {tab === "kontrol" && error ? <div className="banner banner-error">{error}</div> : null}
+      {tab === "kontrol" && !backendOnline ? <div className="banner banner-warning">Backend offline. Drop tidak dapat dikirim.</div> : null}
+      <PageHeader
+        className="feature-page-head"
+        eyebrow="Operasi payload"
+        title="Drop benih"
+        description={
+          tab === "kontrol"
+            ? "Atur thrust dan durasi, periksa kesiapan sistem, lalu jalankan drop dengan konfirmasi. Status akhir tetap ditentukan oleh backend."
+            : "Tinjau ringkasan, sebaran titik, dan seluruh catatan drop yang tersimpan di browser."
+        }
+        detail={{ label: "Detail drop benih", to: "/detail/drop" }}
+        meta={
+          <div className="page-stats" aria-label="Ringkasan drop">
+            <span>
+              Kesiapan <b>{`${readyCount} / ${checks.length}`}</b>
+            </span>
+            <span>
+              Titik drop <b>{drops.length}</b>
+            </span>
+            <span>
+              Benih sisa <b>{remaining ?? "-"}</b>
+            </span>
+            <span>
+              Drop terakhir{" "}
+              <b>{latestDrop ? new Date(latestDrop.time * 1000).toLocaleTimeString("id-ID", { hour12: false }) : "-"}</b>
+            </span>
+          </div>
+        }
+        source="GET /drops · MQTT status · MQTT drop_event"
+        legend={[
+          { label: "Siap", tone: "ok" },
+          { label: "Perlu cek", tone: "warn" },
+          { label: "Titik drop", tone: "drop" },
+        ]}
+        actions={
+          <div className="flex gap-2" role="tablist" aria-label="Drop benih">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "kontrol"}
+              className={`btn btn-sm ${tab === "kontrol" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setTab("kontrol")}
+            >
+              Kontrol
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "riwayat"}
+              className={`btn btn-sm ${tab === "riwayat" ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setTab("riwayat")}
+            >
+              Riwayat
+            </button>
+          </div>
+        }
+      />
 
-      {tab === "riwayat" ? (
-        <DropHistoryPanel drops={drops} />
-      ) : (
-        <div className="dc-bench">
-          <section className="dc-ready" aria-labelledby="dc-ready-title">
-            <header className="dc-colhead">
-              <h2 id="dc-ready-title" className="av-label">
-                Kesiapan
-              </h2>
-              <span className="av-num dc-ready__count">
-                {readyCount}/{checks.length}
-              </span>
-            </header>
-            <ol className="av-segments" aria-hidden>
-              {checks.map((c) => (
-                <li key={c.key} data-state={c.ok === true ? "done" : c.ok === false ? "warn" : undefined} />
-              ))}
-            </ol>
-            <ul className="dc-checks">
-              {checks.map((c) => (
-                <li key={c.key}>
-                  <StatusIndicator tone={c.ok === true ? "ok" : c.ok === false ? "warn" : "offline"} label={c.label} />
-                  <span className="av-caption">{c.detail}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="av-caption">Ringkasan dari telemetri. Backend tetap menolak drop jika kondisinya tidak aman.</p>
+      <LiveDroneStrip />
 
-            <div className="dc-last">
-              <h2 className="av-label">Drop terakhir</h2>
-              {latestDrop ? (
-                <>
-                  <dl className="dc-pairs">
-                    <div>
-                      <dt>Waktu</dt>
-                      <dd className="av-num">{fmtClock(latestDrop.time)}</dd>
-                    </div>
-                    <div>
-                      <dt>Thrust</dt>
-                      <dd className="av-num">{latestDrop.thrust}%</dd>
-                    </div>
-                    <div>
-                      <dt>Durasi</dt>
-                      <dd className="av-num">{latestDrop.duration} s</dd>
-                    </div>
-                    <div>
-                      <dt>Koordinat</dt>
-                      <dd className="av-num">{latestDrop.lat === null || latestDrop.lon === null ? "-" : `${latestDrop.lat.toFixed(6)}, ${latestDrop.lon.toFixed(6)}`}</dd>
-                    </div>
-                  </dl>
-                  <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={() => setTab("riwayat")}>
-                    Lihat {drops.length} drop di riwayat
-                  </button>
-                </>
-              ) : (
-                <p className="av-caption">Belum ada drop. Drop pertama yang dikonfirmasi backend muncul di sini.</p>
-              )}
-            </div>
-          </section>
-
-          <section className="dc-stage" data-state={status ? "live" : "offline"} aria-labelledby="dc-stage-title">
-            <header className="dc-stage__head">
-              <h2 id="dc-stage-title" className="av-label">
-                Rotary chamber
-              </h2>
-              <div className="av-segmented" role="group" aria-label="Tampilan housing">
-                <button type="button" aria-pressed={transparent} onClick={() => setTransparent(true)}>
-                  Transparan
-                </button>
-                <button type="button" aria-pressed={!transparent} onClick={() => setTransparent(false)}>
-                  Tertutup
-                </button>
-              </div>
-            </header>
-            <div className="dc-stage__model">
-              <LazyDroneViewer mode={transparent ? "chamber-transparent" : "chamber"} focusParts={[...SEED_PARTS]} seedFill={status ? seedRatio(seed) : null} />
-            </div>
-            <footer className="dc-stage__foot">
-              <dl className="dc-seed">
-                <div>
-                  <dt>Tersisa</dt>
-                  <dd className="av-num">{fmtInt(seed?.remaining)}</dd>
-                </div>
-                <div>
-                  <dt>Dimuat</dt>
-                  <dd className="av-num">{fmtInt(seed?.loaded)}</dd>
-                </div>
-                <div>
-                  <dt>Ditebar</dt>
-                  <dd className="av-num">{fmtInt(seed?.dropped)}</dd>
-                </div>
-              </dl>
-              <p className="av-caption">
-                Bola pada model adalah ilustrasi rasio sisa, bukan posisi benih: perangkat tidak memiliki sensor posisi benih.
-              </p>
-            </footer>
-          </section>
-
-          <section className="dc-control" aria-labelledby="dc-config-title">
-            <h2 id="dc-config-title" className="av-label">
-              Pengaturan drop
-            </h2>
+      {tab === "kontrol" ? (
+        <div className="fit-2col fit-drop-grid">
+          <div className="fit-col">
             <DropConfigForm />
-
-            <div className="dc-exec" aria-labelledby="dc-exec-title">
-              <h2 id="dc-exec-title" className="av-label">
-                Eksekusi
-              </h2>
-              <div className="dc-exec__status" aria-live="polite">
-                <CommandStatus command={command} backendOnline={backendOnline} />
+            <Card title="Kesiapan" meta={`${readyCount} / ${checks.length} siap`} className="fit-card">
+              {checks.map((c) => (
+                <div key={c.label} className="check-row">
+                  <span className={`mark ${c.ok ? "ok" : "warn"}`} aria-hidden>
+                    {c.ok ? "✓" : "!"}
+                  </span>
+                  <div className="grow">
+                    {c.label}
+                    <small>{c.detail}</small>
+                  </div>
+                  <span className={`badge ${c.ok ? "badge-ok" : "badge-warn"}`}>{c.ok ? "OK" : "Cek"}</span>
+                </div>
+              ))}
+              <p className="hint" style={{ marginTop: "var(--space-3)" }}>
+                Pemeriksaan di browser: koneksi Pixhawk, GPS 3D, baterai, dan stok benih. Backend saat ini memvalidasi koneksi drone, stok benih, dan ketersediaan aktuator; pemeriksaan GPS/baterai ini merupakan pengunci UI. Tetap ikuti prosedur keselamatan pilot.
+              </p>
+            </Card>
+          </div>
+          <div className="fit-col">
+            <SeedCounter />
+            <Card title="Eksekusi drop">
+              <div className="flex between center gap-3">
+                <DropButton />
+                <span className="hint">{remaining === null ? "Benih belum terbaca" : `${remaining} benih tersisa`}</span>
               </div>
-              {error ? <p className="av-field__error">{error}</p> : null}
-              {pending > 0 ? <StatusIndicator tone="warn" label={`${pending} cek kesiapan belum terpenuhi`} /> : null}
-              <DropButton onCommand={setCommand} />
-              <p className="av-caption">Dialog konfirmasi selalu muncul. Hasil akhir ditentukan backend.</p>
-            </div>
-          </section>
+            </Card>
+            <Card title="Drop terakhir" meta={latestDrop ? `${drops.length} total` : undefined} className="fit-card grow">
+              {latestDrop ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", minHeight: "100%" }}>
+                  <dl className="kv">
+                    <dt>Waktu</dt>
+                    <dd>{new Date(latestDrop.time * 1000).toLocaleTimeString("id-ID", { hour12: false })}</dd>
+                    <dt>Thrust</dt>
+                    <dd>{latestDrop.thrust}%</dd>
+                    <dt>Durasi</dt>
+                    <dd>{latestDrop.duration} s</dd>
+                    <dt>Koordinat</dt>
+                    <dd>
+                      {latestDrop.lat === null || latestDrop.lon === null
+                        ? "-"
+                        : `${latestDrop.lat.toFixed(6)}, ${latestDrop.lon.toFixed(6)}`}
+                    </dd>
+                  </dl>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ marginTop: "auto", alignSelf: "flex-start" }}
+                    onClick={() => setTab("riwayat")}
+                  >
+                    Lihat riwayat lengkap
+                  </button>
+                </div>
+              ) : (
+                <div className="empty">Belum ada drop. Drop pertama akan muncul di sini.</div>
+              )}
+            </Card>
+          </div>
         </div>
+      ) : (
+        <DropHistoryPanel drops={drops} />
       )}
     </div>
   );

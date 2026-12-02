@@ -34,9 +34,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ push }}>
       {children}
-      <div className="toast-stack av-app av-toasts" role="status" aria-live="polite">
+      <div className="toast-stack" role="status" aria-live="polite">
         {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.variant} av-toast`} data-tone={toast.variant === "ok" ? "ok" : toast.variant === "error" ? "danger" : "info"}>
+          <div key={toast.id} className={`toast toast-${toast.variant}`}>
             {toast.message}
           </div>
         ))}

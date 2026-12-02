@@ -15,6 +15,5 @@ export function FlightPath({ points }: FlightPathProps) {
     return null;
   }
 
-  // className: warna rute diambil dari token design system (--av-secondary) agar ikut tema.
-  return <Polyline positions={coords} pathOptions={{ color: "#2a7f97", weight: 4, opacity: 0.9, className: "av-route" }} />;
+  return <Polyline positions={coords} color="#38bdf8" weight={4} opacity={0.9} />;
 }

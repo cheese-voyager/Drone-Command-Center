@@ -1,20 +1,36 @@
 interface BatteryGaugeProps {
   percent: number;
-  /** Dipertahankan untuk kompatibilitas pemanggil; ukuran kini mengikuti tipografi. */
   size?: number;
 }
 
-/** Sisa baterai: angka besar dan meter horizontal (tanpa gauge lingkaran dekoratif). */
-export function BatteryGauge({ percent }: BatteryGaugeProps) {
+export function BatteryGauge({ percent, size = 160 }: BatteryGaugeProps) {
   const clamped = Math.max(0, Math.min(100, percent));
-  const tone = clamped < 25 ? "error" : clamped < 50 ? "warn" : "ok";
+  const r = 70;
+  const circumference = 2 * Math.PI * r;
+  const offset = circumference - (clamped / 100) * circumference;
+  const color = clamped < 25 ? "var(--error)" : clamped < 50 ? "var(--warn)" : "var(--primary)";
+
   return (
-    <div className="av-gauge" data-tone={tone}>
-      <span className="av-gauge__value av-num">{clamped.toFixed(0)}%</span>
-      <span className="av-gauge__label av-caption">Sisa</span>
-      <span className="av-meter" data-tone={tone} aria-hidden>
-        <span style={{ width: `${clamped}%` }} />
-      </span>
+    <div className="gauge" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox="0 0 180 180">
+        <circle className="gauge-track" cx="90" cy="90" r={r} fill="none" strokeWidth="14" />
+        <circle
+          cx="90"
+          cy="90"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform="rotate(-90 90 90)"
+        />
+      </svg>
+      <div className="gauge-value">
+        <b>{clamped.toFixed(0)}%</b>
+        <span>Sisa</span>
+      </div>
     </div>
   );
 }

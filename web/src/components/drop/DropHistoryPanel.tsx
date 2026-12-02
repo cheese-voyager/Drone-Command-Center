@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Card } from "../ui/Card";
 import { BarChart } from "../charts/BarChart";
 import { DropHistoryTable } from "./DropHistoryTable";
 import { dropBucketsByDay, dropBucketsByHour, summarizeDrops } from "../../utils/dropStats";
@@ -9,65 +10,71 @@ interface DropHistoryPanelProps {
   drops: DropRecord[];
 }
 
-/** Riwayat drop: ringkasan dan sebaran di kiri, tabel titik drop dengan ekspor di kanan. */
 export function DropHistoryPanel({ drops }: DropHistoryPanelProps) {
   const summary = summarizeDrops(drops);
   const [bucketMode, setBucketMode] = useState<"hour" | "day">("hour");
   const buckets = bucketMode === "hour" ? dropBucketsByHour(drops) : dropBucketsByDay(drops);
 
   return (
-    <div className="av-history">
-      <div className="av-history__side">
-        <section className="av-section" aria-labelledby="dh-summary">
-          <h2 id="dh-summary" className="av-label av-section__title">
-            Ringkasan drop
-          </h2>
-          <dl className="av-history__figures">
-            <div>
-              <dt>Total drop</dt>
-              <dd className="av-num">{summary.count}</dd>
+    <div className="fit-2col fit-history-grid">
+      <div className="fit-col">
+        <Card title="Ringkasan drop" meta="Sesi ini">
+          <div className="grid grid-2" style={{ gap: "var(--space-3)" }}>
+            <div className="metric">
+              <span className="metric-label">Total drop</span>
+              <span className="metric-value small">{summary.count}</span>
             </div>
-            <div>
-              <dt>Berkoordinat</dt>
-              <dd className="av-num">{summary.located}</dd>
+            <div className="metric">
+              <span className="metric-label">Berkoordinat</span>
+              <span className="metric-value small">{summary.located}</span>
             </div>
-            <div>
-              <dt>Rata-rata thrust</dt>
-              <dd className="av-num">{summary.avg_thrust === null ? "-" : `${fmtNumber(summary.avg_thrust, 0)}%`}</dd>
+            <div className="metric">
+              <span className="metric-label">Rata-rata thrust</span>
+              <span className="metric-value small">
+                {summary.avg_thrust === null ? "-" : `${fmtNumber(summary.avg_thrust, 0)}%`}
+              </span>
             </div>
-            <div>
-              <dt>Total durasi</dt>
-              <dd className="av-num">{fmtDuration(summary.total_duration_s)}</dd>
+            <div className="metric">
+              <span className="metric-label">Total durasi</span>
+              <span className="metric-value small">{fmtDuration(summary.total_duration_s)}</span>
             </div>
-          </dl>
-        </section>
-        <section className="av-section" aria-labelledby="dh-spread">
-          <header className="av-section__head">
-            <h2 id="dh-spread" className="av-label av-section__title">
-              Sebaran drop
-            </h2>
-            <div className="av-segmented" role="group" aria-label="Pengelompokan">
-              <button type="button" aria-pressed={bucketMode === "hour"} onClick={() => setBucketMode("hour")}>
+          </div>
+        </Card>
+        <Card
+          title="Sebaran drop"
+          meta={bucketMode === "hour" ? "Per jam" : "Per hari"}
+          className="fit-card grow"
+          actions={
+            <div className="flex gap-1">
+              <button
+                type="button"
+                className={`btn btn-sm ${bucketMode === "hour" ? "btn-primary" : "btn-secondary"}`}
+                aria-pressed={bucketMode === "hour"}
+                onClick={() => setBucketMode("hour")}
+              >
                 Per jam
               </button>
-              <button type="button" aria-pressed={bucketMode === "day"} onClick={() => setBucketMode("day")}>
+              <button
+                type="button"
+                className={`btn btn-sm ${bucketMode === "day" ? "btn-primary" : "btn-secondary"}`}
+                aria-pressed={bucketMode === "day"}
+                onClick={() => setBucketMode("day")}
+              >
                 Per hari
               </button>
             </div>
-          </header>
+          }
+        >
           <BarChart
-            data={buckets.map((bucket) => ({ label: bucket.label, value: bucket.value, color: "var(--av-chart-3)" }))}
-            height={180}
+            data={buckets.map((bucket) => ({ label: bucket.label, value: bucket.value, color: "var(--warn)" }))}
+            height="100%"
             emptyText="Belum ada drop"
           />
-        </section>
+        </Card>
       </div>
-      <section className="av-section av-history__table" aria-labelledby="dh-points">
-        <h2 id="dh-points" className="av-label av-section__title">
-          Titik drop
-        </h2>
+      <Card title="Titik drop" meta={`${drops.length} total`} className="fit-card">
         <DropHistoryTable drops={drops} />
-      </section>
+      </Card>
     </div>
   );
 }

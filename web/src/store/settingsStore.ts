@@ -14,6 +14,7 @@ interface SettingsState {
   setUsername: (username: string) => void;
   setPassword: (password: string) => void;
   setBrokerHost: (brokerHost: string) => void;
+  setConnectionSettings: (settings: { apiUrl: string; username: string; password: string; brokerHost: string }) => void;
   setWeatherUseManual: (useManual: boolean) => void;
   setWeatherLat: (lat: string) => void;
   setWeatherLon: (lon: string) => void;
@@ -35,6 +36,7 @@ export const useSettingsStore = create<SettingsState>()(
       setUsername: (username) => set({ username }),
       setPassword: (password) => set({ password }),
       setBrokerHost: (brokerHost) => set({ brokerHost }),
+      setConnectionSettings: (settings) => set(settings),
       setWeatherUseManual: (weatherUseManual) => set({ weatherUseManual }),
       setWeatherLat: (weatherLat) => set({ weatherLat }),
       setWeatherLon: (weatherLon) => set({ weatherLon }),
