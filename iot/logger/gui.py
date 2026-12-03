@@ -7,12 +7,21 @@ Jalankan dengan:
 """
 
 import os
+import queue
 import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox, scrolledtext
 from datetime import datetime
+from tkinter import messagebox, scrolledtext, ttk
+
+try:
+    import cv2
+    from PIL import Image, ImageTk
+except ImportError:
+    cv2 = None
+    Image = None
+    ImageTk = None
 
 # Pastikan modul lokal terbaca
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -31,8 +40,8 @@ class TelemetryLoggerGUI:
     def __init__(self, root):
         self.root = root
         self.root.title("Drone Command Center - Flight Logger & Telemetry Router")
-        self.root.geometry("920x820")
-        self.root.minsize(760, 680)
+        self.root.geometry("1040x760")
+        self.root.minsize(760, 560)
 
         # Style & Thema
         self.style = ttk.Style()
@@ -52,6 +61,10 @@ class TelemetryLoggerGUI:
         self.stop_event = threading.Event()
         self.logger_thread = None
         self.current_outdir = None
+        self.camera_capture = None
+        self.camera_running = False
+        self.camera_photo = None
+        self.camera_frame_queue = None
         self.snapshot_dir = os.path.join(SCRIPT_DIR, "snapshots")
         os.makedirs(self.snapshot_dir, exist_ok=True)
         self.stepper_client = StepperClient(
@@ -69,13 +82,42 @@ class TelemetryLoggerGUI:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     def _build_ui(self):
-        # Frame Kontainer Utama
-        main_frame = ttk.Frame(self.root, padding="15")
-        main_frame.pack(fill=tk.BOTH, expand=True)
+        # Scrollable content keeps every section reachable on short displays.
+        shell = ttk.Frame(self.root, padding="6")
+        shell.pack(fill=tk.BOTH, expand=True)
+        shell.rowconfigure(0, weight=1)
+        shell.columnconfigure(0, weight=1)
+
+        content_canvas = tk.Canvas(shell, highlightthickness=0, borderwidth=0)
+        content_scrollbar = ttk.Scrollbar(shell, orient=tk.VERTICAL, command=content_canvas.yview)
+        content_canvas.configure(yscrollcommand=content_scrollbar.set)
+        content_canvas.grid(row=0, column=0, sticky="nsew")
+        content_scrollbar.grid(row=0, column=1, sticky="ns")
+
+        main_frame = ttk.Frame(content_canvas, padding="4")
+        main_frame.columnconfigure(0, weight=1)
+        self._content_window = content_canvas.create_window(
+            (0, 0), window=main_frame, anchor="nw"
+        )
+
+        def update_scroll_region(_event=None):
+            content_canvas.configure(scrollregion=content_canvas.bbox("all"))
+
+        def fit_content_width(event):
+            content_canvas.itemconfigure(self._content_window, width=event.width)
+
+        main_frame.bind("<Configure>", update_scroll_region)
+        content_canvas.bind("<Configure>", fit_content_width)
+
+        def scroll_content(event):
+            content_canvas.yview_scroll(int(-event.delta / 120), "units")
+
+        content_canvas.bind_all("<MouseWheel>", scroll_content)
+        self._content_canvas = content_canvas
 
         # 1. Header
         header_frame = ttk.Frame(main_frame)
-        header_frame.pack(fill=tk.X, pady=(0, 10))
+        header_frame.grid(row=0, column=0, sticky="ew", pady=(0, 5))
 
         title_label = ttk.Label(
             header_frame,
@@ -93,7 +135,7 @@ class TelemetryLoggerGUI:
 
         # 2. Pengaturan Koneksi (Card)
         conn_group = ttk.LabelFrame(main_frame, text=" 1. Pengaturan Koneksi & Perangkat ", padding="10")
-        conn_group.pack(fill=tk.X, pady=(0, 10))
+        conn_group.grid(row=1, column=0, sticky="ew", pady=(0, 5))
 
         # Baris Port & Baud
         port_row = ttk.Frame(conn_group)
@@ -155,7 +197,7 @@ class TelemetryLoggerGUI:
 
         # 3. Pengaturan Logger (Card)
         log_group = ttk.LabelFrame(main_frame, text=" 2. Pengaturan Perekaman ", padding="10")
-        log_group.pack(fill=tk.X, pady=(0, 10))
+        log_group.grid(row=2, column=0, sticky="ew", pady=(0, 5))
 
         log_opts_row = ttk.Frame(log_group)
         log_opts_row.pack(fill=tk.X)
@@ -181,7 +223,7 @@ class TelemetryLoggerGUI:
 
         # 4. Status Dashboard Tiles
         dash_frame = ttk.Frame(main_frame)
-        dash_frame.pack(fill=tk.X, pady=(0, 10))
+        dash_frame.grid(row=3, column=0, sticky="ew", pady=(0, 5))
 
         self.tile_status = self._create_tile(dash_frame, "Status", "SIAP", "#4a5568")
         self.tile_time = self._create_tile(dash_frame, "Durasi Rekam", "00:00:00", "#2b6cb0")
@@ -190,7 +232,7 @@ class TelemetryLoggerGUI:
 
         # 5. Tombol Aksi (2 Langkah: Hubungkan dulu, lalu Mulai Rekam)
         btn_frame = ttk.Frame(main_frame)
-        btn_frame.pack(fill=tk.X, pady=(0, 10))
+        btn_frame.grid(row=4, column=0, sticky="ew", pady=(0, 5))
 
         self.btn_connect = tk.Button(
             btn_frame,
@@ -241,25 +283,161 @@ class TelemetryLoggerGUI:
         self.btn_open_folder.pack(side=tk.RIGHT, pady=4)
 
         stepper_tabs = ttk.Notebook(main_frame)
-        stepper_tabs.pack(fill=tk.X, pady=(0, 10))
+        stepper_tabs.grid(row=5, column=0, sticky="ew", pady=(0, 5))
         stepper_tab = ttk.Frame(stepper_tabs, padding="6")
         stepper_tabs.add(stepper_tab, text="ESP32 Stepper / Dropper")
         self._build_stepper_tab(stepper_tab)
 
-        # 6. Terminal Log View
-        log_group_box = ttk.LabelFrame(main_frame, text=" Log Aktivitas & Monitor ", padding="5")
-        log_group_box.pack(fill=tk.BOTH, expand=True)
+        # 6. Tab area: pisahkan log dan kamera agar kontrol utama tetap lega.
+        monitor_tabs = ttk.Notebook(main_frame, height=220)
+        monitor_tabs.grid(row=6, column=0, sticky="ew")
+
+        log_group_box = ttk.LabelFrame(monitor_tabs, text=" Log Aktivitas & Monitor ", padding="4")
+        log_group_box.rowconfigure(0, weight=1)
+        log_group_box.columnconfigure(0, weight=1)
+        log_group_box.configure(height=220)
+        log_group_box.grid_propagate(False)
+        monitor_tabs.add(log_group_box, text="Log & Monitor")
 
         self.log_text = scrolledtext.ScrolledText(
             log_group_box,
             wrap=tk.WORD,
-            height=10,
+            height=6,
             bg="#1e1e1e",
             fg="#d4d4d4",
             insertbackground="white",
             font=("Consolas", 9)
         )
-        self.log_text.pack(fill=tk.BOTH, expand=True)
+        self.log_text.grid(row=0, column=0, sticky="nsew")
+
+        camera_panel = ttk.Frame(monitor_tabs, padding="6")
+        monitor_tabs.add(camera_panel, text="Live Camera")
+        camera_panel.columnconfigure(0, weight=1)
+        camera_panel.rowconfigure(2, weight=1)
+        camera_panel.configure(height=220)
+        camera_panel.grid_propagate(False)
+        camera_title = ttk.Label(
+            camera_panel, text="Live Camera ESP32-S3", font=("Segoe UI", 10, "bold")
+        )
+        camera_title.grid(row=0, column=0, sticky="w", pady=(0, 5))
+
+        camera_controls = ttk.Frame(camera_panel)
+        camera_controls.grid(row=1, column=0, sticky="ew", pady=(0, 5))
+        camera_controls.columnconfigure(0, weight=1)
+        self.camera_url_var = tk.StringVar(value="http://192.168.4.1/stream")
+        self.camera_url_entry = ttk.Entry(camera_controls, textvariable=self.camera_url_var)
+        self.camera_url_entry.grid(row=0, column=0, sticky="ew", padx=(0, 5))
+        self.camera_connect_button = ttk.Button(
+            camera_controls, text="Connect", command=self.toggle_camera
+        )
+        self.camera_connect_button.grid(row=0, column=1)
+
+        self.camera_view = tk.Label(
+            camera_panel,
+            text="Masukkan URL stream MJPEG ESP32-S3\nlalu tekan Connect",
+            bg="#111827",
+            fg="#e5e7eb",
+            font=("Segoe UI", 10),
+            justify=tk.CENTER,
+            anchor=tk.CENTER,
+        )
+        self.camera_view.grid(row=2, column=0, sticky="nsew")
+        self.camera_status_var = tk.StringVar(value="Kamera terputus")
+        ttk.Label(camera_panel, textvariable=self.camera_status_var).grid(
+            row=3, column=0, sticky="w", pady=(4, 0)
+        )
+
+    def toggle_camera(self):
+        if self.camera_running:
+            self.stop_camera()
+            return
+        if cv2 is None or Image is None or ImageTk is None:
+            messagebox.showerror(
+                "Camera dependency missing",
+                "Live camera needs OpenCV and Pillow. Install them in the iot environment first.",
+            )
+            self.camera_status_var.set("OpenCV/Pillow belum terpasang")
+            return
+
+        url = self.camera_url_var.get().strip()
+        if not url:
+            messagebox.showwarning("URL kosong", "Masukkan URL stream kamera ESP32-S3.")
+            return
+
+        self.camera_running = True
+        self.camera_connect_button.config(text="Stop")
+        self.camera_url_entry.config(state=tk.DISABLED)
+        self.camera_status_var.set("Menghubungkan...")
+        self.camera_frame_queue = queue.Queue(maxsize=1)
+        threading.Thread(target=self._camera_worker, args=(url,), daemon=True).start()
+        self.root.after(50, self._update_camera_preview)
+
+    def _camera_worker(self, url):
+        capture = None
+        try:
+            if cv2 is None:
+                raise RuntimeError("OpenCV belum terpasang di environment IoT.")
+            capture = cv2.VideoCapture(url)
+            self.camera_capture = capture
+            if not capture.isOpened():
+                raise RuntimeError("Stream tidak dapat dibuka. Periksa URL dan jaringan kamera.")
+
+            self.root.after(0, lambda: self.camera_status_var.set("Live"))
+            while self.camera_running:
+                ok, frame = capture.read()
+                if not ok:
+                    raise RuntimeError("Tidak menerima frame dari kamera.")
+
+                height, width = frame.shape[:2]
+                scale = min(640 / width, 360 / height, 1.0)
+                if scale < 1.0:
+                    frame = cv2.resize(frame, (int(width * scale), int(height * scale)))
+                frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                image = Image.fromarray(frame)
+                try:
+                    self.camera_frame_queue.put_nowait(image)
+                except queue.Full:
+                    try:
+                        self.camera_frame_queue.get_nowait()
+                    except queue.Empty:
+                        pass
+                    self.camera_frame_queue.put_nowait(image)
+        except Exception as exc:
+            if self.camera_running:
+                self.root.after(0, lambda error=str(exc): self._camera_failed(error))
+        finally:
+            if capture is not None:
+                capture.release()
+            self.camera_capture = None
+
+    def _update_camera_preview(self):
+        if not self.camera_running:
+            return
+        try:
+            image = self.camera_frame_queue.get_nowait()
+        except (queue.Empty, AttributeError):
+            image = None
+        if image is not None and ImageTk is not None:
+            self.camera_photo = ImageTk.PhotoImage(image=image)
+            self.camera_view.config(image=self.camera_photo, text="")
+        self.root.after(50, self._update_camera_preview)
+
+    def _camera_failed(self, message):
+        self.stop_camera()
+        self.camera_status_var.set(f"Gagal: {message}")
+        self.camera_view.config(image="", text="Stream kamera tidak tersedia")
+        self.camera_photo = None
+
+    def stop_camera(self):
+        self.camera_running = False
+        capture = self.camera_capture
+        if capture is not None:
+            capture.release()
+        self.camera_connect_button.config(text="Connect")
+        self.camera_url_entry.config(state=tk.NORMAL)
+        self.camera_status_var.set("Kamera terputus")
+        self.camera_view.config(image="", text="Masukkan URL stream MJPEG ESP32-S3\\nlalu tekan Connect")
+        self.camera_photo = None
 
     def _build_stepper_tab(self, tab):
         connection_row = ttk.Frame(tab)
@@ -679,12 +857,14 @@ class TelemetryLoggerGUI:
                 self.root.after(800, self._force_close)
         else:
             self.stepper_client.disconnect()
+            self.stop_camera()
             if self.is_connected:
                 self.disconnect_drone()
             self.root.destroy()
 
     def _force_close(self):
         self.stepper_client.disconnect()
+        self.stop_camera()
         self.disconnect_drone()
         self.root.destroy()
 

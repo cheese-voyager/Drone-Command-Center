@@ -2,6 +2,7 @@
 #include <esp_now.h>
 #include <esp_task_wdt.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 #include "Arduino.h"
 #include "esp_http_server.h"
 
@@ -14,10 +15,10 @@
 // 2. KONFIGURASI PIN MOTOR STEPPER 28BYJ-48 (ULN2003 DRIVER - ESP32 BIASA)
 // ============================================================================
 // Menggunakan pin GPIO standar ESP32 DevKit sesuai pengkabelan awal
-#define PIN_IN1 19
-#define PIN_IN2 18
-#define PIN_IN3 5
-#define PIN_IN4 17
+#define PIN_IN1 4
+#define PIN_IN2 5
+#define PIN_IN3 6
+#define PIN_IN4 7
 
 const int DEFAULT_STEPS_PER_REV = 2048;
 
@@ -30,10 +31,11 @@ const int STEP_SEQUENCE[4][4] = {
 };
 
 // ============================================================================
-// 3. KONFIGURASI JARINGAN WI-FI & ACCESS POINT CADANGAN
+// 3. KONFIGURASI JARINGAN WI-FI DINAMIS (DISIMPAN DI NVS PREFERENCES)
 // ============================================================================
-const char* WIFI_SSID = "";
-const char* WIFI_PASS = "";
+Preferences preferences;
+String wifiSSID = "sudo ribut";
+String wifiPass = "Luckiest2309";
 const char* AP_SSID   = "ESP32-Drone-Dropper-AP";
 const char* AP_PASS   = "12345678";
 
@@ -346,6 +348,22 @@ static esp_err_t control_handler(httpd_req_t *req) {
     telemetry.totalDrops = 0;
     telemetry.totalSteps = 0;
     logEvent("RESET_COUNTER", "NONE", 0, "IDLE");
+  } else if (cmd == "SET_WIFI") {
+    int sIdx = query.indexOf("ssid=");
+    int pIdx = query.indexOf("pass=");
+    if (sIdx >= 0) {
+      int sEnd = query.indexOf('&', sIdx);
+      String newSsid = (sEnd >= 0) ? query.substring(sIdx + 5, sEnd) : query.substring(sIdx + 5);
+      String newPass = (pIdx >= 0) ? query.substring(pIdx + 5) : "";
+      preferences.begin("wifi_cfg", false);
+      preferences.putString("ssid", newSsid);
+      preferences.putString("pass", newPass);
+      preferences.end();
+      httpd_resp_send(req, "{\"status\":\"ok\",\"message\":\"WiFi saved, restarting\"}", HTTPD_RESP_USE_STRLEN);
+      delay(500);
+      ESP.restart();
+      return ESP_OK;
+    }
   }
 
   httpd_resp_set_type(req, "application/json");
@@ -466,6 +484,20 @@ void processSerialInput() {
       telemetry.totalDrops = 0;
       telemetry.totalSteps = 0;
       logEvent("RESET_COUNTER", "NONE", 0, "IDLE");
+    } else if (input.startsWith("WIFI ")) {
+      int firstSpace = input.indexOf(' ');
+      int secondSpace = input.indexOf(' ', firstSpace + 1);
+      if (secondSpace > firstSpace) {
+        String newSsid = input.substring(firstSpace + 1, secondSpace);
+        String newPass = input.substring(secondSpace + 1);
+        preferences.begin("wifi_cfg", false);
+        preferences.putString("ssid", newSsid);
+        preferences.putString("pass", newPass);
+        preferences.end();
+        Serial.println("[OK] Kredensial Wi-Fi disimpan! Merestart ESP32...");
+        delay(500);
+        ESP.restart();
+      }
     }
   }
 }
@@ -488,23 +520,31 @@ void setup() {
   updateStepInterval();
 
   WiFi.mode(WIFI_AP_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  preferences.begin("wifi_cfg", true);
+  wifiSSID = preferences.getString("ssid", "");
+  wifiPass = preferences.getString("pass", "");
+  preferences.end();
 
-  Serial.print("[INFO] Menghubungkan ke Wi-Fi: ");
-  Serial.println(WIFI_SSID);
+  bool connected = false;
+  if (wifiSSID.length() > 0) {
+    WiFi.begin(wifiSSID.c_str(), wifiPass.c_str());
+    Serial.print("[INFO] Menghubungkan ke Wi-Fi tersimpan: ");
+    Serial.println(wifiSSID);
 
-  unsigned long startConnect = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startConnect < 7000) {
-    delay(500);
-    Serial.print(".");
+    unsigned long startConnect = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - startConnect < 7000) {
+      delay(500);
+      Serial.print(".");
+    }
+    connected = (WiFi.status() == WL_CONNECTED);
   }
 
-  if (WiFi.status() == WL_CONNECTED) {
+  if (connected) {
     Serial.println("\n[OK] Terhubung ke Wi-Fi Stasiun!");
     Serial.print("[INFO] Alamat IP ESP32: ");
     Serial.println(WiFi.localIP());
   } else {
-    Serial.println("\n[WARN] Wi-Fi stasiun tidak terdeteksi. Mengaktifkan Access Point mandiri...");
+    Serial.println("\n[INFO] Mode Access Point aktif. Hubungkan ke hotspot untuk input Wi-Fi.");
     WiFi.softAP(AP_SSID, AP_PASS);
     Serial.print("[INFO] Hotspot Aktif: ");
     Serial.println(AP_SSID);
