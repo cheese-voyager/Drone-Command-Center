@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import type { DropRecord } from "../api/droneMqtt";
 
 /** Riwayat drop: yang lama dari GET /drops, yang baru dari event MQTT. */
-export function useDrops(apiUrl: string, lastDrop: DropRecord | null) {
+export function useDrops(apiUrl: string, lastDrop: DropRecord | null, enabled = true) {
   const [drops, setDrops] = useState<DropRecord[]>([]);
 
   useEffect(() => {
     const base = apiUrl.trim().replace(/\/$/, "");
-    if (!base) return;
+    if (!base || !enabled) return;
     let cancel = false;
     fetch(`${base}/drops`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
@@ -19,7 +19,7 @@ export function useDrops(apiUrl: string, lastDrop: DropRecord | null) {
     return () => {
       cancel = true;
     };
-  }, [apiUrl]);
+  }, [apiUrl, enabled]);
 
   useEffect(() => {
     if (!lastDrop) return;

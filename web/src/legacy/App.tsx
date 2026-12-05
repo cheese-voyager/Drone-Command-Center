@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Header, loadConnection, saveConnection } from "./components/Header";
-import { Telemetry } from "./components/Telemetry";
-import { DropMap } from "./components/DropMap";
-import { Controls } from "./components/Controls";
-import { useDrone, type DroneConnection } from "./hooks/useDrone";
-import { useDrops } from "./hooks/useDrops";
+import { Header, loadConnection, saveConnection } from "./Header";
+import { Telemetry } from "./Telemetry";
+import { DropMap } from "./DropMap";
+import { Controls } from "./Controls";
+import { useDrone, type DroneConnection } from "../hooks/useDrone";
+import { useDrops } from "../hooks/useDrops";
 
 export function App() {
   const [conn, setConn] = useState<DroneConnection>(() => loadConnection());
