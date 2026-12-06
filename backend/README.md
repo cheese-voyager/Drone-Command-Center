@@ -171,6 +171,9 @@ Dari laptop (satu jaringan dengan Raspi), buka browser:
 | `POST /thruster/stop` | **Stop darurat** thruster |
 | `GET /drops` | Riwayat titik drop |
 | `GET /video` | Live preview kamera |
+| `POST /dataset/flights` | Upload satu sesi dataset penerbangan lengkap sebagai JSON |
+| `GET /dataset/flights` | Daftar ID sesi dataset yang tersimpan |
+| `GET /dataset/flights/{session_id}` | Ambil JSON dataset untuk satu sesi |
 
 ### Contoh pemakaian (curl)
 
@@ -202,7 +205,23 @@ Error dikirim sebagai JSON `{"detail": "...", "code": "..."}`:
 | `502` | Perintah gagal terkirim ke Pixhawk | `mavlink_command_failed` |
 | `503` | Kamera tidak ditemukan | `camera_unavailable` |
 
-## Cara tes thruster
+## Upload dataset logger
+
+Setelah perekaman selesai, logger menyimpan `flight_summary.json`, `summary.csv`, dan `merged.csv` di folder sesi. Kirim sesi lengkap sebagai satu JSON ke backend FastAPI dengan uploader:
+
+```powershell
+# Dari root repository; backend harus berjalan di localhost:8000
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30
+
+# Periksa JSON sebelum mengunggah
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --dry-run
+
+# Backend pada perangkat lain
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --backend-url http://192.168.4.1:8000
+```
+
+Uploader mengirim ringkasan terstruktur dari `flight_summary.json`, baris `merged.csv`, serta baris `summary.csv`. `flight.tlog` dan file CSV per tipe pesan tidak ikut diunggah. Backend menyimpan payload di `backend/data/flight_datasets/{session_id}.json`; sesi dengan ID yang sama ditolak (`409`) agar upload tidak menimpa dataset lama.
+
 
 Tes dulu di darat, **baling-baling/pengaman terpasang sesuai kondisi aman, drone tidak boleh dalam keadaan siap terbang**.
 

@@ -16,6 +16,7 @@ from app.core.exceptions import AppError
 from app.core.logger import get_logger, setup_logging
 from app.services import build_container
 from app.services.camera_service import CameraService
+from app.services.dataset_store import DatasetStore
 from app.services.mavlink_client import MavlinkFactory
 from app.services.mqtt_service import MqttClientFactory
 
@@ -54,6 +55,9 @@ def create_app(
         description="Backend drone penebar benih (Pixhawk + Raspberry Pi).",
         lifespan=lifespan,
     )
+
+    app.state.settings = settings
+    app.state.dataset_store = DatasetStore(settings.data_dir)
 
     app.add_middleware(
         CORSMiddleware,

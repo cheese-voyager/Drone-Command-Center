@@ -49,6 +49,23 @@ uv run python logger/main.py
 
 ---
 
+## Upload dataset sesi ke backend
+
+Setelah sesi selesai, `upload_dataset.py` mengemas `flight_summary.json`, `merged.csv`, dan `summary.csv` menjadi satu payload JSON, lalu mengirimnya ke FastAPI di `POST /dataset/flights`:
+
+```powershell
+# Dari root repository
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30
+
+# Lihat payload tanpa mengirim
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --dry-run
+
+# Backend pada Raspberry Pi/perangkat lain
+uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --backend-url http://192.168.4.1:8000
+```
+
+Jalankan backend terlebih dahulu. Upload bersifat manual dan hanya untuk sesi selesai; file `flight.tlog` serta `by_message/` tidak dikirim.
+
 ## Opsi Tambahan CLI
 
 | Opsi | Penjelasan |
