@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 from app.core.config import Settings
+from app.db import LogRepository, LogService, MongoDatabase
 from app.services.battery_service import BatteryService
 from app.services.camera_service import CameraService
 from app.services.config_store import ConfigStore
@@ -26,13 +27,38 @@ class ServiceContainer:
     drops: DropService
     camera: CameraService
     mqtt: MqttService
+    mongo_db: MongoDatabase
+    logs: LogService
+    log_repo: LogRepository
 
     def shutdown(self) -> None:
         """Dipanggil saat aplikasi mati: pastikan thruster berhenti, lalu tutup koneksi."""
         self.thruster.stop()
         self.mqtt.stop()
+        self.logs.stop()
         self.drone.stop()
         self.camera.close()
+
+
+def _attach_db_listeners(drops: DropService, mqtt: MqttService, logs: LogService) -> None:
+    drops.add_listener(logs.on_drop)
+
+    event_map = {
+        "battery": "battery_reset",
+        "seed-load": "seed_load",
+        "drop-config": "drop_config",
+    }
+
+    def on_mqtt_command(event: dict) -> None:
+        logs.record_command(**event)
+        if event.get("ok") and event.get("cmd") in event_map:
+            logs.record_battery_seed_event(
+                event_type=event_map[event["cmd"]],
+                channel="mqtt",
+                details=event.get("payload") or {},
+            )
+
+    mqtt.add_command_listener(on_mqtt_command)
 
 
 def build_container(
@@ -40,6 +66,7 @@ def build_container(
     link_factory: MavlinkFactory | None = None,
     camera: CameraService | None = None,
     mqtt_factory: MqttClientFactory | None = None,
+    mongo_db: MongoDatabase | None = None,
 ) -> ServiceContainer:
     config = ConfigStore(settings.config_path)
     battery = BatteryService(config)
@@ -63,7 +90,28 @@ def build_container(
         settings.camera_index,
     )
     mqtt = MqttService(settings, drone, battery, seeds, drops, thruster, mqtt_factory)
+
+    uri = settings.mongo_uri.get_secret_value() if settings.mongo_uri else None
+    db = mongo_db or MongoDatabase(
+        uri,
+        settings.mongo_db_name,
+        telemetry_ttl_s=settings.mongo_telemetry_ttl_days * 86400,
+        system_log_ttl_s=settings.mongo_system_log_ttl_days * 86400,
+    )
+    logs = LogService(
+        db,
+        drone,
+        drone_id=settings.mqtt_device_id,
+        enabled=settings.mongo_enabled,
+        sample_interval_s=settings.mongo_telemetry_interval_s,
+        flush_interval_s=settings.mongo_flush_interval_s,
+        seeds_per_drop=config.section("drop").get("seeds_per_drop", 1),
+    )
+    log_repo = LogRepository(db, enabled=settings.mongo_enabled)
+
     drops.add_listener(mqtt.publish_drop)  # setiap drop (REST atau MQTT) jadi event MQTT
+    _attach_db_listeners(drops, mqtt, logs)
+
     return ServiceContainer(
         settings=settings,
         config=config,
@@ -75,6 +123,9 @@ def build_container(
         drops=drops,
         camera=camera,
         mqtt=mqtt,
+        mongo_db=db,
+        logs=logs,
+        log_repo=log_repo,
     )
 
 

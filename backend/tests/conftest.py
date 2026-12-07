@@ -34,6 +34,7 @@ def make_settings(tmp_path):
             "log_dir": tmp_path / "logs",
             "mavlink_enabled": False,
             "mqtt_enabled": False,
+            "mongo_enabled": False,
             "ws_interval_s": 0.01,
             "log_level": "WARNING",
             "mavlink_recv_timeout_s": 0.05,

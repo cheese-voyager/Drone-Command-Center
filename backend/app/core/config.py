@@ -70,6 +70,15 @@ class Settings(BaseSettings):
     # false = hanya kirim data, perintah (drop, tes thruster, dll) dari MQTT diabaikan
     mqtt_commands_enabled: bool = True
 
+    # MongoDB (default mati agar dev lokal & CI tanpa Atlas tetap berjalan normal)
+    mongo_enabled: bool = False
+    mongo_uri: SecretStr | None = None
+    mongo_db_name: str = "drone_command_center"
+    mongo_telemetry_interval_s: float = Field(1.0, ge=0)
+    mongo_flush_interval_s: float = Field(2.0, gt=0)
+    mongo_telemetry_ttl_days: int = Field(30, ge=1)
+    mongo_system_log_ttl_days: int = Field(14, ge=1)
+
     @field_validator("mqtt_topic_prefix", "mqtt_device_id")
     @classmethod
     def _valid_topic_part(cls, value: str) -> str:

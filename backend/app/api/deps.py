@@ -5,6 +5,8 @@ from fastapi import Depends
 from starlette.requests import HTTPConnection
 
 from app.core.config import Settings
+from app.db.log_service import LogService
+from app.db.repositories import LogRepository
 from app.services import ServiceContainer
 from app.services.battery_service import BatteryService
 from app.services.camera_service import CameraService
@@ -54,6 +56,14 @@ def get_mqtt(container: ContainerDep) -> MqttService:
     return container.mqtt
 
 
+def get_logs(container: ContainerDep) -> LogService:
+    return container.logs
+
+
+def get_log_repo(container: ContainerDep) -> LogRepository:
+    return container.log_repo
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DroneDep = Annotated[DroneService, Depends(get_drone)]
 BatteryDep = Annotated[BatteryService, Depends(get_battery)]
@@ -62,3 +72,5 @@ DropDep = Annotated[DropService, Depends(get_drops)]
 ThrusterDep = Annotated[ThrusterService, Depends(get_thruster)]
 CameraDep = Annotated[CameraService, Depends(get_camera)]
 MqttDep = Annotated[MqttService, Depends(get_mqtt)]
+LogsDep = Annotated[LogService, Depends(get_logs)]
+LogRepoDep = Annotated[LogRepository, Depends(get_log_repo)]
