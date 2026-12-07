@@ -228,7 +228,7 @@ class _SeedPageState extends State<SeedPage> {
               ),
               const SizedBox(height: 10),
               ClipRRect(
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(value: fraction, minHeight: 7, backgroundColor: c.borderStrong, color: c.accent),
               ),
             ],
@@ -275,7 +275,7 @@ class _SeedPageState extends State<SeedPage> {
             Container(
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: c.panel, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(5)),
+              decoration: BoxDecoration(color: c.panel, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(16)),
               child: Row(
                 children: [
                   Icon(point.kind == 'DROP' ? Icons.water_drop_outlined : Icons.place_outlined, size: 15, color: point.kind == 'DROP' ? c.warn : c.info),
@@ -310,15 +310,15 @@ class _SeedPageState extends State<SeedPage> {
                   filled: true,
                   fillColor: c.inset,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
                 ),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 height: 46,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: _load,
                   icon: const Icon(Icons.grass, size: 17),
                   label: Text('SIMPAN KE BACKEND', style: DccText.head(c.accentInk, size: 12, weight: FontWeight.w700, ls: 8)),

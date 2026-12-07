@@ -296,7 +296,7 @@ class _BatteryPageState extends State<BatteryPage> {
                 width: double.infinity,
                 height: 44,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: _save,
                   icon: const Icon(Icons.save_outlined, size: 16),
                   label: Text('SIMPAN KE BACKEND', style: DccText.head(c.accentInk, size: 12, weight: FontWeight.w700)),
@@ -321,7 +321,7 @@ class _Metric extends StatelessWidget {
     final c = context.dcc;
     return Container(
       padding: const EdgeInsets.all(9),
-      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           Text(label.toUpperCase(), style: DccText.head(c.textMuted, size: 8, weight: FontWeight.w600, ls: 10)),
@@ -352,8 +352,8 @@ class _Field extends StatelessWidget {
         filled: true,
         fillColor: c.inset,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
       ),
     );
   }

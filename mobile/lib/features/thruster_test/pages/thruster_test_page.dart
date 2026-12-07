@@ -153,7 +153,7 @@ class _ThrusterTestPageState extends State<ThrusterTestPage> {
               for (final motor in motors)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(4)),
+                  decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(12)),
                   child: Text(
                     'M${motor.id} ${motor.pwm} PWM · ${motor.percent.toStringAsFixed(0)}%',
                     style: DccText.mono(c.text, size: 10, weight: FontWeight.w600),
@@ -193,7 +193,7 @@ class _ThrusterTestPageState extends State<ThrusterTestPage> {
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(12)),
                 child: DropdownButton<String>(
                   value: _target,
                   isExpanded: true,
@@ -233,7 +233,7 @@ class _ThrusterTestPageState extends State<ThrusterTestPage> {
               SizedBox(
                 height: 46,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: c.info, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+                  style: FilledButton.styleFrom(backgroundColor: c.info, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: motorBlocked ? null : _test,
                   icon: const Icon(Icons.play_arrow, size: 17),
                   label: Text(motorBlocked ? 'DISARM DULU' : 'JALANKAN TES', style: DccText.head(Colors.white, size: 13, weight: FontWeight.w700, ls: 8)),
@@ -265,7 +265,7 @@ class _ThrusterTestPageState extends State<ThrusterTestPage> {
         SizedBox(
           height: 46,
           child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(foregroundColor: c.danger, side: BorderSide(color: c.danger), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+            style: OutlinedButton.styleFrom(foregroundColor: c.danger, side: BorderSide(color: c.danger), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
             onPressed: _stop,
             icon: const Icon(Icons.stop_circle_outlined, size: 17),
             label: Text('HENTIKAN SEMUA AKTUATOR', style: DccText.head(c.danger, size: 12, weight: FontWeight.w700, ls: 8)),
@@ -314,8 +314,8 @@ class _Field extends StatelessWidget {
         filled: true,
         fillColor: c.inset,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
       ),
     );
   }

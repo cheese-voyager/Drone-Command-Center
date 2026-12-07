@@ -52,7 +52,7 @@ class _DropPageState extends State<DropPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: c.raised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6), side: BorderSide(color: withA(c.accent, 0.55))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: withA(c.accent, 0.55))),
         title: Text('KONFIRMASI DROP', style: DccText.head(c.text, size: 15, weight: FontWeight.w700, ls: 8)),
         content: Text('Perintah drop akan dikirim ke backend.', style: TextStyle(color: c.textSecondary)),
         actions: [
@@ -176,7 +176,7 @@ class _DropPageState extends State<DropPage> {
               SizedBox(
                 height: 48,
                 child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
+                  style: FilledButton.styleFrom(backgroundColor: c.accent, foregroundColor: c.accentInk, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                   onPressed: widget.provider.busy ? null : _drop,
                   icon: const Icon(Icons.water_drop_outlined, size: 18),
                   label: Text('TEBAR BENIH', style: DccText.head(c.accentInk, size: 14, weight: FontWeight.w700, ls: 10)),
@@ -216,8 +216,8 @@ class _Field extends StatelessWidget {
         filled: true,
         fillColor: c.inset,
         contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: BorderSide(color: c.border)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c.border)),
       ),
     );
   }

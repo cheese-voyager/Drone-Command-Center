@@ -1,23 +1,36 @@
+﻿import 'package:drone_command_center/core/config/app_config.dart';
+import 'package:drone_command_center/features/dashboard/providers/dashboard_provider.dart';
+import 'package:drone_command_center/features/shell/app_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:drone_command_center/app.dart';
-import 'package:drone_command_center/features/dashboard/providers/dashboard_provider.dart';
-import 'package:drone_command_center/features/map/widgets/dcc_map.dart';
-import 'mocks/mock_drone_repository.dart';
-
 void main() {
   testWidgets('app shell renders dashboard', (WidgetTester tester) async {
-    final provider = DashboardProvider(repository: FakeDroneRepository());
-    await tester.pumpWidget(DccApp(provider: provider));
-    await tester.pump(const Duration(milliseconds: 100));
+    final previousDummy = AppConfig.dummyMode.value;
+    AppConfig.dummyMode.value = true;
+    final provider = DashboardProvider();
+    var disposed = false;
+    void disposeProvider() {
+      if (disposed) return;
+      disposed = true;
+      provider.dispose();
+    }
+    addTearDown(() {
+      disposeProvider();
+      AppConfig.dummyMode.value = previousDummy;
+    });
 
-    expect(find.text('DRONE CC'), findsOneWidget);
-    expect(find.textContaining('GROUND STATION'), findsOneWidget);
-    expect(find.text('PETA LIVE'), findsOneWidget);
-    expect(find.byType(DccMap), findsOneWidget);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppShell(themeMode: ValueNotifier(ThemeMode.dark), provider: provider),
+      ),
+    );
+    await tester.pump();
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    provider.dispose();
+    expect(find.text('Astra Versa'), findsOneWidget);
+    expect(find.text('Dashboard'), findsWidgets);
+
+    disposeProvider();
+    await tester.pumpWidget(const SizedBox());
   });
 }

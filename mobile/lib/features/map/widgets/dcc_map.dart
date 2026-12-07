@@ -224,7 +224,7 @@ class _DccMapState extends State<DccMap> {
             permanentHeight: 18,
             showFlutterMapAttribution: false,
             popupBackgroundColor: withA(c.panel, 0.96),
-            popupBorderRadius: BorderRadius.circular(3),
+            popupBorderRadius: BorderRadius.circular(12),
             attributions: [
               LogoSourceAttribution(
                 Container(
@@ -401,7 +401,7 @@ class _StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: withA(color.panel, 0.9),
         border: Border.all(color: color.borderStrong),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         '$gps · $satellites SAT · $dropCount DROP',
@@ -422,16 +422,16 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(3),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: withA(color, 0.16),
             border: Border.all(color: withA(color, 0.5)),
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Text(text, style: DccText.mono(color, size: 9, weight: FontWeight.w700, ls: 6)),
         ),
@@ -453,7 +453,7 @@ class _Legend extends StatelessWidget {
       decoration: BoxDecoration(
         color: withA(color.panel, 0.9),
         border: Border.all(color: color.borderStrong),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -500,16 +500,16 @@ class _MapButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: withA(color.panel, 0.92),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(12),
           child: Container(
             width: 30,
             height: 30,
             decoration: BoxDecoration(
               border: Border.all(color: color.borderStrong),
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 16, color: iconColor ?? color.accent),
           ),

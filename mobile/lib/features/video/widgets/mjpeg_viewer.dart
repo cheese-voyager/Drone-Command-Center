@@ -113,7 +113,7 @@ class _MjpegViewerState extends State<MjpegViewer> {
                 top: 10,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: withA(c.panel, 0.85), borderRadius: BorderRadius.circular(3)),
+                  decoration: BoxDecoration(color: withA(c.panel, 0.85), borderRadius: BorderRadius.circular(999)),
                   child: Text('MJPEG · LIVE', style: DccText.mono(c.ok, size: 9, weight: FontWeight.w700, ls: 8)),
                 ),
               ),
@@ -205,7 +205,7 @@ class _DummyVideoPreviewState extends State<_DummyVideoPreview> {
           top: 10,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(color: withA(c.panel, 0.85), borderRadius: BorderRadius.circular(3)),
+            decoration: BoxDecoration(color: withA(c.panel, 0.85), borderRadius: BorderRadius.circular(999)),
             child: Text('DUMMY MJPEG · LIVE', style: DccText.mono(c.ok, size: 9, weight: FontWeight.w700, ls: 8)),
           ),
         ),

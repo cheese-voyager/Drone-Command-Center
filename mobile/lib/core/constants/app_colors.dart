@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Warna dengan alpha 0..1 (kompatibel di semua versi Flutter).
 Color withA(Color c, double opacity) => c.withAlpha((opacity.clamp(0.0, 1.0) * 255).round());
 
-/// Token warna tema "tactical HUD". Nilainya sama dengan web.
+/// Token warna Astra Versa (2 mode: Morning light / Night dark).
 @immutable
 class DccColors extends ThemeExtension<DccColors> {
   const DccColors({
@@ -22,6 +22,9 @@ class DccColors extends ThemeExtension<DccColors> {
     required this.warn,
     required this.danger,
     required this.info,
+    required this.action,
+    required this.neutral,
+    required this.shadow,
   });
 
   final Color bg;
@@ -39,45 +42,56 @@ class DccColors extends ThemeExtension<DccColors> {
   final Color warn;
   final Color danger;
   final Color info;
+  final Color action;
+  final Color neutral;
+  final Color shadow;
 
+  // Night / dark
   static const dark = DccColors(
-    bg: Color(0xFF05090E),
-    panel: Color(0xFF0A111A),
-    raised: Color(0xFF0F1926),
-    inset: Color(0xFF070D14),
-    border: Color(0xFF15222F),
-    borderStrong: Color(0xFF233648),
-    text: Color(0xFFE8F2FB),
-    textSecondary: Color(0xFF8FA6BB),
-    textMuted: Color(0xFF7189A0),
-    accent: Color(0xFF2DE2E6),
-    accentInk: Color(0xFF04121A),
-    ok: Color(0xFF3DDC97),
-    warn: Color(0xFFFFB020),
-    danger: Color(0xFFE5304B),
-    info: Color(0xFF5AA9FF),
+    bg: Color(0xFF141B22),
+    panel: Color(0xD1182028), // rgba(24,32,40,0.82)
+    raised: Color(0xEB1E2832), // rgba(30,40,50,0.92)
+    inset: Color(0xFF111920),
+    border: Color(0x14FFFFFF), // rgba(255,255,255,0.08)
+    borderStrong: Color(0x2EFFFFFF),
+    text: Color(0xFFF1F5F9),
+    textSecondary: Color(0xFF94A3B8),
+    textMuted: Color(0xFF7F8FA1),
+    accent: Color(0xFF2E8B57),
+    accentInk: Color(0xFFF4FBF7),
+    ok: Color(0xFF2E8B57),
+    warn: Color(0xFFF59E0B),
+    danger: Color(0xFFEF4444),
+    info: Color(0xFF3D8FA3),
+    action: Color(0xFFE86A33),
+    neutral: Color(0xFF389894),
+    shadow: Color(0x52000000),
   );
 
+  // Morning / light
   static const light = DccColors(
-    bg: Color(0xFFEEF2F8),
-    panel: Color(0xFFFFFFFF),
-    raised: Color(0xFFF4F7FC),
-    inset: Color(0xFFE7EDF6),
-    border: Color(0xFFD6DFEC),
-    borderStrong: Color(0xFFB5C4DA),
-    text: Color(0xFF0F172A),
-    textSecondary: Color(0xFF52617A),
-    textMuted: Color(0xFF5F6F88),
-    accent: Color(0xFF0A8F95),
-    accentInk: Color(0xFFFFFFFF),
-    ok: Color(0xFF0E8F5B),
-    warn: Color(0xFFB26B00),
-    danger: Color(0xFFD42A45),
-    info: Color(0xFF2563C9),
+    bg: Color(0xFFDCE2DC),
+    panel: Color(0xC7FFFFFF), // rgba(255,255,255,0.78)
+    raised: Color(0xE0FFFFFF), // rgba(255,255,255,0.88)
+    inset: Color(0xBFF0F4F1),
+    border: Color(0x141E292B), // rgba(30,41,43,0.08)
+    borderStrong: Color(0x2A1E292B),
+    text: Color(0xFF1E292B),
+    textSecondary: Color(0xFF526063),
+    textMuted: Color(0xFF6A7678),
+    accent: Color(0xFF2E8B57),
+    accentInk: Color(0xFFF4FBF7),
+    ok: Color(0xFF2E8B57),
+    warn: Color(0xFFF59E0B),
+    danger: Color(0xFFEF4444),
+    info: Color(0xFF2F7F90),
+    action: Color(0xFFE86A33),
+    neutral: Color(0xFF389894),
+    shadow: Color(0x0F0F171A),
   );
 
   @override
-  DccColors copyWith({Color? bg, Color? panel, Color? raised, Color? inset, Color? border, Color? borderStrong, Color? text, Color? textSecondary, Color? textMuted, Color? accent, Color? accentInk, Color? ok, Color? warn, Color? danger, Color? info}) {
+  DccColors copyWith({Color? bg, Color? panel, Color? raised, Color? inset, Color? border, Color? borderStrong, Color? text, Color? textSecondary, Color? textMuted, Color? accent, Color? accentInk, Color? ok, Color? warn, Color? danger, Color? info, Color? action, Color? neutral, Color? shadow}) {
     return DccColors(
       bg: bg ?? this.bg,
       panel: panel ?? this.panel,
@@ -94,6 +108,9 @@ class DccColors extends ThemeExtension<DccColors> {
       warn: warn ?? this.warn,
       danger: danger ?? this.danger,
       info: info ?? this.info,
+      action: action ?? this.action,
+      neutral: neutral ?? this.neutral,
+      shadow: shadow ?? this.shadow,
     );
   }
 
@@ -117,10 +134,17 @@ class DccColors extends ThemeExtension<DccColors> {
       warn: l(warn, other.warn),
       danger: l(danger, other.danger),
       info: l(info, other.info),
+      action: l(action, other.action),
+      neutral: l(neutral, other.neutral),
+      shadow: l(shadow, other.shadow),
     );
   }
 }
 
 extension DccContext on BuildContext {
-  DccColors get dcc => Theme.of(this).extension<DccColors>()!;
+  DccColors get dcc {
+    final ext = Theme.of(this).extension<DccColors>();
+    if (ext != null) return ext;
+    return Theme.of(this).brightness == Brightness.dark ? DccColors.dark : DccColors.light;
+  }
 }

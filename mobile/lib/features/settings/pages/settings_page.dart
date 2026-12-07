@@ -140,11 +140,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   fillColor: c.raised,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: c.borderStrong),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: c.borderStrong),
                   ),
                 ),
@@ -156,7 +156,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: FilledButton.styleFrom(
                     backgroundColor: c.accent,
                     foregroundColor: c.accentInk,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _save,
                   icon: const Icon(Icons.link, size: 18),

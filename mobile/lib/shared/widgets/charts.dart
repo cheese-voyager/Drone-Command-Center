@@ -34,7 +34,7 @@ class TelemetryLineChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: height, child: CustomPaint(painter: _LinePainter(series: series, colors: c))),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 12,
             runSpacing: 4,
@@ -43,9 +43,9 @@ class TelemetryLineChart extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(width: 8, height: 8, color: s.color),
+                    Container(width: 8, height: 8, decoration: BoxDecoration(color: s.color, borderRadius: BorderRadius.circular(2))),
                     const SizedBox(width: 5),
-                    Text('${s.label} ${_last(s.values)}$unit', style: DccText.mono(c.textSecondary, size: 9)),
+                    Text('${s.label} ${_last(s.values)}$unit', style: DccText.mono(c.textSecondary, size: 10)),
                   ],
                 ),
             ],
@@ -75,13 +75,17 @@ class HudChartFrame extends StatelessWidget {
     final c = context.dcc;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: c.panel, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(6)),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.panel,
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title.toUpperCase(), style: DccText.head(c.textSecondary, size: 9, weight: FontWeight.w700, ls: 14)),
-          const SizedBox(height: 8),
+          Text(title.toUpperCase(), style: DccText.label(c.textSecondary, size: 10)),
+          const SizedBox(height: 10),
           child,
         ],
       ),
@@ -113,37 +117,39 @@ class MiniBarChart extends StatelessWidget {
       title: title,
       child: SizedBox(
         height: height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (final item in data)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        item.value.toStringAsFixed(item.value >= 10 ? 0 : 1) + unit,
-                        style: DccText.mono(c.textSecondary, size: 9),
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        width: double.infinity,
-                        height: max <= 0 ? 2 : (height - 38) * (item.value / max),
-                        decoration: BoxDecoration(
-                          color: item.color ?? c.accent,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
+        child: data.isEmpty
+            ? Center(child: Text('Belum ada data', style: DccText.ui(c.textMuted, size: 12)))
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final item in data)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              item.value.toStringAsFixed(item.value >= 10 ? 0 : 1) + unit,
+                              style: DccText.mono(c.textSecondary, size: 9),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              width: double.infinity,
+                              height: max <= 0 ? 2 : (height - 38) * (item.value / max),
+                              decoration: BoxDecoration(
+                                color: item.color ?? c.accent,
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(item.label, style: DccText.ui(c.textMuted, size: 9, weight: FontWeight.w600), textAlign: TextAlign.center),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 5),
-                      Text(item.label, style: DccText.head(c.textMuted, size: 8, weight: FontWeight.w600, ls: 6), textAlign: TextAlign.center),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-          ],
-        ),
       ),
     );
   }

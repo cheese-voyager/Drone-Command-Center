@@ -5,7 +5,7 @@ class AppConfig {
 
   static const String defaultBackendUrl = String.fromEnvironment(
     'DCC_BACKEND_URL',
-    defaultValue: 'http://192.168.1.105:8000',
+    defaultValue: 'http://192.168.100.68:8000',
   );
 
   static final ValueNotifier<String> backendUrl = ValueNotifier<String>(defaultBackendUrl);

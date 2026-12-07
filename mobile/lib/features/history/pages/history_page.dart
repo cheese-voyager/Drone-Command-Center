@@ -33,7 +33,7 @@ class _HistoryPageState extends State<HistoryPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: c.raised,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6), side: BorderSide(color: withA(c.danger, 0.55))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: withA(c.danger, 0.55))),
         title: Text('KONFIRMASI HAPUS RIWAYAT', style: DccText.head(c.text, size: 15, weight: FontWeight.w700, ls: 8)),
         content: Text(
           'Seluruh sesi, sampel telemetri, dan drop pada perangkat ini akan dihapus.',
@@ -490,7 +490,7 @@ class _Metric extends StatelessWidget {
     final c = context.dcc;
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

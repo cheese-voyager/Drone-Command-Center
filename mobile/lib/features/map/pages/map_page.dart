@@ -119,7 +119,7 @@ class _Info extends StatelessWidget {
     final c = context.dcc;
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(4)),
+      decoration: BoxDecoration(color: c.inset, border: Border.all(color: c.border), borderRadius: BorderRadius.circular(12)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
