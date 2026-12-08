@@ -15,10 +15,10 @@
 // 2. KONFIGURASI PIN MOTOR STEPPER 28BYJ-48 (ULN2003 DRIVER - ESP32 BIASA)
 // ============================================================================
 // Menggunakan pin GPIO standar ESP32 DevKit sesuai pengkabelan awal
-#define PIN_IN1 4
-#define PIN_IN2 5
-#define PIN_IN3 6
-#define PIN_IN4 7
+#define PIN_IN1 21
+#define PIN_IN2 19
+#define PIN_IN3 18
+#define PIN_IN4 5
 
 const int DEFAULT_STEPS_PER_REV = 2048;
 
@@ -521,8 +521,8 @@ void setup() {
 
   WiFi.mode(WIFI_AP_STA);
   preferences.begin("wifi_cfg", true);
-  wifiSSID = preferences.getString("ssid", "");
-  wifiPass = preferences.getString("pass", "");
+  wifiSSID = preferences.getString("ssid", "sudo ribut");
+  wifiPass = preferences.getString("pass", "Luckiest2309");
   preferences.end();
 
   bool connected = false;
