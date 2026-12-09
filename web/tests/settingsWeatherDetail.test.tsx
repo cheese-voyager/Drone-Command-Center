@@ -98,3 +98,21 @@ describe("detail", () => {
     expect(screen.getByText("GPS fix")).toBeInTheDocument();
   });
 });
+
+describe("pengaturan data overview", () => {
+  it("tombol on/off menyimpan pilihan dan bisa disetel ulang", () => {
+    useSettingsStore.setState({ overviewHidden: [] });
+    renderPage(<SettingsPage />);
+    const battery = screen.getByRole("switch", { name: /Daya/ });
+    expect(battery).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(battery);
+    expect(battery).toHaveAttribute("aria-checked", "false");
+    expect(useSettingsStore.getState().overviewHidden).toEqual(["battery"]);
+    expect(screen.getByText("10 dari 11 data tampil")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Tampilkan semua" }));
+    expect(useSettingsStore.getState().overviewHidden).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan semua" }));
+    expect(screen.getByText("0 dari 11 data tampil")).toBeInTheDocument();
+    useSettingsStore.setState({ overviewHidden: [] });
+  });
+});

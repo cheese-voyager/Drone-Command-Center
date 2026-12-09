@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { linkRows } from "../components/layout/linkHealth";
@@ -5,6 +7,7 @@ import { useBackendUrl } from "../hooks/useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { isValidCoord } from "../utils/geo";
+import { OVERVIEW_WIDGETS } from "./overview/widgets";
 import "../styles/pages/settings.css";
 
 function urlError(value: string): string {
@@ -36,6 +39,16 @@ export function SettingsPage() {
   const setWeatherLon = useSettingsStore((state) => state.setWeatherLon);
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
+
+  const overviewHidden = useSettingsStore((state) => state.overviewHidden);
+  const setOverviewWidget = useSettingsStore((state) => state.setOverviewWidget);
+  const setOverviewHidden = useSettingsStore((state) => state.setOverviewHidden);
+  const shownCount = OVERVIEW_WIDGETS.filter((w) => !overviewHidden.includes(w.id)).length;
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
 
   const manualLat = Number(weatherLat);
   const manualLon = Number(weatherLon);
@@ -190,6 +203,45 @@ export function SettingsPage() {
             </div>
           </div>
           {manualError ? <p className="av-field__error">{manualError}</p> : null}
+        </div>
+      </section>
+
+      <section className="cfg-group" aria-labelledby="cfg-overview">
+        <div className="cfg-group__intro">
+          <h2 id="cfg-overview" className="av-title">
+            Data Overview
+          </h2>
+          <p className="av-caption">Pilih data penerbangan yang tampil di bawah kartu drone dan peta. Kartu drone dan peta selalu tampil.</p>
+          <p className="av-caption av-num" aria-live="polite">
+            {shownCount} dari {OVERVIEW_WIDGETS.length} data tampil
+          </p>
+        </div>
+        <div className="cfg-group__fields">
+          <ul className="cfg-toggles">
+            {OVERVIEW_WIDGETS.map((widget) => {
+              const on = !overviewHidden.includes(widget.id);
+              return (
+                <li key={widget.id}>
+                  <button type="button" role="switch" aria-checked={on} className="cfg-toggle" onClick={() => setOverviewWidget(widget.id, !on)}>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d={widget.icon} />
+                    </svg>
+                    <span className="cfg-toggle__name">{widget.label}</span>
+                    <span className="cfg-toggle__hint">{widget.hint}</span>
+                    <span className="cfg-toggle__state">{on ? "Tampil" : "Sembunyi"}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="cfg-reconnect">
+            <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => setOverviewHidden([])} disabled={overviewHidden.length === 0}>
+              Tampilkan semua
+            </button>
+            <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={() => setOverviewHidden(OVERVIEW_WIDGETS.map((w) => w.id))} disabled={shownCount === 0}>
+              Sembunyikan semua
+            </button>
+          </div>
         </div>
       </section>
 

@@ -538,6 +538,56 @@ html[data-theme="dark"] .av-app {
   text-align: center;
 }
 
+/* Titik komponen di model: tombol sungguhan dengan area sentuh 44 px. Teks menamai tujuannya,
+   jadi tidak bergantung pada warna. Posisi perkiraan memakai tepi putus-putus. */
+.av-app .av-hotspot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+  min-height: 44px;
+  padding: 0 var(--av-sp-3) 0 var(--av-sp-2);
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-pill);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font: 600 var(--av-fs-caption) / 1 var(--av-font-body);
+  white-space: nowrap;
+  box-shadow: var(--av-shadow-1);
+  transition: background var(--av-dur-base) var(--av-ease), border-color var(--av-dur-base) var(--av-ease);
+}
+
+.av-app .av-hotspot:hover {
+  border-color: var(--av-secondary);
+  background: var(--av-selected-wash);
+}
+
+.av-app .av-hotspot:active {
+  background: var(--av-hover-wash);
+}
+
+.av-app .av-hotspot[data-estimated] {
+  border-style: dashed;
+}
+
+.av-app .av-hotspot__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--av-secondary);
+  box-shadow: 0 0 0 3px var(--av-surface-raised), 0 0 0 4px var(--av-secondary);
+}
+
+.av-app .av-drone-viewer__controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--av-sp-1);
+}
+
 /* ==========================================================================
    Application shell
    Header satu baris di desktop (brand, navigasi grup, status, keselamatan, utilitas),

@@ -123,7 +123,74 @@
   min-height: 44px;
 }
 
+/* Tombol on/off per data Overview: kotak ikon, aktif ditandai tepi dan wash teal serta teks "Tampil". */
+.av-app .cfg-toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--av-sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .cfg-toggle {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--av-sp-1);
+  width: 100%;
+  min-height: 132px;
+  padding: var(--av-sp-3);
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface);
+  color: var(--av-text-2);
+  font: inherit;
+  text-align: left;
+  transition: background var(--av-dur-base) var(--av-ease), border-color var(--av-dur-base) var(--av-ease);
+}
+
+.av-app .cfg-toggle:hover {
+  background: var(--av-hover-wash);
+}
+
+.av-app .cfg-toggle[aria-checked="true"] {
+  border-color: var(--av-secondary);
+  background: var(--av-selected-wash);
+  color: var(--av-text);
+}
+
+.av-app .cfg-toggle[aria-checked="true"] svg {
+  color: var(--av-secondary);
+}
+
+.av-app .cfg-toggle svg {
+  margin-bottom: var(--av-sp-1);
+}
+
+.av-app .cfg-toggle__name {
+  font-weight: 700;
+  color: var(--av-text);
+}
+
+.av-app .cfg-toggle__hint {
+  font-size: var(--av-fs-caption);
+  line-height: var(--av-lh-snug);
+}
+
+.av-app .cfg-toggle__state {
+  margin-top: auto;
+  font-size: var(--av-fs-micro);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 @media (max-width: 760px) {
+  .av-app .cfg-toggles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .av-app .cfg {
     padding: 0 0 var(--av-sp-7);
   }

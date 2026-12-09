@@ -1,18 +1,12 @@
 /* ==========================================================================
-   Overview (main dashboard). Komposisi editorial asimetris:
-   kepala misi melebar, panggung drone di kiri sebagai fokus, peta dan
-   payload di kanan, status sistem dan cuaca di kaki. Data berada di
-   section terbuka, bukan kartu.
+   Overview (main dashboard). Kepala misi, lalu dua kartu tetap sejajar
+   (drone sebagai fokus, peta), lalu data penerbangan yang bisa dipilih
+   operator di Pengaturan. Kartu tetap memakai tinggi yang sama; widget
+   data memakai grid 12 kolom dengan lebar mengikuti isi.
    ========================================================================== */
 .av-app .ov {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-areas:
-    "head head"
-    "stage side"
-    "foot foot";
-  column-gap: var(--av-sp-8);
-  row-gap: var(--av-sp-7);
+  gap: var(--av-sp-7);
   max-width: 1560px;
   margin: 0 auto;
   padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
@@ -21,7 +15,6 @@
 
 /* ---------- Kepala misi ---------- */
 .av-app .ov-head {
-  grid-area: head;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -60,19 +53,42 @@
   justify-items: start;
 }
 
-/* ---------- Panggung drone ---------- */
+/* ---------- Kartu tetap: drone dan peta ---------- */
+.av-app .ov-fixed {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--av-sp-5);
+}
+
+.av-app .ov-cardhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .ov-cardhead .av-label,
+.av-app .ov-tile__head .av-label {
+  margin: 0 auto 0 0;
+}
+
 /* Genangan cahaya lembut di belakang model: menyambung pencahayaan studio ke permukaan halaman. */
 .av-app .ov-stage {
-  grid-area: stage;
   position: relative;
-  min-height: 620px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--av-sp-2);
+  min-height: 560px;
+  padding: var(--av-sp-4) var(--av-sp-5) var(--av-sp-5);
+  border: 1px solid var(--av-line);
   border-radius: var(--av-r-lg);
   background: radial-gradient(ellipse 60% 55% at 50% 58%, var(--av-surface-raised) 0%, var(--av-surface) 55%, var(--av-bg) 100%);
 }
 
 .av-app .ov-stage__model {
-  position: absolute;
-  inset: 64px 0 120px;
+  position: relative;
+  min-height: 0;
   transition: opacity var(--av-dur-slow) var(--av-ease), filter var(--av-dur-slow) var(--av-ease);
 }
 
@@ -81,12 +97,25 @@
   opacity: 0.45;
 }
 
+.av-app .ov-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-2);
+  padding-top: var(--av-sp-3);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .ov-parts .av-caption {
+  margin-right: auto;
+}
+
 .av-app .ov-stage__state {
   position: absolute;
-  top: var(--av-sp-6);
+  top: 56px;
   left: 50%;
   z-index: 2;
-  max-width: calc(100% - 320px);
+  max-width: calc(100% - 48px);
   margin: 0;
   padding: var(--av-sp-2) var(--av-sp-3);
   border: 1px solid var(--av-line);
@@ -99,71 +128,103 @@
   white-space: normal;
 }
 
-/* Label melayang: garis atas tipis seperti penanda instrumen. */
-.av-app .ov-float {
+.av-app .ov-map {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--av-sp-3);
+  min-width: 0;
+  padding: var(--av-sp-4) var(--av-sp-5) var(--av-sp-5);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: var(--av-surface);
+}
+
+.av-app .ov-map__view {
+  position: relative;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+}
+
+.av-app .ov-map .map-container {
+  height: 100%;
+  min-height: 300px;
+  border: 0;
+  border-radius: 0;
+}
+
+.av-app .ov-map__note {
   position: absolute;
-  z-index: 1;
-  min-width: 132px;
-  padding-top: var(--av-sp-2);
-  border-top: 1px solid var(--av-line-strong);
+  bottom: var(--av-sp-3);
+  left: var(--av-sp-3);
+  z-index: 500;
+  margin: 0;
+  padding: var(--av-sp-1) var(--av-sp-2);
+  border-radius: var(--av-r-sm);
+  background: var(--av-surface-raised);
 }
 
-.av-app .ov-float--alt {
-  top: var(--av-sp-6);
-  left: var(--av-sp-6);
+/* ---------- Data penerbangan ---------- */
+.av-app .ov-data {
+  display: grid;
+  gap: var(--av-sp-4);
+  padding-top: var(--av-sp-6);
+  border-top: 1px solid var(--av-line);
 }
 
-.av-app .ov-float--speed {
-  top: var(--av-sp-6);
-  right: var(--av-sp-6);
-  text-align: right;
-}
-
-.av-app .ov-float--speed .av-readout__value {
-  justify-content: flex-end;
-}
-
-.av-app .ov-float--heading {
-  top: 40%;
-  left: var(--av-sp-6);
+.av-app .ov-datahead {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--av-sp-3);
 }
 
-.av-app .ov-float--gps {
-  top: 40%;
-  right: var(--av-sp-6);
-  text-align: right;
+.av-app .ov-datahead .av-label {
+  margin: 0;
 }
 
-.av-app .ov-float--gps .av-readout__value {
-  justify-content: flex-end;
+.av-app .ov-datahead .av-caption {
+  margin-right: auto;
 }
 
-.av-app .ov-float--attitude {
-  bottom: 136px;
-  left: var(--av-sp-6);
+.av-app .ov-grid {
   display: grid;
-  gap: var(--av-sp-2);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--av-sp-4);
 }
 
-.av-app .ov-attitude {
+/* Kartu ini bisa dipasang dan dilepas operator, jadi perlu batas yang terlihat. */
+.av-app .ov-tile {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-3);
+  grid-column: span 3;
+  min-width: 0;
+  padding: var(--av-sp-4) var(--av-sp-5);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: var(--av-surface);
+}
+
+.av-app .ov-tile[data-widget="battery"],
+.av-app .ov-tile[data-widget="seed"],
+.av-app .ov-tile[data-widget="motors"] { grid-column: span 6; }
+.av-app .ov-tile[data-widget="system"] { grid-column: span 4; }
+.av-app .ov-tile[data-widget="weather"] { grid-column: span 8; }
+
+.av-app .ov-tile__head {
   display: flex;
-  gap: var(--av-sp-5);
-  margin: 0;
+  align-items: center;
+  gap: var(--av-sp-3);
+  min-width: 0;
 }
 
-.av-app .ov-attitude dt,
-.av-app .ov-pairs dt,
-.av-app .ov-rows dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .ov-attitude dd {
-  margin: 0;
-  font: 600 var(--av-fs-body-lg) / 1.2 var(--av-font-display);
+.av-app .ov-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
 }
 
 .av-app .ov-compass {
@@ -187,30 +248,55 @@
   fill: var(--av-accent);
 }
 
-/* ---------- Motor ---------- */
-.av-app .ov-motors {
-  position: absolute;
-  right: var(--av-sp-6);
-  bottom: var(--av-sp-5);
-  left: var(--av-sp-6);
-  display: grid;
-  gap: var(--av-sp-2);
-  padding-top: var(--av-sp-3);
-  border-top: 1px solid var(--av-line);
+.av-app .ov-attitude {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2) var(--av-sp-5);
+  margin: 0;
 }
 
-.av-app .ov-motors__head,
-.av-app .ov-sectionhead {
-  display: flex;
-  align-items: center;
+.av-app .ov-attitude dt,
+.av-app .ov-pairs dt,
+.av-app .ov-rows dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .ov-attitude dd {
+  margin: 0;
+  font: 600 var(--av-fs-body-lg) / 1.2 var(--av-font-display);
+}
+
+.av-app .ov-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--av-sp-3) var(--av-sp-6);
+  align-items: start;
+}
+
+.av-app .ov-body__main {
+  display: grid;
   gap: var(--av-sp-3);
   min-width: 0;
 }
 
-.av-app .ov-motors__head .av-label {
-  margin-right: auto;
+.av-app .ov-drop {
+  display: grid;
+  gap: var(--av-sp-2);
 }
 
+.av-app .ov-drop .av-display {
+  font-size: 28px;
+}
+
+.av-app .ov-empty {
+  margin: 0;
+  padding: var(--av-sp-6);
+  border: 1px dashed var(--av-line-strong);
+  border-radius: var(--av-r-lg);
+}
+
+/* ---------- Motor ---------- */
 .av-app .ov-motors__list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -268,70 +354,6 @@
 .av-app .ov-meter--power[data-tone="warn"] > span { background: var(--av-warn); }
 .av-app .ov-meter--power[data-tone="danger"] > span { background: var(--av-danger); }
 
-/* ---------- Kolom kanan ---------- */
-.av-app .ov-side {
-  grid-area: side;
-  display: grid;
-  grid-template-rows: minmax(340px, 1fr) auto;
-  gap: var(--av-sp-7);
-  min-width: 0;
-}
-
-.av-app .ov-sectionhead h2 {
-  margin: 0 auto 0 0;
-}
-
-.av-app .ov-map {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--av-sp-3);
-  min-width: 0;
-}
-
-.av-app .ov-map__view {
-  position: relative;
-  min-height: 300px;
-  overflow: hidden;
-  border: 1px solid var(--av-line);
-  border-radius: var(--av-r-lg);
-}
-
-.av-app .ov-map .map-container {
-  height: 100%;
-  min-height: 300px;
-  border: 0;
-  border-radius: 0;
-}
-
-.av-app .ov-map__note {
-  position: absolute;
-  bottom: var(--av-sp-3);
-  left: var(--av-sp-3);
-  z-index: 500;
-  margin: 0;
-  padding: var(--av-sp-1) var(--av-sp-2);
-  border-radius: var(--av-r-sm);
-  background: var(--av-surface-raised);
-}
-
-.av-app .ov-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.av-app .ov-split > .ov-block + .ov-block {
-  padding-left: var(--av-sp-6);
-  margin-left: var(--av-sp-6);
-  border-left: 1px solid var(--av-line);
-}
-
-.av-app .ov-block {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-3);
-  min-width: 0;
-}
-
 .av-app .ov-figure {
   display: flex;
   flex-wrap: wrap;
@@ -368,16 +390,6 @@
   color: var(--av-text-2);
 }
 
-/* ---------- Kaki: status sistem dan cuaca ---------- */
-.av-app .ov-foot {
-  grid-area: foot;
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--av-sp-8);
-  padding-top: var(--av-sp-6);
-  border-top: 1px solid var(--av-line);
-}
-
 .av-app .ov-rows {
   display: grid;
   margin: 0;
@@ -394,23 +406,12 @@
 
 /* ---------- Tablet ---------- */
 @media (max-width: 1199px) {
-  .av-app .ov {
+  .av-app .ov-fixed {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "head"
-      "stage"
-      "side"
-      "foot";
   }
 
   .av-app .ov-stage {
-    min-height: 560px;
-  }
-
-  .av-app .ov-side {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto;
-    align-items: start;
+    min-height: 520px;
   }
 
   .av-app .ov-map__view,
@@ -418,29 +419,26 @@
     min-height: 360px;
   }
 
-  .av-app .ov-split {
+  .av-app .ov-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .av-app .ov-tile { grid-column: span 2; }
+  .av-app .ov-tile[data-widget="battery"],
+  .av-app .ov-tile[data-widget="seed"],
+  .av-app .ov-tile[data-widget="motors"],
+  .av-app .ov-tile[data-widget="system"] { grid-column: span 3; }
+  .av-app .ov-tile[data-widget="weather"] { grid-column: span 6; }
+
+  .av-app .ov-body {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--av-sp-5);
-  }
-
-  .av-app .ov-split > .ov-block + .ov-block {
-    margin-left: 0;
-    padding-left: 0;
-    padding-top: var(--av-sp-5);
-    border-left: 0;
-    border-top: 1px solid var(--av-line);
-  }
-
-  .av-app .ov-foot {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: var(--av-sp-6);
   }
 }
 
-/* ---------- Seluler: label melayang menjadi grid di bawah model ---------- */
+/* ---------- Seluler ---------- */
 @media (max-width: 760px) {
   .av-app .ov {
-    row-gap: var(--av-sp-6);
+    gap: var(--av-sp-6);
     padding: 0 0 var(--av-sp-7);
   }
 
@@ -455,55 +453,30 @@
   }
 
   .av-app .ov-stage {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--av-sp-4);
-    min-height: 0;
+    min-height: 340px;
     padding: var(--av-sp-4);
   }
 
-  .av-app .ov-stage__model {
-    position: relative;
-    inset: auto;
-    grid-column: 1 / -1;
-    height: 280px;
+  .av-app .ov-map {
+    padding: var(--av-sp-4);
   }
 
-  .av-app .ov-stage__state,
-  .av-app .ov-float,
-  .av-app .ov-motors {
-    position: static;
-    transform: none;
-    max-width: none;
-    text-align: left;
+  .av-app .ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--av-sp-3);
   }
 
-  .av-app .ov-stage__state,
-  .av-app .ov-float--attitude,
-  .av-app .ov-motors {
-    grid-column: 1 / -1;
-  }
-
-  .av-app .ov-stage__state {
-    order: -1;
-  }
-
-  .av-app .ov-float {
-    min-width: 0;
-  }
-
-  .av-app .ov-float--speed .av-readout__value,
-  .av-app .ov-float--gps .av-readout__value {
-    justify-content: flex-start;
-  }
+  .av-app .ov-tile { grid-column: span 1; padding: var(--av-sp-3) var(--av-sp-4); }
+  .av-app .ov-tile[data-widget="battery"],
+  .av-app .ov-tile[data-widget="seed"],
+  .av-app .ov-tile[data-widget="motors"],
+  .av-app .ov-tile[data-widget="system"],
+  .av-app .ov-tile[data-widget="weather"],
+  .av-app .ov-tile[data-widget="attitude"],
+  .av-app .ov-tile[data-widget="drop"] { grid-column: 1 / -1; }
 
   .av-app .ov-motors__list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--av-sp-3) var(--av-sp-5);
-  }
-
-  .av-app .ov-side,
-  .av-app .ov-foot {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

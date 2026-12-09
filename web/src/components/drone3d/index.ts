@@ -8,3 +8,4 @@ export { MotorAssumption } from "./parts/MotorAssumption";
 export { RotaryChamber } from "./parts/RotaryChamber";
 export { SeedBalls, SEED_CAPACITY } from "./parts/SeedBalls";
 export { SeedMagazine } from "./parts/SeedMagazine";
+export { DRONE_HOTSPOTS, COMPONENT_LINKS, type DroneHotspot, type ComponentId } from "./hotspots";

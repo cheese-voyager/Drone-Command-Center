@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { DropButton } from "../components/drop/DropButton";
 import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
+import { COMPONENT_LINKS, DRONE_HOTSPOTS } from "../components/drone3d/hotspots";
 import { DetailLink } from "../components/detail/DetailLink";
 import { DroneMap } from "../components/map/DroneMap";
 import { DroneMarker } from "../components/map/DroneMarker";
@@ -12,13 +13,14 @@ import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { fmtAge, linkRows } from "../components/layout/linkHealth";
 import { useWeather } from "../hooks/useWeather";
 import { useDroneStore } from "../store/droneStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { DEFAULT_MAP_CENTER, GPS_FIX_NAMES } from "../utils/constants";
 import { fmtCoord, fmtInt, fmtMinutes, fmtNumber } from "../utils/format";
 import { compassFromDeg } from "../utils/weather";
 import { WeatherBrief } from "../components/weather/WeatherBrief";
 import { batteryTone, gpsTone, missionSummary, seedRatio } from "./overview/overviewText";
+import { OVERVIEW_WIDGETS, visibleWidgets, type OverviewWidgetId } from "./overview/widgets";
 import "../styles/pages/overview.css";
-
 
 function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
@@ -43,36 +45,44 @@ function Compass({ heading }: { heading: number | null }) {
   );
 }
 
-function SectionHead({ id, title, to, label }: { id: string; title: string; to: string; label: string }) {
-  return (
-    <header className="ov-sectionhead">
-      <h2 id={id} className="av-label">
-        {title}
-      </h2>
-      <DetailLink to={to} label={label} />
-    </header>
-  );
-}
+/* ---------- Kartu tetap: drone dan peta ---------- */
 
-function DroneStage() {
+function DroneCard() {
   const status = useDroneStore((s) => s.status);
   const stale = useDroneStore((s) => s.stale);
   const lastStatusAt = useDroneStore((s) => s.lastStatusAt);
   const now = useNow();
-  const yaw = status?.yaw ?? null;
-  const fix = status?.gps_fix ?? null;
+  const navigate = useNavigate();
   const state = !status ? "offline" : stale ? "stale" : "live";
-  const motors = status?.motors ?? null;
 
   return (
     <section className="ov-stage" data-state={state} aria-labelledby="ov-stage-title">
-      <h2 id="ov-stage-title" className="av-sr-only">
-        Drone dan telemetri utama
-      </h2>
+      <header className="ov-cardhead">
+        <h2 id="ov-stage-title" className="av-label">
+          Drone
+        </h2>
+        <DetailLink to="/detail/status" label="Buka detail status" />
+      </header>
 
       <div className="ov-stage__model">
-        <LazyDroneViewer mode="full" seedFill={status ? seedRatio(status.seed) : null} attitude={status ? { pitch: status.pitch, roll: status.roll } : null} />
+        <LazyDroneViewer
+          mode="full"
+          rotatable
+          hotspots={DRONE_HOTSPOTS}
+          onHotspot={(spot) => navigate(`/komponen/${spot.id}`)}
+          seedFill={status ? seedRatio(status.seed) : null}
+          attitude={status ? { pitch: status.pitch, roll: status.roll } : null}
+        />
       </div>
+
+      <nav className="ov-parts" aria-label="Penjelasan komponen drone">
+        <span className="av-caption">Seret drone untuk memutar, lalu klik komponennya:</span>
+        {COMPONENT_LINKS.map((part) => (
+          <Link key={part.id} className="av-btn av-btn--secondary av-btn--sm" to={`/komponen/${part.id}`}>
+            {part.label}
+          </Link>
+        ))}
+      </nav>
 
       {state !== "live" ? (
         <p className="ov-stage__state">
@@ -83,59 +93,6 @@ function DroneStage() {
           )}
         </p>
       ) : null}
-
-      <div className="ov-float ov-float--alt">
-        <Readout label="Ketinggian" value={status?.alt} unit="m" size="lg" />
-      </div>
-      <div className="ov-float ov-float--speed">
-        <Readout label="Kecepatan" value={status?.speed} unit="m/s" size="lg" sub={status?.avg_speed != null ? `Rata-rata ${fmtNumber(status.avg_speed)} m/s` : undefined} />
-      </div>
-      <div className="ov-float ov-float--heading">
-        <Compass heading={yaw} />
-        <Readout label="Heading" value={yaw} unit="°" digits={0} sub={compassFromDeg(yaw) ?? undefined} />
-      </div>
-      <div className="ov-float ov-float--attitude">
-        <span className="av-label">Attitude IMU</span>
-        <dl className="ov-attitude">
-          <div>
-            <dt>Pitch</dt>
-            <dd className="av-num">{status?.pitch != null ? `${fmtNumber(status.pitch)}°` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Roll</dt>
-            <dd className="av-num">{status?.roll != null ? `${fmtNumber(status.roll)}°` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Yaw</dt>
-            <dd className="av-num">{yaw != null ? `${fmtNumber(yaw, 0)}°` : "-"}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="ov-float ov-float--gps">
-        <Readout label="GPS" value={fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`} tone={fix === null ? undefined : gpsTone(fix) === "ok" ? "ok" : "warn"} sub={status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined} />
-      </div>
-
-      <div className="ov-motors">
-        <div className="ov-motors__head">
-          <span className="av-label">Output motor</span>
-          <DetailLink to="/detail/thruster" label="Buka detail thruster" />
-        </div>
-        {motors && motors.length > 0 ? (
-          <ol className="ov-motors__list">
-            {motors.map((motor) => (
-              <li key={motor.id}>
-                <span className="ov-motors__id">M{motor.id}</span>
-                <span className="ov-meter" aria-hidden>
-                  <span style={{ width: `${Math.max(0, Math.min(100, motor.percent))}%` }} />
-                </span>
-                <span className="av-num ov-motors__pct">{fmtNumber(motor.percent, 0)}%</span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="av-caption">Belum ada data motor.</p>
-        )}
-      </div>
     </section>
   );
 }
@@ -143,7 +100,7 @@ function DroneStage() {
 function LiveMap({ center }: { center: { lat: number; lon: number } | null }) {
   return (
     <section className="ov-map" aria-labelledby="ov-map-title">
-      <header className="ov-sectionhead">
+      <header className="ov-cardhead">
         <h2 id="ov-map-title" className="av-label">
           Posisi live
         </h2>
@@ -161,86 +118,227 @@ function LiveMap({ center }: { center: { lat: number; lon: number } | null }) {
   );
 }
 
-function SeedSection() {
-  const seed = useDroneStore((s) => s.status?.seed ?? null);
-  const ratio = seedRatio(seed);
+/* ---------- Widget data penerbangan ---------- */
+
+function Tile({ id, title, to, detailLabel, action, bare, children }: { id: OverviewWidgetId; title: string; to?: string; detailLabel?: string; action?: ReactNode; bare?: boolean; children: ReactNode }) {
+  const headId = `ov-w-${id}`;
+  if (bare) {
+    // Nilai tunggal: label Readout sudah menjadi judul, jadi tanpa header agar tidak dobel.
+    return (
+      <section className="ov-tile ov-tile--bare" data-widget={id} aria-label={title}>
+        {children}
+      </section>
+    );
+  }
   return (
-    <section className="ov-block" aria-labelledby="ov-seed-title">
-      <SectionHead id="ov-seed-title" title="Benih" to="/detail/benih" label="Buka detail benih" />
-      <p className="ov-figure">
-        <span className="av-display av-num">{fmtInt(seed?.remaining)}</span>
-        {seed ? <span className="av-caption">tersisa</span> : null}
-      </p>
-      <span className="ov-meter ov-meter--seed" aria-hidden>
-        <span style={{ width: `${ratio === null ? 0 : ratio * 100}%` }} />
-      </span>
-      <dl className="ov-pairs">
-        <div>
-          <dt>Dimuat</dt>
-          <dd className="av-num">{fmtInt(seed?.loaded)}</dd>
-        </div>
-        <div>
-          <dt>Ditebar</dt>
-          <dd className="av-num">{fmtInt(seed?.dropped)}</dd>
-        </div>
-      </dl>
+    <section className="ov-tile" data-widget={id} aria-labelledby={headId}>
+      <header className="ov-tile__head">
+        <h3 id={headId} className="av-label">
+          {title}
+        </h3>
+        {action}
+        {to ? <DetailLink to={to} label={detailLabel} /> : null}
+      </header>
+      {children}
     </section>
   );
 }
 
-function PowerSection() {
+function SpeedWidget() {
+  const status = useDroneStore((s) => s.status);
+  return (
+    <Tile id="speed" title="Kecepatan" bare>
+      <Readout label="Kecepatan" value={status?.speed} unit="m/s" size="lg" sub={status?.avg_speed != null ? `Rata-rata ${fmtNumber(status.avg_speed)} m/s` : undefined} />
+    </Tile>
+  );
+}
+
+function AltitudeWidget() {
+  const alt = useDroneStore((s) => s.status?.alt);
+  return (
+    <Tile id="altitude" title="Ketinggian" bare>
+      <Readout label="Ketinggian" value={alt} unit="m" size="lg" />
+    </Tile>
+  );
+}
+
+function HeadingWidget() {
+  const yaw = useDroneStore((s) => s.status?.yaw ?? null);
+  return (
+    <Tile id="heading" title="Heading" bare>
+      <div className="ov-heading">
+        <Compass heading={yaw} />
+        <Readout label="Heading" value={yaw} unit="°" digits={0} sub={compassFromDeg(yaw) ?? undefined} />
+      </div>
+    </Tile>
+  );
+}
+
+function GpsWidget() {
+  const status = useDroneStore((s) => s.status);
+  const fix = status?.gps_fix ?? null;
+  return (
+    <Tile id="gps" title="GPS" bare>
+      <Readout label="GPS" value={fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`} tone={fix === null ? undefined : gpsTone(fix) === "ok" ? "ok" : "warn"} sub={status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined} />
+    </Tile>
+  );
+}
+
+function AttitudeWidget() {
+  const status = useDroneStore((s) => s.status);
+  const yaw = status?.yaw ?? null;
+  return (
+    <Tile id="attitude" title="Attitude IMU">
+      <dl className="ov-attitude">
+        <div>
+          <dt>Pitch</dt>
+          <dd className="av-num">{status?.pitch != null ? `${fmtNumber(status.pitch)}°` : "-"}</dd>
+        </div>
+        <div>
+          <dt>Roll</dt>
+          <dd className="av-num">{status?.roll != null ? `${fmtNumber(status.roll)}°` : "-"}</dd>
+        </div>
+        <div>
+          <dt>Yaw</dt>
+          <dd className="av-num">{yaw != null ? `${fmtNumber(yaw, 0)}°` : "-"}</dd>
+        </div>
+      </dl>
+    </Tile>
+  );
+}
+
+function SeedWidget() {
+  const seed = useDroneStore((s) => s.status?.seed ?? null);
+  const ratio = seedRatio(seed);
+  return (
+    <Tile id="seed" title="Benih" to="/detail/benih" detailLabel="Buka detail benih">
+      <div className="ov-body">
+        <div className="ov-body__main">
+          <p className="ov-figure">
+            <span className="av-display av-num">{fmtInt(seed?.remaining)}</span>
+            {seed ? <span className="av-caption">tersisa</span> : null}
+          </p>
+          <span className="ov-meter ov-meter--seed" aria-hidden>
+            <span style={{ width: `${ratio === null ? 0 : ratio * 100}%` }} />
+          </span>
+        </div>
+        <dl className="ov-pairs">
+          <div>
+            <dt>Dimuat</dt>
+            <dd className="av-num">{fmtInt(seed?.loaded)}</dd>
+          </div>
+          <div>
+            <dt>Ditebar</dt>
+            <dd className="av-num">{fmtInt(seed?.dropped)}</dd>
+          </div>
+        </dl>
+      </div>
+    </Tile>
+  );
+}
+
+function BatteryWidget() {
   const status = useDroneStore((s) => s.status);
   const battery = status?.battery ?? null;
   const tone = batteryTone(battery);
   const percent = battery && Number.isFinite(battery.remaining_percent) ? battery.remaining_percent : null;
   return (
-    <section className="ov-block" aria-labelledby="ov-power-title">
-      <SectionHead id="ov-power-title" title="Daya" to="/detail/baterai" label="Buka detail baterai" />
-      <p className="ov-figure" data-tone={tone}>
-        <span className="av-display av-num">{percent === null ? "-" : Math.round(percent)}</span>
-        {percent === null ? null : <span className="av-caption">%</span>}
-        {battery?.low ? <StatusIndicator tone="danger" label="Baterai low" /> : null}
-      </p>
-      <span className="ov-meter ov-meter--power" data-tone={tone} aria-hidden>
-        <span style={{ width: `${percent === null ? 0 : Math.max(0, Math.min(100, percent))}%` }} />
-      </span>
-      <dl className="ov-pairs">
-        <div>
-          <dt>Estimasi terbang</dt>
-          <dd className="av-num">{fmtMinutes(battery?.estimated_minutes_left)}</dd>
+    <Tile id="battery" title="Daya" to="/detail/baterai" detailLabel="Buka detail baterai">
+      <div className="ov-body">
+        <div className="ov-body__main">
+          <p className="ov-figure" data-tone={tone}>
+            <span className="av-display av-num">{percent === null ? "-" : Math.round(percent)}</span>
+            {percent === null ? null : <span className="av-caption">%</span>}
+            {battery?.low ? <StatusIndicator tone="danger" label="Baterai low" /> : null}
+          </p>
+          <span className="ov-meter ov-meter--power" data-tone={tone} aria-hidden>
+            <span style={{ width: `${percent === null ? 0 : Math.max(0, Math.min(100, percent))}%` }} />
+          </span>
         </div>
-        <div>
-          <dt>Tegangan</dt>
-          <dd className="av-num">{status?.voltage != null ? `${fmtNumber(status.voltage, 1)} V` : "-"}</dd>
-        </div>
-        <div>
-          <dt>Arus</dt>
-          <dd className="av-num">
-            {status?.current != null ? `${fmtNumber(status.current)} A` : "-"}
-            {battery?.avg_current != null ? <small> rata-rata {fmtNumber(battery.avg_current)} A</small> : null}
-          </dd>
-        </div>
-        <div>
-          <dt>Sisa kapasitas</dt>
-          <dd className="av-num">{battery ? `${fmtNumber(battery.remaining_mah, 0)} mAh` : "-"}</dd>
-        </div>
-      </dl>
-    </section>
+        <dl className="ov-pairs">
+          <div>
+            <dt>Estimasi terbang</dt>
+            <dd className="av-num">{fmtMinutes(battery?.estimated_minutes_left)}</dd>
+          </div>
+          <div>
+            <dt>Tegangan</dt>
+            <dd className="av-num">{status?.voltage != null ? `${fmtNumber(status.voltage, 1)} V` : "-"}</dd>
+          </div>
+          <div>
+            <dt>Arus</dt>
+            <dd className="av-num">
+              {status?.current != null ? `${fmtNumber(status.current)} A` : "-"}
+              {battery?.avg_current != null ? <small> rata-rata {fmtNumber(battery.avg_current)} A</small> : null}
+            </dd>
+          </div>
+          <div>
+            <dt>Sisa kapasitas</dt>
+            <dd className="av-num">{battery ? `${fmtNumber(battery.remaining_mah, 0)} mAh` : "-"}</dd>
+          </div>
+        </dl>
+      </div>
+    </Tile>
   );
 }
 
-function SystemSection() {
+function DropWidget() {
+  const lastDrop = useDroneStore((s) => s.lastDrop);
+  const now = useNow(5000);
+  return (
+    <Tile id="drop" title="Drop terakhir" to="/detail/drop" detailLabel="Buka detail drop">
+      {lastDrop ? (
+        <div className="ov-drop">
+          <p className="ov-figure">
+            <span className="av-display av-num">{fmtAge(lastDrop.time * 1000, now)}</span>
+          </p>
+          <dl className="ov-pairs">
+            <div>
+              <dt>Thrust</dt>
+              <dd className="av-num">{fmtNumber(lastDrop.thrust, 0)}%</dd>
+            </div>
+            <div>
+              <dt>Durasi</dt>
+              <dd className="av-num">{fmtNumber(lastDrop.duration)} dtk</dd>
+            </div>
+          </dl>
+          <p className="av-caption av-num">{lastDrop.lat !== null && lastDrop.lon !== null ? fmtCoord(lastDrop.lat, lastDrop.lon) : "Posisi tidak tercatat"}</p>
+        </div>
+      ) : (
+        <p className="av-caption">Belum ada drop pada sesi ini.</p>
+      )}
+    </Tile>
+  );
+}
+
+function MotorsWidget() {
+  const motors = useDroneStore((s) => s.status?.motors ?? null);
+  return (
+    <Tile id="motors" title="Output motor" to="/detail/thruster" detailLabel="Buka detail thruster">
+      {motors && motors.length > 0 ? (
+        <ol className="ov-motors__list">
+          {motors.map((motor) => (
+            <li key={motor.id}>
+              <span className="ov-motors__id">M{motor.id}</span>
+              <span className="ov-meter" aria-hidden>
+                <span style={{ width: `${Math.max(0, Math.min(100, motor.percent))}%` }} />
+              </span>
+              <span className="av-num ov-motors__pct">{fmtNumber(motor.percent, 0)}%</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="av-caption">Belum ada data motor.</p>
+      )}
+    </Tile>
+  );
+}
+
+function SystemWidget() {
   const snapshot = useLinkSnapshot();
   const now = useNow();
   const mode = useDroneStore((s) => s.status?.mode ?? null);
   return (
-    <section className="ov-block ov-system" aria-labelledby="ov-system-title">
-      <header className="ov-sectionhead">
-        <h2 id="ov-system-title" className="av-label">
-          Status sistem
-        </h2>
-        <DetailLink to="/detail/status" label="Buka detail status" />
-      </header>
+    <Tile id="system" title="Status sistem" to="/detail/status" detailLabel="Buka detail status">
       <dl className="ov-rows">
         {linkRows(snapshot, now).map((row) => (
           <div key={row.key}>
@@ -255,26 +353,80 @@ function SystemSection() {
           <dd className="av-num">{mode ?? "-"}</dd>
         </div>
       </dl>
-    </section>
+    </Tile>
   );
 }
 
-function WeatherSection({ lat, lon, usingDrone }: { lat: number; lon: number; usingDrone: boolean }) {
+function WeatherWidget({ lat, lon, usingDrone }: { lat: number; lon: number; usingDrone: boolean }) {
   const weather = useWeather(lat, lon);
   const loading = weather.status === "loading";
-
   return (
-    <section className="ov-block ov-weather" aria-labelledby="ov-weather-title">
-      <header className="ov-sectionhead">
-        <h2 id="ov-weather-title" className="av-label">
-          Cuaca {usingDrone ? "di posisi drone" : "di titik pantau"}
-        </h2>
+    <Tile
+      id="weather"
+      title={`Cuaca ${usingDrone ? "di posisi drone" : "di titik pantau"}`}
+      to="/detail/cuaca"
+      detailLabel="Buka detail cuaca"
+      action={
         <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={weather.reload} disabled={loading}>
           {loading ? "Memuat" : "Muat ulang"}
         </button>
-        <DetailLink to="/detail/cuaca" label="Buka detail cuaca" />
-      </header>
+      }
+    >
       <WeatherBrief weather={weather} slots={6} />
+    </Tile>
+  );
+}
+
+function renderWidget(id: OverviewWidgetId, weatherAt: { lat: number; lon: number }, usingDrone: boolean) {
+  switch (id) {
+    case "speed":
+      return <SpeedWidget key={id} />;
+    case "altitude":
+      return <AltitudeWidget key={id} />;
+    case "heading":
+      return <HeadingWidget key={id} />;
+    case "gps":
+      return <GpsWidget key={id} />;
+    case "battery":
+      return <BatteryWidget key={id} />;
+    case "seed":
+      return <SeedWidget key={id} />;
+    case "attitude":
+      return <AttitudeWidget key={id} />;
+    case "drop":
+      return <DropWidget key={id} />;
+    case "motors":
+      return <MotorsWidget key={id} />;
+    case "system":
+      return <SystemWidget key={id} />;
+    case "weather":
+      return <WeatherWidget key={id} lat={weatherAt.lat} lon={weatherAt.lon} usingDrone={usingDrone} />;
+  }
+}
+
+function FlightData({ weatherAt, usingDrone }: { weatherAt: { lat: number; lon: number }; usingDrone: boolean }) {
+  const hidden = useSettingsStore((s) => s.overviewHidden);
+  const shown = visibleWidgets(hidden);
+  return (
+    <section className="ov-data" aria-labelledby="ov-data-title">
+      <header className="ov-datahead">
+        <h2 id="ov-data-title" className="av-label">
+          Data penerbangan
+        </h2>
+        <span className="av-caption">
+          {shown.length} dari {OVERVIEW_WIDGETS.length} data tampil
+        </span>
+        <Link className="av-btn av-btn--secondary av-btn--sm" to="/settings#cfg-overview">
+          Atur data
+        </Link>
+      </header>
+      {shown.length > 0 ? (
+        <div className="ov-grid">{shown.map((widget) => renderWidget(widget.id, weatherAt, usingDrone))}</div>
+      ) : (
+        <p className="ov-empty av-empty">
+          Tidak ada data yang ditampilkan. <Link to="/settings#cfg-overview">Pilih data di Pengaturan</Link>.
+        </p>
+      )}
     </section>
   );
 }
@@ -311,20 +463,12 @@ export function DashboardPage() {
         </nav>
       </header>
 
-      <DroneStage />
-
-      <div className="ov-side">
+      <div className="ov-fixed">
+        <DroneCard />
         <LiveMap center={center} />
-        <div className="ov-split">
-          <SeedSection />
-          <PowerSection />
-        </div>
       </div>
 
-      <div className="ov-foot">
-        <SystemSection />
-        <WeatherSection lat={weatherAt.lat} lon={weatherAt.lon} usingDrone={center !== null} />
-      </div>
+      <FlightData weatherAt={weatherAt} usingDrone={center !== null} />
     </div>
   );
 }
