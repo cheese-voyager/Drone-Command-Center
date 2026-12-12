@@ -4,6 +4,9 @@ import { linkRows } from "../components/layout/linkHealth";
 import { useBackendUrl } from "../hooks/useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
 import { useSettingsStore } from "../store/settingsStore";
+import { WIDGET_META, useOverviewWidgets } from "../store/overviewWidgetsStore";
+import { useState } from "react";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { isValidCoord } from "../utils/geo";
 import "../styles/pages/settings.css";
 
@@ -15,6 +18,74 @@ function urlError(value: string): string {
   } catch {
     return "Alamat belum valid. Contoh: http://192.168.4.1:8000";
   }
+}
+
+/** Widget panel monitoring Overview: tombol atur, tampil/sembunyi per widget, dan reset. Urutan dan ukuran diatur langsung di Overview. */
+function OverviewWidgetSettings() {
+  const layout = useOverviewWidgets((s) => s.layout);
+  const customizable = useOverviewWidgets((s) => s.customizable);
+  const setCustomizable = useOverviewWidgets((s) => s.setCustomizable);
+  const setVisible = useOverviewWidgets((s) => s.setVisible);
+  const reset = useOverviewWidgets((s) => s.reset);
+  const [resetDone, setResetDone] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  return (
+    <section className="cfg-group" aria-labelledby="cfg-widgets">
+      <div className="cfg-group__intro">
+        <h2 id="cfg-widgets" className="av-title">
+          Widget Overview
+        </h2>
+        <p className="av-caption">Urutan dan ukuran diatur di Overview.</p>
+      </div>
+      <div className="cfg-group__fields">
+        <label className="cfg-switch" htmlFor="setting-widgets-custom">
+          <input id="setting-widgets-custom" type="checkbox" checked={customizable} onChange={(e) => setCustomizable(e.target.checked)} />
+          <span>
+            <b>Tampilkan tombol Atur widget</b>
+            <span className="av-caption">Bila mati, susunan tetap dipakai tetapi terkunci.</span>
+          </span>
+        </label>
+        <fieldset className="cfg-widgets">
+          <legend className="av-field__label">Widget yang tampil</legend>
+          {layout.map((slot) => {
+            const meta = WIDGET_META[slot.id];
+            return (
+              <label key={slot.id} className="cfg-switch" htmlFor={`setting-widget-${slot.id}`}>
+                <input id={`setting-widget-${slot.id}`} type="checkbox" checked={slot.visible} disabled={meta.locked} onChange={(e) => setVisible(slot.id, e.target.checked)} />
+                <span>
+                  <b>{meta.title}</b>
+                  {meta.locked ? <span className="av-caption">Selalu tampil</span> : null}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+        <div className="cfg-reconnect">
+          <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => setConfirming(true)}>
+            Reset susunan default
+          </button>
+          <span className="av-caption" role="status">
+            {resetDone ? "Susunan kembali ke default." : ""}
+          </span>
+        </div>
+        {/* Dialog dan teks yang sama dengan reset di Overview. */}
+        <ConfirmDialog
+          open={confirming}
+          title="Kembalikan susunan default?"
+          message="Urutan, ukuran, dan widget yang disembunyikan kembali ke susunan awal. Data telemetri tidak terpengaruh."
+          confirmLabel="Reset susunan"
+          danger={false}
+          onConfirm={() => {
+            reset();
+            setConfirming(false);
+            setResetDone(true);
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      </div>
+    </section>
+  );
 }
 
 /**
@@ -47,9 +118,8 @@ export function SettingsPage() {
   return (
     <div className="cfg">
       <header className="cfg-head">
-        <p className="av-label">Sistem</p>
         <h1 className="av-heading">Pengaturan</h1>
-        <p className="av-caption">Perubahan tersimpan otomatis di browser ini. Password MQTT tidak disimpan.</p>
+        <p className="av-caption">Tersimpan otomatis di browser ini. Password MQTT tidak disimpan.</p>
       </header>
 
       <section className="cfg-group" aria-labelledby="cfg-backend">
@@ -57,7 +127,7 @@ export function SettingsPage() {
           <h2 id="cfg-backend" className="av-title">
             Koneksi backend
           </h2>
-          <p className="av-caption">Alamat FastAPI di Raspberry Pi. Dipakai untuk REST, kamera, dan untuk menemukan broker MQTT lewat GET /mqtt.</p>
+          <p className="av-caption">FastAPI di Raspberry Pi: REST, kamera, GET /mqtt.</p>
         </div>
         <div className="cfg-group__fields">
           <div className="av-field">
@@ -89,7 +159,7 @@ export function SettingsPage() {
           <h2 id="cfg-mqtt" className="av-title">
             MQTT
           </h2>
-          <p className="av-caption">Kredensial broker Mosquitto. Koneksi dibuat saat aplikasi dimuat, jadi perubahan di sini berlaku setelah halaman dimuat ulang.</p>
+          <p className="av-caption">Broker Mosquitto. Berlaku setelah muat ulang.</p>
         </div>
         <div className="cfg-group__fields">
           <div className="av-form__row">
@@ -105,7 +175,7 @@ export function SettingsPage() {
               </label>
               <input id="setting-pass" className="av-input" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="setting-pass-help" />
               <span id="setting-pass-help" className="av-field__hint">
-                Tidak disimpan di browser. Isi lagi setelah memuat ulang.
+                Tidak disimpan. Isi lagi setelah muat ulang.
               </span>
             </div>
           </div>
@@ -115,14 +185,13 @@ export function SettingsPage() {
             </label>
             <input id="setting-broker" className="av-input" value={brokerHost} placeholder="otomatis" onChange={(e) => setBrokerHost(e.target.value)} aria-describedby="setting-broker-help" />
             <span id="setting-broker-help" className="av-field__hint">
-              Kosongkan untuk memakai host dari backend. Isi bila broker berada di mesin lain.
+              Kosong: host dari backend.
             </span>
           </div>
           <div className="cfg-reconnect">
             <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => window.location.reload()}>
               Muat ulang dan sambungkan
             </button>
-            <span className="av-caption">Password yang belum diisi ulang akan kosong setelah memuat ulang.</span>
           </div>
 
           <dl className="cfg-info">
@@ -165,14 +234,13 @@ export function SettingsPage() {
           <h2 id="cfg-weather" className="av-title">
             Lokasi cuaca BMKG
           </h2>
-          <p className="av-caption">Tanpa koordinat manual, prakiraan memakai posisi GPS drone, atau titik default ITENAS Bandung bila GPS belum ada.</p>
+          <p className="av-caption">Default: GPS drone, lalu ITENAS Bandung.</p>
         </div>
         <div className="cfg-group__fields">
           <label className="cfg-switch" htmlFor="setting-weather-manual">
             <input id="setting-weather-manual" type="checkbox" checked={weatherUseManual} onChange={(e) => setWeatherUseManual(e.target.checked)} />
             <span>
               <b>Gunakan koordinat manual</b>
-              <span className="av-caption">Dipakai halaman Cuaca dan detail cuaca.</span>
             </span>
           </label>
           <div className="av-form__row">
@@ -193,12 +261,13 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <OverviewWidgetSettings />
+
       <section className="cfg-group" aria-labelledby="cfg-display">
         <div className="cfg-group__intro">
           <h2 id="cfg-display" className="av-title">
             Tampilan
           </h2>
-          <p className="av-caption">Tema juga bisa diganti dari tombol di header.</p>
         </div>
         <div className="cfg-group__fields">
           <fieldset className="cfg-radios">

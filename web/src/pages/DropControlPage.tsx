@@ -11,7 +11,7 @@ import { StatusIndicator } from "../components/av/StatusIndicator";
 import { ERROR_TEXT } from "../utils/constants";
 import { fmtClock, fmtInt } from "../utils/format";
 import { seedRatio } from "./overview/overviewText";
-import { dropReadiness } from "./drop/readiness";
+import { dropReadiness } from "../components/drop/readiness";
 import "../styles/pages/drop.css";
 
 const SEED_PARTS = ["seedMagazine", "rotaryChamber", "seedBalls"] as const;
@@ -24,7 +24,7 @@ function CommandStatus({ command, backendOnline }: { command: DropCommandEvent |
   }
   if (command?.state === "error") return <StatusIndicator tone="danger" label={`Ditolak: ${ERROR_TEXT[command.code] ?? command.code}`} />;
   if (!backendOnline) return <StatusIndicator tone="offline" label="Backend offline. Drop tidak dapat dikirim." />;
-  return <span className="av-caption">Belum ada perintah drop di sesi ini.</span>;
+  return <span className="av-caption">Belum ada pengiriman.</span>;
 }
 
 export function DropControlPage() {
@@ -58,7 +58,6 @@ export function DropControlPage() {
     <div className="dc">
       <header className="dc-head">
         <div className="dc-head__title">
-          <p className="av-label">Misi · payload</p>
           <h1 className="av-heading">Drop benih</h1>
         </div>
         <div className="av-segmented" role="tablist" aria-label="Drop benih">
@@ -98,7 +97,7 @@ export function DropControlPage() {
                 </li>
               ))}
             </ul>
-            <p className="av-caption">Ringkasan dari telemetri. Backend tetap menolak drop jika kondisinya tidak aman.</p>
+            <p className="av-caption">Backend tetap menolak drop jika kondisi tidak aman.</p>
 
             <div className="dc-last">
               <h2 className="av-label">Drop terakhir</h2>
@@ -127,7 +126,7 @@ export function DropControlPage() {
                   </button>
                 </>
               ) : (
-                <p className="av-caption">Belum ada drop. Drop pertama yang dikonfirmasi backend muncul di sini.</p>
+                <p className="av-caption">Belum ada drop.</p>
               )}
             </div>
           </section>
@@ -165,7 +164,7 @@ export function DropControlPage() {
                 </div>
               </dl>
               <p className="av-caption">
-                Bola pada model adalah ilustrasi rasio sisa, bukan posisi benih: perangkat tidak memiliki sensor posisi benih.
+                Ilustrasi rasio sisa, bukan posisi benih.
               </p>
             </footer>
           </section>
@@ -186,7 +185,6 @@ export function DropControlPage() {
               {error ? <p className="av-field__error">{error}</p> : null}
               {pending > 0 ? <StatusIndicator tone="warn" label={`${pending} cek kesiapan belum terpenuhi`} /> : null}
               <DropButton onCommand={setCommand} />
-              <p className="av-caption">Dialog konfirmasi selalu muncul. Hasil akhir ditentukan backend.</p>
             </div>
           </section>
         </div>

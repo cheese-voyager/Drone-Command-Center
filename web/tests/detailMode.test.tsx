@@ -98,8 +98,7 @@ describe("mode detail", () => {
     expect(screen.getByText("Astra Versa")).toBeInTheDocument();
     expect(screen.getByText("LIVE")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Baterai dan daya" })).toBeInTheDocument();
-    expect(screen.getByText("Kesehatan armada")).toBeInTheDocument();
-    expect(screen.getByText("Kapasitas, tegangan, arus, dan estimasi waktu operasi tersisa.")).toBeInTheDocument();
+    expect(screen.queryByText("Kesehatan armada")).not.toBeInTheDocument();
     expect(screen.getByText("Halaman baterai")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/dashboard");
     expect(screen.getByRole("link", { name: "Kembali ke Baterai" })).toHaveAttribute("href", "/battery");

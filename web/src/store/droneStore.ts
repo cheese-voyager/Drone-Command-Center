@@ -29,6 +29,8 @@ interface DroneStoreState {
   status: DroneStatus | null;
   history: TelemetrySample[];
   drops: DropRecord[];
+  /** Status muat riwayat drop dari GET /drops, agar "kosong" bisa dibedakan dari "gagal dimuat". */
+  dropsStatus: "idle" | "loading" | "ok" | "error";
   backendOnline: boolean;
   stale: boolean;
   lastDrop: DropRecord | null;
@@ -52,6 +54,7 @@ export const useDroneStore = create<DroneStoreState>((set, get) => ({
   status: null,
   history: [],
   drops: [],
+  dropsStatus: "idle",
   backendOnline: false,
   stale: false,
   lastDrop: null,

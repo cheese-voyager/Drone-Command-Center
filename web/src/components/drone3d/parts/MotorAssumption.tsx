@@ -4,7 +4,7 @@ import { DIM } from "../geometry";
 import { usePartMaterials } from "../materials";
 
 /*
- * ASUMSI VISUAL: motor tidak ada di render CAD. Hanya silinder generik di atas dudukan
+ * ASUMSI VISUAL: motor tidak ada di file STEP. Hanya silinder generik di atas dudukan
  * motor, semi-transparan supaya tidak terbaca sebagai komponen terverifikasi.
  * Baling-baling, baterai, flight controller, dan elektronik lain sengaja tidak dimodelkan.
  */

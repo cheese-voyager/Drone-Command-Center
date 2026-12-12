@@ -4,7 +4,7 @@ import { DetailLink } from "../components/detail/DetailLink";
 import { Readout } from "../components/av/Readout";
 import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
-import { armState, linkRows } from "../components/layout/linkHealth";
+import { armState } from "../components/layout/linkHealth";
 import { useBackendUrl } from "../hooks/useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
 import { GPS_FIX_NAMES } from "../utils/constants";
@@ -27,7 +27,6 @@ export function VideoPage() {
   const [fullscreen, setFullscreen] = useState(false);
   const stageRef = useRef<HTMLElement>(null);
   const onStreamState = useCallback((next: StreamState) => setStream(next), []);
-  const backend = linkRows(snapshot, Date.now()).find((row) => row.key === "backend")!;
   const arm = armState(snapshot);
   const fix = status?.gps_fix ?? null;
   const battery = status?.battery?.remaining_percent;
@@ -76,7 +75,6 @@ export function VideoPage() {
       </section>
 
       <div className="vp-bar" role="toolbar" aria-label="Kontrol kamera">
-        <span className="av-caption av-num vp-bar__endpoint">{`${apiUrl.replace(/\/$/, "")}/video`}</span>
         <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={overlay} onClick={() => setOverlay((value) => !value)}>
           Overlay telemetri
         </button>
@@ -96,14 +94,8 @@ export function VideoPage() {
         <dl className="vp-links">
           <div>
             <dt>Stream</dt>
-            <dd>
+            <dd title={`${apiUrl.replace(/\/$/, "")}/video`}>
               <StatusIndicator tone={STREAM[stream].tone} label={STREAM[stream].label} />
-            </dd>
-          </div>
-          <div>
-            <dt>Backend</dt>
-            <dd>
-              <StatusIndicator tone={backend.tone} label={backend.value} />
             </dd>
           </div>
           <div>

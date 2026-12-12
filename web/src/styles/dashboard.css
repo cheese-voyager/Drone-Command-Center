@@ -1481,6 +1481,15 @@ html[data-theme="dark"] .av-app {
   font-variant-numeric: tabular-nums;
 }
 
+/* Label bucket panjang (tanggal dan jam) boleh turun baris agar tidak bertumpuk. */
+.av-app .barchart-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: center;
+  font-size: 10px;
+}
+
 .av-app .barchart-track {
   background: var(--av-surface-sunken);
 }
@@ -1585,4 +1594,45 @@ html[data-theme="dark"] .av-app {
   .av-app .av-metrics--3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------- Kontrol berpengaman (B5, B6) ---------- */
+.av-app .av-guarded {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--av-sp-1);
+}
+
+.av-app .av-guarded__reason {
+  max-width: 36ch;
+  font-size: var(--av-fs-caption);
+  color: var(--av-warn-text);
+}
+
+.av-app .av-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--av-sp-3);
+  min-height: 44px;
+}
+
+.av-app .av-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--av-primary);
+}
+
+.av-app .av-check > span {
+  display: grid;
+  gap: 2px;
+}
+
+.av-app .av-estop {
+  white-space: nowrap;
+}
+
+.av-app .av-estop[data-state="failed"],
+.av-app .av-estop[data-state="unconfirmed"] {
+  box-shadow: 0 0 0 3px var(--av-danger-soft);
 }

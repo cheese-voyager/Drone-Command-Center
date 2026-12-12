@@ -24,7 +24,7 @@ export function TechnicianDetailPanel({
         <div>
           <small>{copy.heading}</small>
           <h2>{member.name}</h2>
-          <p>{member.division} Â· {member.role}</p>
+          <p>{member.division} · {member.role}</p>
         </div>
         <button type="button" className="lab-detail-close" onClick={onClose} aria-label={copy.close}>
           <Icon name="close" size={16} />

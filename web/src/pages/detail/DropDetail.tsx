@@ -13,7 +13,7 @@ export function DropDetailPage() {
 
   return (
     <div className="av-detail__grid">
-      <Card title="Kondisi drop" meta="MQTT /status">
+      <Card title="Kondisi drop" meta="MQTT">
         <DetailMetrics
           className="grid-2"
           items={[
@@ -33,7 +33,7 @@ export function DropDetailPage() {
       </Card>
 
       {lastDrop ? (
-        <Card title="Drop event terakhir" meta="MQTT /drop_event" className="av-panel--wide">
+        <Card title="Drop event terakhir" meta="MQTT" className="av-panel--wide">
           <DetailMetrics
             items={[
               { label: "Waktu", value: fmtDateTime(lastDrop.time) },

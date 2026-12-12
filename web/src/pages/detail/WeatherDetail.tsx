@@ -22,12 +22,12 @@ export function WeatherDetailPage() {
     <div className="av-detail__grid">
       {weatherUseManual && !manualValid ? (
         <p className="av-panel--wide" role="alert">
-          <StatusIndicator tone="danger" label="Koordinat manual belum valid. Perbaiki di Pengaturan atau matikan koordinat manual." />
+          <StatusIndicator tone="danger" label="Koordinat manual tidak valid. Perbaiki atau matikan di Pengaturan." />
         </p>
       ) : null}
       {usingDefault ? (
         <p className="av-panel--wide">
-          <StatusIndicator tone="offline" label="GPS drone belum tersedia. Prakiraan memakai lokasi default ITENAS Bandung." />
+          <StatusIndicator tone="offline" label="GPS drone belum tersedia. Lokasi default: ITENAS Bandung." />
         </p>
       ) : null}
 

@@ -39,3 +39,16 @@ export function dropReadiness(status: DroneStatus | null): ReadinessCheck[] {
     },
   ];
 }
+
+/**
+ * B5: alasan tombol drop dinonaktifkan, atau null bila boleh dikirim.
+ * Diblokir saat telemetri tidak ada, Pixhawk terputus, atau ada cek kesiapan yang tidak diketahui.
+ * Cek yang diketahui gagal (mis. GPS belum 3D) tidak memblokir: backend tetap menolak bila tidak aman.
+ */
+export function dropBlockReason(status: DroneStatus | null): string | null {
+  if (!status) return "Kesiapan tidak diketahui: belum ada telemetri.";
+  if (!status.connected) return "Pixhawk terputus.";
+  const unknown = dropReadiness(status).filter((c) => c.ok === null);
+  if (unknown.length > 0) return `Kesiapan tidak diketahui: ${unknown.map((c) => c.label.toLowerCase()).join(", ")}.`;
+  return null;
+}

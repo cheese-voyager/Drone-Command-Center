@@ -18,7 +18,7 @@ function targetLabel(target: TestTarget) {
 }
 
 function CommandStatus({ command }: { command: TestCommandEvent | null }) {
-  if (!command) return <span className="av-caption">Belum ada perintah tes di sesi ini.</span>;
+  if (!command) return <span className="av-caption">Belum ada pengujian.</span>;
   if (command.state === "pending") return <StatusIndicator tone="info" label={`Mengirim tes ${targetLabel(command.target)}`} />;
   if (command.state === "error") return <StatusIndicator tone="danger" label={`Ditolak: ${ERROR_TEXT[command.code] ?? command.code}`} />;
   const r = command.result;
@@ -32,7 +32,6 @@ function CommandStatus({ command }: { command: TestCommandEvent | null }) {
 
 export function ThrusterTestPage() {
   const status = useDroneStore((state) => state.status);
-  const backendOnline = useDroneStore((state) => state.backendOnline);
   const error = useDroneStore((state) => state.error);
   const snapshot = useLinkSnapshot();
   const arm = armState(snapshot);
@@ -73,7 +72,6 @@ export function ThrusterTestPage() {
     <div className="tm">
       <header className="tm-head">
         <div className="tm-head__title">
-          <p className="av-label">Perangkat · aktuator</p>
           <h1 className="av-heading">Tes motor dan thruster</h1>
         </div>
         <DetailLink to="/detail/thruster" label="Buka detail thruster dan motor" />
@@ -89,11 +87,11 @@ export function ThrusterTestPage() {
           </span>
           <StatusIndicator tone={permission.tone} label={permission.label} />
           <span className="av-caption">
-            Batas thrust motor <b className="av-num">{MOTOR_TEST_MAX_PERCENT}%</b> · Backend {backendOnline ? "online" : "offline"}
+            Batas thrust <b className="av-num">{MOTOR_TEST_MAX_PERCENT}%</b>
           </span>
         </div>
         <p className="tm-safety__warning" role="note">
-          <strong>Lepas baling-baling sebelum tes motor.</strong> Tes motor hanya saat drone disarm dan thrust maksimal {MOTOR_TEST_MAX_PERCENT}%.
+          <strong>Lepas baling-baling sebelum tes motor.</strong> Tes hanya saat drone disarm. Mulai dari thrust rendah, maksimal {MOTOR_TEST_MAX_PERCENT}%.
         </p>
         <div className="tm-safety__stop">
           <EmergencyStopButton />
@@ -132,20 +130,6 @@ export function ThrusterTestPage() {
           <CommandStatus command={command} />
         </div>
         {error ? <p className="av-field__error">{error}</p> : null}
-        <ol className="tm-steps" aria-label="Urutan aman sebelum tes">
-          <li>
-            <b>Pastikan drone disarmed</b>
-            <span className="av-caption">Status arm di atas harus DISARMED.</span>
-          </li>
-          <li>
-            <b>Lepas baling-baling</b>
-            <span className="av-caption">Wajib untuk tes motor penggerak.</span>
-          </li>
-          <li>
-            <b>Mulai dari thrust rendah</b>
-            <span className="av-caption">Motor maksimal {MOTOR_TEST_MAX_PERCENT}%.</span>
-          </li>
-        </ol>
       </section>
 
       <section className="tm-output" aria-labelledby="tm-output-title">
@@ -153,7 +137,7 @@ export function ThrusterTestPage() {
           <h2 id="tm-output-title" className="av-label">
             Output motor aktual
           </h2>
-          <span className="av-caption">SERVO_OUTPUT_RAW Pixhawk</span>
+          <span className="av-caption">Sumber: Pixhawk</span>
         </header>
         {motors && motors.length > 0 ? (
           <table className="av-table tm-table">
@@ -168,7 +152,7 @@ export function ThrusterTestPage() {
             <tbody>
               {motors.map((m) => (
                 <tr key={m.id} data-active={selectedArms?.includes(MOTOR_ARM[m.id]) || undefined}>
-                  <th scope="row">M{m.id} · output {m.id}</th>
+                  <th scope="row">M{m.id}</th>
                   <td>{MOTOR_POSITION_LABEL[m.id] ?? "-"}</td>
                   <td className="av-num">{Math.round(m.pwm)}</td>
                   <td>

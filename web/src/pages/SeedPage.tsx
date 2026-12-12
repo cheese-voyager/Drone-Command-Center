@@ -4,8 +4,7 @@ import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
 import { SEED_SLOT_COUNT } from "../components/drone3d/constants";
 import { useDroneStore } from "../store/droneStore";
 import { exportSeedExcel, exportSeedPdf } from "../utils/reports";
-import { GPS_FIX_NAMES } from "../utils/constants";
-import { fmtCoord, fmtInt, fmtNumber } from "../utils/format";
+import { fmtInt, fmtNumber } from "../utils/format";
 import { seedRatio } from "./overview/overviewText";
 import "../styles/pages/seed.css";
 
@@ -23,7 +22,6 @@ export function SeedPage() {
     <div className="sd">
       <header className="sd-head">
         <div className="sd-head__title">
-          <p className="av-label">Perangkat · payload</p>
           <h1 className="av-heading">Benih</h1>
         </div>
         <div className="sd-head__actions">
@@ -39,11 +37,11 @@ export function SeedPage() {
 
       <section className="sd-figures" aria-labelledby="sd-count-title">
         <h2 id="sd-count-title" className="av-label">
-          Jumlah aktual
+          Jumlah
         </h2>
         <p className="sd-remaining">
           <span className="av-num">{fmtInt(seed?.remaining)}</span>
-          <span className="sd-remaining__unit">{seed ? "benih tersisa" : "belum ada data benih"}</span>
+          <span className="sd-remaining__unit">{seed ? "benih tersisa" : "data tidak tersedia"}</span>
         </p>
         <dl className="sd-counts">
           <div>
@@ -55,7 +53,7 @@ export function SeedPage() {
             <dd className="av-num">{fmtInt(seed?.dropped)}</dd>
           </div>
           <div>
-            <dt>Sisa kapasitas</dt>
+            <dt>Sisa</dt>
             <dd className="av-num">{ratio === null ? "-" : `${fmtNumber(ratio * 100, 0)}%`}</dd>
           </div>
         </dl>
@@ -74,7 +72,7 @@ export function SeedPage() {
             </li>
           </ul>
         </div>
-        <p className="av-caption">Angka dihitung backend dari jumlah drop dikali benih per drop, bukan dari sensor di magazine.</p>
+        <p className="av-caption">Estimasi backend dari jumlah drop, bukan sensor magazine.</p>
       </section>
 
       <section className="sd-model" data-state={status ? "live" : "offline"} aria-labelledby="sd-model-title">
@@ -85,7 +83,7 @@ export function SeedPage() {
           <LazyDroneViewer mode="seed-transparent" focusParts={[...SEED_PARTS]} seedFill={status ? ratio : null} />
         </div>
         <p className="av-caption">
-          Ilustrasi kapasitas: {SEED_SLOT_COUNT} slot visual diisi sesuai rasio sisa. Ini bukan jumlah atau posisi benih sebenarnya.
+          Ilustrasi: {SEED_SLOT_COUNT} slot mengikuti rasio sisa, bukan posisi benih.
         </p>
       </section>
 
@@ -94,50 +92,6 @@ export function SeedPage() {
           Muat benih
         </h2>
         <SeedLoadForm />
-      </section>
-
-      <section className="sd-support" aria-labelledby="sd-support-title">
-        <h2 id="sd-support-title" className="av-label">
-          Data pendukung
-        </h2>
-        <dl className="sd-support__grid">
-          <div>
-            <dt>Mode terbang</dt>
-            <dd>{status?.mode ?? "-"}</dd>
-          </div>
-          <div>
-            <dt>Ketinggian</dt>
-            <dd className="av-num">{status?.alt != null ? `${fmtNumber(status.alt)} m` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Kecepatan</dt>
-            <dd className="av-num">{status?.speed != null ? `${fmtNumber(status.speed)} m/s` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Koordinat</dt>
-            <dd className="av-num">{fmtCoord(status?.lat ?? null, status?.lon ?? null)}</dd>
-          </div>
-          <div>
-            <dt>GPS</dt>
-            <dd>{status?.gps_fix == null ? "-" : GPS_FIX_NAMES[status.gps_fix] ?? "-"}</dd>
-          </div>
-          <div>
-            <dt>Satelit</dt>
-            <dd className="av-num">{fmtInt(status?.satellites ?? null)}</dd>
-          </div>
-          <div>
-            <dt>Baterai</dt>
-            <dd className="av-num">{status?.battery ? `${fmtNumber(status.battery.remaining_percent, 0)}%` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Tegangan</dt>
-            <dd className="av-num">{status?.voltage != null ? `${fmtNumber(status.voltage, 2)} V` : "-"}</dd>
-          </div>
-          <div>
-            <dt>Arus</dt>
-            <dd className="av-num">{status?.current != null ? `${fmtNumber(status.current)} A` : "-"}</dd>
-          </div>
-        </dl>
       </section>
     </div>
   );

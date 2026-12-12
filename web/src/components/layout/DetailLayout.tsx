@@ -10,9 +10,8 @@ import logo from "../../assets/icons/Logo.png";
 import "../../styles/pages/detail.css";
 
 interface DetailHeaderConfig {
-  eyebrow: string;
   title: string;
-  description: string;
+  /** Atribusi sumber data. Detail teknis (endpoint) tidak ditampilkan. */
   source: string;
   main?: { label: string; to: string };
   related?: { label: string; to: string };
@@ -21,85 +20,65 @@ interface DetailHeaderConfig {
 
 export const DETAIL_HEADERS: Record<string, DetailHeaderConfig> = {
   "/detail/status": {
-    eyebrow: "Telemetri langsung",
     title: "Status lengkap",
-    description: "Posisi, navigasi, daya, dan kesehatan perangkat secara real-time.",
-    source: "MQTT status · Mission Planner",
+    source: "MQTT, Mission Planner",
     main: { label: "Kembali ke Dashboard", to: "/dashboard" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/peta": {
-    eyebrow: "Operasi geospasial",
     title: "Peta lengkap",
-    description: "Posisi drone, jejak rute, titik drop, dan ekspor laporan penerbangan.",
-    source: "GET /drops · MQTT · telemetri browser",
+    source: "MQTT, riwayat drop, telemetri browser",
     main: { label: "Kembali ke Peta", to: "/map" },
     related: { label: "Detail status", to: "/detail/status" },
     exports: true,
   },
   "/detail/drop": {
-    eyebrow: "Operasi payload",
     title: "Drop benih",
-    description: "Kesiapan drop, titik penebaran, dan konfigurasi servo aktif.",
-    source: "GET /drops · MQTT status · MQTT drop_event",
+    source: "MQTT, riwayat drop",
     main: { label: "Kembali ke Drop benih", to: "/drop" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/thruster": {
-    eyebrow: "Pemeliharaan aktuator",
     title: "Tes thruster dan motor",
-    description: "Pengujian motor dengan pengaman disarmed dan batas daya.",
-    source: "MQTT status · Mission Planner servo",
+    source: "MQTT, Mission Planner",
     main: { label: "Kembali ke Tes thruster", to: "/thruster" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/baterai": {
-    eyebrow: "Kesehatan armada",
     title: "Baterai dan daya",
-    description: "Kapasitas, tegangan, arus, dan estimasi waktu operasi tersisa.",
-    source: "MQTT status · telemetri browser",
+    source: "MQTT, telemetri browser",
     main: { label: "Kembali ke Baterai", to: "/battery" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/benih": {
-    eyebrow: "Inventaris payload",
     title: "Benih",
-    description: "Sisa stok, komposisi benih, dan riwayat pemakaian.",
-    source: "MQTT status · telemetri browser",
+    source: "MQTT, telemetri browser",
     main: { label: "Kembali ke Benih", to: "/seed" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/video": {
-    eyebrow: "Operasi visual",
     title: "Kamera",
-    description: "Pratinjau langsung dari stream kamera dan metadata perangkat.",
-    source: "GET /video · MQTT status",
+    source: "Stream kamera, MQTT",
     main: { label: "Kembali ke Kamera", to: "/video" },
     related: { label: "Detail status", to: "/detail/status" },
   },
   "/detail/cuaca": {
-    eyebrow: "Kondisi lingkungan",
     title: "Cuaca",
-    description: "Prakiraan BMKG dan penilaian risiko untuk penerbangan.",
-    source: "BMKG · MQTT status",
+    source: "BMKG, MQTT",
     main: { label: "Kembali ke Cuaca", to: "/weather" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
   "/detail/penerbangan": {
-    eyebrow: "Analitik penerbangan",
     title: "Riwayat penerbangan",
-    description: "Sesi terbang, jarak tempuh, durasi, dan profil ketinggian.",
-    source: "localStorage browser",
+    source: "Penyimpanan browser",
     main: { label: "Kembali ke Riwayat", to: "/flights" },
     related: { label: "Detail peta", to: "/detail/peta" },
   },
 };
 
 const DEFAULT_HEADER: DetailHeaderConfig = {
-  eyebrow: "Operasional drone",
   title: "Detail",
-  description: "Ringkasan langsung perangkat dan misi drone.",
-  source: "MQTT status",
+  source: "MQTT",
   main: { label: "Kembali ke Dashboard", to: "/dashboard" },
 };
 
@@ -142,7 +121,6 @@ export function DetailLayout() {
             <img src={logo} alt="" width={28} height={28} />
             <span className="av-brand__name">Astra Versa</span>
           </Link>
-          <span className="av-caption">Ground station · mode detail</span>
           <span className="av-detail__clock av-caption av-num">Diperbarui {lastStatusAt ? fmtClock(lastStatusAt / 1000) : "--:--:--"}</span>
           <ConnectionStatus />
         </div>
@@ -156,9 +134,7 @@ export function DetailLayout() {
               <span aria-hidden>/</span>
               <span aria-current="page">{config.title}</span>
             </nav>
-            <span className="av-label">{config.eyebrow}</span>
             <h1 className="av-heading">{config.title}</h1>
-            <p className="av-caption">{config.description}</p>
           </div>
           <div className="av-detail__actions">
             {config.main ? (

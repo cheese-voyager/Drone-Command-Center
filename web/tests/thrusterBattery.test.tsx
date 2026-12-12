@@ -74,7 +74,7 @@ describe("halaman tes motor", () => {
 
     fireEvent.change(screen.getByLabelText("Yang dites"), { target: { value: "motor_1" } });
     expect(screen.getByTestId("model")).toHaveAttribute("data-focus", String(MOTOR_ARM[1]));
-    const row = screen.getByRole("rowheader", { name: "M1 · output 1" }).closest("tr")!;
+    const row = screen.getByRole("rowheader", { name: "M1" }).closest("tr")!;
     expect(row).toHaveAttribute("data-active", "true");
 
     await act(async () => {
@@ -103,7 +103,7 @@ describe("halaman baterai", () => {
     const measured = screen.getByRole("heading", { name: "Terukur" }).closest("section")!;
     expect(within(measured).getByText("15.62")).toBeInTheDocument();
     expect(within(measured).getByText("2.4")).toBeInTheDocument();
-    const computed = screen.getByRole("heading", { name: "Dihitung dan estimasi" }).closest("section")!;
+    const computed = screen.getByRole("heading", { name: "Estimasi" }).closest("section")!;
     expect(within(computed).getByText("1250 mAh")).toBeInTheDocument();
     expect(within(computed).getByText("5000 mAh")).toBeInTheDocument();
     expect(screen.getByText("1 jam 47 mnt")).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe("halaman baterai", () => {
 
   it("tanpa data tidak menampilkan angka", () => {
     renderPage(<BatteryPage />);
-    expect(screen.getByText("Belum ada data baterai")).toBeInTheDocument();
+    expect(screen.getByText("Data tidak tersedia")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Kapasitas belum diketahui" })).toBeInTheDocument();
   });
 });

@@ -27,9 +27,9 @@ const renderPage = (page: JSX.Element) => render(<MemoryRouter>{page}</MemoryRou
 describe("halaman peta", () => {
   it("tanpa GPS: menyatakan posisi belum tersedia dan tidak menggambar drone", () => {
     renderPage(<MapPage />);
-    expect(screen.getByText(/Posisi GPS drone belum tersedia/)).toBeInTheDocument();
+    expect(screen.getByText(/Peta di titik pantau ITENAS/)).toBeInTheDocument();
     expect(screen.queryByTestId("drone-marker")).not.toBeInTheDocument();
-    expect(screen.getByText("Belum ada telemetri")).toBeInTheDocument();
+    expect(screen.getByText("Telemetri tidak tersedia")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ekspor PDF" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Buka detail peta" })).toHaveAttribute("href", "/detail/peta");
   });
@@ -39,7 +39,7 @@ describe("halaman peta", () => {
     renderPage(<MapPage />);
     expect(screen.getByTestId("drone-marker")).toBeInTheDocument();
     expect(screen.getByText("-6.897051, 107.636681")).toBeInTheDocument();
-    expect(screen.queryByText(/Posisi GPS drone belum tersedia/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/GPS belum tersedia/)).not.toBeInTheDocument();
   });
 
   it("toggle cuaca dan grafik bekerja", () => {

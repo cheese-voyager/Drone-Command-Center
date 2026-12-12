@@ -47,7 +47,7 @@ export function BatteryForm() {
       <Button variant="primary" onClick={() => void save()} loading={busy}>
         Simpan dan reset hitungan
       </Button>
-      <p className="av-caption">Menyimpan paket baru mereset mAh terpakai ke nol. Lakukan setiap mengganti baterai.</p>
+      <p className="av-caption">Mereset mAh terpakai ke nol. Lakukan saat ganti baterai.</p>
     </div>
   );
 }

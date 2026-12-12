@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { Matrix4, SphereGeometry, type InstancedMesh } from "three";
 import { DIM, seedSlots, visibleSeedCount } from "../geometry";
 import { usePartMaterials } from "../materials";
+import { pickHandlers, useInspect } from "../inspect";
 
 const SLOTS = seedSlots();
 export const SEED_CAPACITY = SLOTS.length;
@@ -11,6 +12,7 @@ export function SeedBalls({ fill }: { fill: number | null | undefined }) {
   const ref = useRef<InstancedMesh>(null);
   const geometry = useMemo(() => new SphereGeometry(DIM.ballRadius, 18, 14), []);
   const m = usePartMaterials("seedBalls");
+  const inspect = useInspect();
   const count = visibleSeedCount(fill, SEED_CAPACITY);
 
   useLayoutEffect(() => {
@@ -22,5 +24,5 @@ export function SeedBalls({ fill }: { fill: number | null | undefined }) {
     mesh.instanceMatrix.needsUpdate = true;
   }, [count]);
 
-  return <instancedMesh ref={ref} name="seedBalls" args={[geometry, undefined, SEED_CAPACITY]} material={m.get("seed")} castShadow />;
+  return <instancedMesh ref={ref} name="seedBalls" args={[geometry, undefined, SEED_CAPACITY]} material={m.get("seed")} castShadow {...pickHandlers(inspect, "seedBalls")} />;
 }

@@ -77,7 +77,7 @@ describe("halaman riwayat terbang", () => {
   it("empty state menjelaskan alasan dan hapus nonaktif", () => {
     renderPage(<FlightHistoryPage />);
     expect(screen.getByRole("heading", { name: "Belum ada sesi terbang tersimpan" })).toBeInTheDocument();
-    expect(screen.getByText(/drone armed dan telemetri GPS masuk/)).toBeInTheDocument();
+    expect(screen.getByText(/drone armed dan GPS aktif/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hapus riwayat" })).toBeDisabled();
   });
 

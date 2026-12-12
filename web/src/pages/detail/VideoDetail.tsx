@@ -31,7 +31,7 @@ export function VideoDetailPage() {
 
       <Card title="Metadata kamera" meta="Belum tersedia dari endpoint">
         <DetailMetrics className="grid-2" items={[{ label: "Format", value: "MJPEG" }]} />
-        <p className="av-caption">Nama kamera, resolusi, frame rate, exposure, zoom, dan fokus belum dikirim backend.</p>
+        <p className="av-caption">Belum dikirim backend: nama kamera, resolusi, frame rate, exposure, zoom, fokus.</p>
       </Card>
     </div>
   );

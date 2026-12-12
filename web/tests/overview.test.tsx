@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { batteryTone, gpsTone, missionSummary, seedRatio } from "../src/pages/overview/overviewText";
+import { batteryTone, gpsTone, seedRatio } from "../src/pages/overview/overviewText";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { useDroneStore } from "../src/store/droneStore";
 import type { DroneStatus } from "../src/types";
@@ -44,21 +44,11 @@ beforeEach(() => {
 
 describe("teks overview", () => {
   it("tanpa telemetri tidak mengarang status", () => {
-    expect(missionSummary(null, false, "-")).toMatch(/Belum ada telemetri/);
     expect(seedRatio(null)).toBeNull();
     expect(seedRatio({ loaded: 0, dropped: 0, remaining: 0 })).toBeNull();
+    expect(seedRatio(status.seed)).toBeCloseTo(0.7);
     expect(batteryTone(null)).toBe("offline");
     expect(gpsTone(null)).toBe("offline");
-  });
-
-  it("merangkum data nyata dan menandai data basi", () => {
-    const text = missionSummary(status, true, "12 dtk lalu");
-    expect(text).toContain("Data terakhir 12 dtk lalu.");
-    expect(text).toContain("Motor ARMED.");
-    expect(text).toContain("GPS 3D fix, 14 satelit.");
-    expect(text).toContain("Baterai 75%, sekitar 18 mnt terbang.");
-    expect(text).toContain("28 benih tersisa.");
-    expect(seedRatio(status.seed)).toBeCloseTo(0.7);
   });
 
   it("nada baterai mengikuti batas keselamatan", () => {
@@ -69,16 +59,53 @@ describe("teks overview", () => {
   });
 });
 
-describe("halaman overview", () => {
-  it("menampilkan semua data utama dari telemetri", () => {
-    useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
-    render(
+describe("interaksi overview", () => {
+  const renderLive = (send = vi.fn()) => {
+    useDroneStore.setState({ status, send: send as never, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
+    return render(
       <MemoryRouter>
         <DashboardPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "AUTO" })).toBeInTheDocument();
-    for (const label of ["Ketinggian", "Kecepatan", "Heading", "GPS", "Output motor", "Benih", "Daya", "Status sistem"]) {
+  };
+
+  it("peta dan drone 3D adalah widget di grid yang sama, tanpa panggung peta atau bottom sheet", () => {
+    const { container } = renderLive();
+    const widgets = [...container.querySelectorAll(".ov-grid > [data-widget]")].map((node) => node.getAttribute("data-widget"));
+    expect(widgets.slice(0, 3)).toEqual(["drone", "map", "flight"]);
+    expect(container.querySelector('[data-widget="map"] [data-testid="map"]')).not.toBeNull();
+    expect(container.querySelector('[data-widget="drone"] .ov-model')).not.toBeNull();
+    expect(container.querySelector(".ov-sheet, .ov-scene")).toBeNull();
+  });
+
+  it("drop dari overview lewat dialog konfirmasi, perintah ke hardware dimock", async () => {
+    const send = vi.fn().mockResolvedValue({ time: 1_700_000_000, lat: null, lon: null, thrust: 70, duration: 1.5 });
+    renderLive(send);
+    fireEvent.click(screen.getByRole("button", { name: "Drop sekarang" }));
+    expect(send).not.toHaveBeenCalled();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Jalankan drop" })));
+    expect(send).toHaveBeenCalledWith("drop");
+  });
+
+  it("widget drone mulai di mode Monitor", () => {
+    const { container } = renderLive();
+    expect(container.querySelector(".ov-model")).toHaveAttribute("data-scene", "monitor");
+  });
+});
+
+describe("halaman overview", () => {
+  it("menampilkan semua data utama dari telemetri", () => {
+    useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
+    const { container } = render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    // Mode terbang hanya di Status sistem (selalu tampil), tidak diulang di kepala halaman.
+    expect(container.querySelector(".ov-head")!.textContent).not.toMatch(/AUTO/);
+    expect(within(container.querySelector('[data-widget="system"]') as HTMLElement).getByText("AUTO")).toBeInTheDocument();
+    for (const label of ["Penerbangan", "Ketinggian", "Kecepatan", "Heading", "GPS", "Output motor", "Benih", "Daya", "Status sistem", "Drone 3D", "Posisi live"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(screen.getByText("12.4")).toBeInTheDocument();
@@ -94,14 +121,18 @@ describe("halaman overview", () => {
     expect(screen.getByRole("link", { name: "Buka detail peta" })).toHaveAttribute("href", "/detail/peta");
   });
 
-  it("offline: tanpa angka palsu dan menyatakan tidak ada telemetri", () => {
-    render(
+  it("offline: tanpa angka palsu; keadaan kosong kecil di widget, bukan blok besar di kepala", () => {
+    const { container } = render(
       <MemoryRouter>
         <DashboardPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { level: 1, name: "Menunggu telemetri" })).toBeInTheDocument();
-    expect(screen.getByText(/Tidak ada telemetri\. Model tanpa orientasi/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.queryByText("Menunggu telemetri")).not.toBeInTheDocument();
+    // Alasan kecil di bawah Drop sekarang tetap ada; paragraf ringkasan misi lama tidak.
+    expect(container.querySelector(".ov-head")!.textContent).not.toMatch(/Belum ada telemetri dari drone/);
+    expect(within(container.querySelector('[data-widget="drone"]') as HTMLElement).getByText(/Tidak ada telemetri\. Model tanpa orientasi/)).toBeInTheDocument();
+    expect(within(container.querySelector('[data-widget="map"]') as HTMLElement).getByText("GPS drone belum tersedia")).toBeInTheDocument();
     expect(screen.getByText("Belum ada data motor.")).toBeInTheDocument();
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
     expect(screen.queryByText(/DISARMED/)).not.toBeInTheDocument();

@@ -1,4 +1,5 @@
 import { exportDropsExcel, exportDropsPdf } from "../../utils/reports";
+import { fmtDateTime } from "../../utils/format";
 import type { DropRecord } from "../../types";
 
 interface DropHistoryTableProps {
@@ -37,7 +38,7 @@ export function DropHistoryTable({ drops }: DropHistoryTableProps) {
           <tbody>
             {drops.map((drop) => (
               <tr key={drop.time}>
-                <td className="av-num">{new Date(drop.time * 1000).toLocaleTimeString("id-ID", { hour12: false })}</td>
+                <td className="av-num">{fmtDateTime(drop.time)}</td>
                 <td className="av-num">{drop.lat === null ? "-" : drop.lat.toFixed(6)}</td>
                 <td className="av-num">{drop.lon === null ? "-" : drop.lon.toFixed(6)}</td>
                 <td className="av-num">{drop.thrust}%</td>

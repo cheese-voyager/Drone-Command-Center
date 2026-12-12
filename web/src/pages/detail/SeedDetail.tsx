@@ -18,7 +18,7 @@ export function SeedDetailPage() {
 
   return (
     <div className="av-detail__grid">
-      <Card title="Benih saat ini" meta="MQTT /status">
+      <Card title="Benih saat ini" meta="MQTT">
         {!seed ? (
           <DetailEmpty>Menunggu data benih.</DetailEmpty>
         ) : (

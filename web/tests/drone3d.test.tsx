@@ -1,66 +1,60 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BufferGeometry } from "three";
-import {
-  BOX_BOTTOM,
-  DIM,
-  ROTOR_POCKETS,
-  buildArmGeometry,
-  buildGearArchGeometry,
-  buildLowerPlateGeometry,
-  buildMagazineFloorGeometry,
-  buildMountFlangeGeometry,
-  buildRotorGeometry,
-  buildTopPlateGeometry,
-  chuteCurve,
-  seedSlots,
-  visibleSeedCount,
-} from "../src/components/drone3d/geometry";
+import { DIM, ROTOR_POCKETS, seedSlots, visibleSeedCount } from "../src/components/drone3d/geometry";
 import { DroneViewer } from "../src/components/drone3d/DroneViewer";
 import { SEED_SLOT_COUNT } from "../src/components/drone3d/constants";
 
-function assertValid(geometry: BufferGeometry) {
-  const positions = geometry.getAttribute("position");
-  expect(positions.count).toBeGreaterThan(0);
-  expect(Array.from(positions.array as Float32Array).every(Number.isFinite)).toBe(true);
+const GLB_PATH = resolve(__dirname, "../public/models/astra-versa.glb");
+
+/** Chunk JSON GLB (header 12 byte, lalu panjang chunk dan tipe 4 byte). Tanpa decoding mesh. */
+function readGltfJson() {
+  const buffer = readFileSync(GLB_PATH);
+  expect(buffer.toString("ascii", 0, 4)).toBe("glTF");
+  const length = buffer.readUInt32LE(12);
+  return { size: buffer.length, json: JSON.parse(buffer.toString("utf8", 20, 20 + length)) };
 }
 
-describe("model drone 3D", () => {
+describe("model drone 3D dari STEP", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it.each([
-    ["lengan", buildArmGeometry],
-    ["pelat atas", buildTopPlateGeometry],
-    ["pelat bawah", buildLowerPlateGeometry],
-    ["lengkung landing gear", buildGearArchGeometry],
-    ["lantai magazine", buildMagazineFloorGeometry],
-    ["flens magazine", buildMountFlangeGeometry],
-    ["rotor", buildRotorGeometry],
-  ])("geometri %s valid", (_, build) => assertValid(build()));
+  it("GLB memuat semua part CAD dengan peran dan material yang dikenal", () => {
+    const { size, json } = readGltfJson();
+    const nodes = json.nodes as { extras: { part: string; material: string; arm?: number; source: string } }[];
+    const materials = ["plate", "armRed", "armBlue", "gear", "carbon", "cap", "housing", "mount", "rotor", "shaft"];
 
-  it("lengan menjangkau wheelbase F450 dan landing gear menyentuh kaki skid", () => {
-    const arm = buildArmGeometry();
-    arm.computeBoundingBox();
-    expect(arm.boundingBox!.max.x).toBeCloseTo(DIM.armReach + 19, 0);
-    const gear = buildGearArchGeometry();
-    gear.computeBoundingBox();
-    // Kaki berakhir di sumbu skid (batang skid menembus kaki).
-    expect(gear.boundingBox!.min.y).toBeLessThanOrEqual(DIM.gearFootY + 1);
-    expect(gear.boundingBox!.min.y).toBeGreaterThan(DIM.gearFootY - DIM.gearThickness);
-  });
-
-  it("pipa berawal di lantai magazine dan berakhir di dalam rotary chamber", () => {
-    for (const side of [-1, 1] as const) {
-      const curve = chuteCurve(side);
-      expect(curve.getPoint(0).y).toBeGreaterThan(BOX_BOTTOM);
-      const end = curve.getPoint(1);
-      expect(Math.hypot(end.x, end.y - DIM.drumY)).toBeLessThan(DIM.drumRadius);
+    expect(size).toBeLessThan(600_000);
+    expect(json.extensionsRequired).toContain("EXT_meshopt_compression");
+    expect(nodes).toHaveLength(26);
+    for (const { extras } of nodes) {
+      expect(["frame", "arms", "landingGear", "seedMagazine", "rotaryChamber"]).toContain(extras.part);
+      expect(materials).toContain(extras.material);
+    }
+    const parts = new Set(nodes.map((node) => node.extras.source));
+    for (const name of ["magazine print bissmillah", "chamber small 2.0", "crab lag drone", "Frame_Chasis_Superior_Predeterminado"]) {
+      expect(parts).toContain(name);
     }
   });
 
-  it("bola rotor muat di dalam chamber", () => {
+  it("empat lengan terpetakan ke ARM_LAYOUT: merah di kanan (0, 1), biru di kiri (2, 3)", () => {
+    const arms = (readGltfJson().json.nodes as { extras: { part: string; material: string; arm?: number } }[])
+      .filter((node) => node.extras.part === "arms")
+      .map((node) => node.extras)
+      .sort((a, b) => a.arm! - b.arm!);
+    expect(arms.map((arm) => arm.arm)).toEqual([0, 1, 2, 3]);
+    expect(arms.map((arm) => arm.material)).toEqual(["armRed", "armRed", "armBlue", "armBlue"]);
+  });
+
+  it("bola benih muat di dalam rotor dan magazine asli", () => {
     for (const [x, y] of ROTOR_POCKETS) {
-      expect(Math.hypot(x, y) + DIM.ballRadius).toBeLessThan(DIM.drumRadius - 2);
+      expect(Math.hypot(x, y) + DIM.ballRadius).toBeLessThan(DIM.drumRadius);
+    }
+    const magazine = seedSlots().slice(6);
+    for (const slot of magazine) {
+      expect(Math.abs(slot.x - DIM.boxCenterX) + DIM.ballRadius).toBeLessThanOrEqual(60);
+      expect(slot.y - DIM.ballRadius).toBeGreaterThan(DIM.boxFloorY);
+      expect(slot.y + DIM.ballRadius).toBeLessThan(-51); // bibir atas magazine
     }
   });
 

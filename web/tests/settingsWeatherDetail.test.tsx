@@ -55,7 +55,7 @@ describe("pengaturan", () => {
     renderPage(<SettingsPage />);
     expect(screen.getByLabelText("Password MQTT")).toHaveAttribute("type", "password");
     expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
-    expect(screen.getByText(/tersimpan otomatis di browser ini/)).toBeInTheDocument();
+    expect(screen.getByText(/Tersimpan otomatis di browser ini/)).toBeInTheDocument();
   });
 
   it("validasi alamat API dan koordinat manual", () => {
@@ -78,7 +78,7 @@ describe("cuaca", () => {
     expect(screen.getAllByText(/8 km\/jam dari/).length).toBeGreaterThan(0);
     expect(screen.getByText("Aman untuk terbang")).toBeInTheDocument();
     expect(screen.getByText(/Sumber: BMKG/)).toBeInTheDocument();
-    expect(screen.getByText(/lokasi default ITENAS Bandung/)).toBeInTheDocument();
+    expect(screen.getByText(/Lokasi default: ITENAS Bandung/)).toBeInTheDocument();
   });
 });
 

@@ -310,7 +310,7 @@ export function Technician({
         <Html position={[0, 2.05, 0]} center zIndexRange={[8, 4]} style={{ pointerEvents: "none" }}>
           <div className="lab-tooltip">
             <strong>{member.name}</strong>
-            <span>{member.division} Â· {member.role}</span>
+            <span>{member.division} · {member.role}</span>
             <small>{member.activeTaskSummary}</small>
             <em>{hint}</em>
           </div>

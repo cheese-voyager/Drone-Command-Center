@@ -17,7 +17,7 @@ export function StatusDetailPage() {
   if (!status) {
     return (
       <div className="av-detail__grid">
-        <Card title="Payload status lengkap" meta="MQTT /status" className="av-panel--wide">
+        <Card title="Payload status lengkap" meta="MQTT" className="av-panel--wide">
           <DetailEmpty>{error ?? (connecting ? "Menghubungkan ke backend..." : "Menunggu status pertama dari drone.")}</DetailEmpty>
         </Card>
       </div>

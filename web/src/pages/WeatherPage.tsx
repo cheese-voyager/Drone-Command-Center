@@ -47,7 +47,6 @@ export function WeatherPage() {
     <div className="we">
       <header className="we-head">
         <div className="we-head__title">
-          <p className="av-label">Lingkungan · prakiraan BMKG</p>
           <h1 className="av-heading">Cuaca</h1>
         </div>
         <div className="we-head__actions">
@@ -68,14 +67,14 @@ export function WeatherPage() {
       ) : null}
       {usingDefault ? (
         <p className="we-notice">
-          <StatusIndicator tone="offline" label="Posisi GPS drone belum tersedia. Menampilkan prakiraan untuk lokasi default ITENAS Bandung." />
+          <StatusIndicator tone="offline" label="GPS belum tersedia. Prakiraan untuk lokasi default ITENAS Bandung." />
         </p>
       ) : null}
 
       {weather.status === "error" ? (
         <p className="av-field__error">{weather.error}</p>
       ) : !current || !place ? (
-        <p className="av-empty">{lat === null ? "Koordinat belum tersedia." : loading || weather.status === "idle" ? "Memuat prakiraan BMKG" : "Belum ada prakiraan untuk lokasi ini."}</p>
+        <p className="av-empty">{lat === null ? "Koordinat belum tersedia" : loading || weather.status === "idle" ? "Memuat prakiraan" : "Prakiraan tidak tersedia"}</p>
       ) : (
         <>
           <section className="we-hero" aria-labelledby="we-now-title">
@@ -113,7 +112,7 @@ export function WeatherPage() {
               {risk ? (
                 <>
                   <StatusIndicator tone={RISK[risk.level].tone} label={risk.level === "ok" ? "Aman untuk terbang" : risk.level === "warn" ? "Perlu waspada" : "Tidak disarankan terbang"} />
-                  {risk.reasons.length > 0 ? <p>{risk.reasons.join(", ")}.</p> : <p className="av-caption">Tidak ada faktor risiko pada slot ini.</p>}
+                  {risk.reasons.length > 0 ? <p>{risk.reasons.join(", ")}.</p> : <p className="av-caption">Tidak ada faktor risiko.</p>}
                 </>
               ) : null}
             </div>
@@ -188,7 +187,7 @@ export function WeatherPage() {
           <span className="av-caption">{weather.slots.length} slot</span>
         </header>
         {weather.slots.length === 0 ? (
-          <p className="av-empty">{loading ? "Memuat prakiraan BMKG" : "Belum ada prakiraan untuk lokasi ini."}</p>
+          <p className="av-empty">{loading ? "Memuat prakiraan" : "Prakiraan tidak tersedia"}</p>
         ) : (
           <div className="av-tablewrap__scroll">
             <table className="av-table">

@@ -14,7 +14,8 @@ export const PART_LABELS: Record<PartKey, string> = {
 };
 
 /*
- * Warna lengan, landing gear, ujung batang, pelat, dan housing mengikuti render CAD.
+ * File STEP tidak membawa warna (semua abu-biru default SolidWorks): warna lengan,
+ * landing gear, ujung batang, pelat, dan housing mengikuti render CAD di "Foto Drone.zip".
  * Seed bomb berwarna tanah (render CAD memakai abu-abu default). Nada merah dan
  * biru diredam sedikit agar tidak tampak seperti mainan.
  */
@@ -42,16 +43,23 @@ function createMaterials() {
       side: DoubleSide,
     }),
     rotor: physical("#e2c39b", 0.5),
+    // Rotor tembus pandang (mode transparan) agar bola di kantong terlihat, seperti render CAD seeder.
+    rotorClear: new MeshPhysicalMaterial({ color: "#e2c39b", roughness: 0.4, transparent: true, opacity: 0.45, depthWrite: false, side: DoubleSide }),
     shaft: new MeshStandardMaterial({ color: "#a9aea9", roughness: 0.28, metalness: 0.85 }),
     seed: new MeshStandardMaterial({ color: "#7c6449", roughness: 0.92 }),
     motor: new MeshStandardMaterial({ color: "#59605c", roughness: 0.4, metalness: 0.6, transparent: true, opacity: 0.55 }),
     // Tanpa pencahayaan: bagian yang diredam tidak boleh ikut menyala dan membentuk bidang terang di close-up.
     ghost: new MeshBasicMaterial({ color: "#8a9a92", transparent: true, opacity: 0.09, depthWrite: false }),
+    // X-ray mode Inspect: cangkang tetap terbaca sebagai bentuk (masih kena cahaya), isinya terlihat.
+    xray: new MeshStandardMaterial({ color: "#a9b8b0", roughness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide }),
   };
 }
 
 export type DroneMaterials = ReturnType<typeof createMaterials>;
-export type MaterialName = Exclude<keyof DroneMaterials, "ghost" | "housingClear">;
+export type MaterialName = Exclude<keyof DroneMaterials, "ghost" | "housingClear" | "rotorClear" | "xray">;
+
+/** Bagian yang menjadi cangkang tembus saat X-ray; mekanisme benih tetap padat agar terlihat dari luar. */
+const XRAY_SHELL: PartKey[] = ["frame", "arms", "landingGear", "seedMagazine", "motors"];
 
 interface DroneLook {
   materials: DroneMaterials;
@@ -59,6 +67,7 @@ interface DroneLook {
   transparentSeeder: boolean;
   /** Indeks lengan yang disorot; lengan lain diredam. null = semua normal. */
   armFocus: number[] | null;
+  xray: boolean;
 }
 
 const LookContext = createContext<DroneLook | null>(null);
@@ -67,40 +76,53 @@ export function DroneLookProvider({
   highlight,
   transparentSeeder,
   armFocus = null,
+  xray = false,
   children,
 }: {
   highlight: PartKey[] | null;
   transparentSeeder: boolean;
   armFocus?: number[] | null;
+  xray?: boolean;
   children: ReactNode;
 }) {
   const materials = useMemo(createMaterials, []);
   useEffect(() => () => Object.values(materials).forEach((material) => material.dispose()), [materials]);
-  const value = useMemo(() => ({ materials, highlight, transparentSeeder, armFocus }), [materials, highlight, transparentSeeder, armFocus]);
+  const value = useMemo(() => ({ materials, highlight, transparentSeeder, armFocus, xray }), [materials, highlight, transparentSeeder, armFocus, xray]);
   return <LookContext.Provider value={value}>{children}</LookContext.Provider>;
 }
 
-/** Material untuk satu bagian: menjadi bayangan tipis saat bagian lain sedang disorot. */
+/**
+ * Material untuk satu bagian. Sorotan (highlight/armFocus) meredam bagian lain menjadi bayangan tipis.
+ * X-ray: cangkang tembus, dan bila ada sorotan, bagian di luar sorotan memakai X-ray, bukan bayangan,
+ * supaya konteks bentuk drone tetap terbaca di mode Inspect.
+ */
 export function usePartMaterials(part: PartKey) {
   const look = useContext(LookContext);
   if (!look) throw new Error("Komponen drone harus berada di dalam DroneLookProvider");
-  const { materials, highlight, transparentSeeder, armFocus } = look;
-  const ghosted = highlight !== null && !highlight.includes(part);
+  const { materials, highlight, transparentSeeder, armFocus, xray } = look;
+  const outside = highlight !== null && !highlight.includes(part);
+  const ghosted = outside && !xray;
+  const dim = xray ? materials.xray : materials.ghost;
+  const dimmed = outside || (highlight === null && xray && XRAY_SHELL.includes(part));
 
   return {
     ghosted,
     get(name: MaterialName): Material {
-      return ghosted ? materials.ghost : materials[name];
+      return dimmed ? dim : materials[name];
     },
     /** Material satu lengan: diredam bila ada sorotan lengan dan lengan ini tidak termasuk. */
     arm(index: number, name: MaterialName): Material {
-      if (ghosted || (armFocus !== null && !armFocus.includes(index))) return materials.ghost;
+      if (dimmed || (armFocus !== null && !armFocus.includes(index))) return dim;
       return materials[name];
     },
     /** Housing seed mechanism: bening bila mode transparan aktif. */
     housing(): Material {
-      if (ghosted) return materials.ghost;
+      if (dimmed) return dim;
       return transparentSeeder ? materials.housingClear : materials.housing;
+    },
+    rotor(): Material {
+      if (dimmed) return dim;
+      return transparentSeeder ? materials.rotorClear : materials.rotor;
     },
   };
 }

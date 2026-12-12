@@ -69,7 +69,7 @@ export function MapPage() {
         <header className="geo-bar">
           <div className="geo-bar__title">
             <h1 className="av-title">Peta misi</h1>
-            <span className="av-caption av-num">{center ? fmtCoord(center.lat, center.lon) : "Posisi GPS belum tersedia"}</span>
+            <span className="av-caption av-num">{center ? fmtCoord(center.lat, center.lon) : "GPS belum tersedia"}</span>
           </div>
           <div className="geo-bar__actions" role="toolbar" aria-label="Kontrol peta">
             <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={showWeather} onClick={() => setShowWeather((value) => !value)}>
@@ -103,7 +103,7 @@ export function MapPage() {
 
           {!center ? (
             <p className="geo-notice" role="status">
-              <StatusIndicator tone="offline" label="Posisi GPS drone belum tersedia. Peta berpusat di titik pantau ITENAS." />
+              <StatusIndicator tone="offline" label="GPS belum tersedia. Peta di titik pantau ITENAS." />
             </p>
           ) : null}
 
@@ -154,7 +154,7 @@ export function MapPage() {
             </h2>
             <StatusIndicator tone={arm.tone} label={arm.label} />
           </header>
-          <p className="geo-mode">{drone ? drone.mode ?? "Mode tidak diketahui" : "Belum ada telemetri"}</p>
+          <p className="geo-mode">{drone ? drone.mode ?? "Mode tidak diketahui" : "Telemetri tidak tersedia"}</p>
           <div className="geo-readouts">
             <Readout label="Ketinggian" value={drone?.alt} unit="m" />
             <Readout label="Kecepatan" value={drone?.speed} unit="m/s" />
@@ -201,7 +201,6 @@ export function MapPage() {
               <dd className="av-num">{latestDrop ? fmtClock(latestDrop.time) : "-"}</dd>
             </div>
           </dl>
-          {points.length === 0 ? <p className="av-caption">Jejak terbang muncul setelah telemetri GPS masuk.</p> : null}
         </section>
 
         {showWeather ? (

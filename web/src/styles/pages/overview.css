@@ -1,169 +1,599 @@
 /* ==========================================================================
-   Overview (main dashboard). Komposisi editorial asimetris:
-   kepala misi melebar, panggung drone di kiri sebagai fokus, peta dan
-   payload di kanan, status sistem dan cuaca di kaki. Data berada di
-   section terbuka, bukan kartu.
+   Overview (Tahap 12): dashboard widget.
+   Header aplikasi (status, ARMED, Stop darurat) tetap di atas; area konten di bawahnya yang digulir.
+   Isi halaman: kepala ringkas, lalu satu grid 12 kolom. Peta dan drone 3D adalah widget biasa.
    ========================================================================== */
+
+/* Header aplikasi tetap di semua lebar: shell setinggi layar, hanya area konten yang digulir.
+   (Halaman lain di bawah 1150 px menggulir seluruh shell; Overview tidak, supaya Stop darurat selalu terlihat.) */
+.av-app.av-shell:has(> .av-main > .ov) {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.av-app .av-main:has(> .ov) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .av-app .ov {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  grid-template-areas:
-    "head head"
-    "stage side"
-    "foot foot";
-  column-gap: var(--av-sp-8);
-  row-gap: var(--av-sp-7);
-  max-width: 1560px;
+  gap: var(--av-sp-5);
+  /* Main adalah kolom flex: tanpa width, margin auto menciutkan halaman ke lebar isinya. */
+  width: 100%;
+  max-width: 1480px;
   margin: 0 auto;
-  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
+  padding: var(--av-sp-2) 0 var(--av-sp-8);
   color: var(--av-text);
 }
 
-/* ---------- Kepala misi ---------- */
+/* ---------- Kepala halaman ----------
+   Tanpa garis bawah: garis atas widget baris pertama sudah memisahkan kepala dari grid.
+   Urutan: judul, aksi operasional, Atur widget. Di layar sempit Atur widget naik ke baris judul. */
 .av-app .ov-head {
-  grid-area: head;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--av-sp-7);
-  padding-bottom: var(--av-sp-6);
-  border-bottom: 1px solid var(--av-line);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--av-sp-3) var(--av-sp-2);
 }
 
 .av-app .ov-head__title {
-  display: grid;
-  gap: var(--av-sp-2);
-  max-width: 68ch;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--av-sp-1) var(--av-sp-4);
+  min-width: 0;
+  margin-right: var(--av-sp-3);
 }
 
-.av-app .ov-head__title p {
+.av-app .ov-head__title h1 {
   margin: 0;
-}
-
-.av-app .ov-head__summary {
-  font-size: var(--av-fs-body-lg);
-  line-height: var(--av-lh-body);
-  color: var(--av-text-2);
 }
 
 .av-app .ov-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: flex-end;
   gap: var(--av-sp-2);
 }
 
-.av-app .ov-actions__drop {
-  display: grid;
-  gap: var(--av-sp-1);
-  justify-items: start;
+/* Atur widget mengubah tampilan, bukan drone: dipisah dari aksi operasional. */
+.av-app .ov-head__edit {
+  margin-left: var(--av-sp-3);
 }
 
-/* ---------- Panggung drone ---------- */
-/* Genangan cahaya lembut di belakang model: menyambung pencahayaan studio ke permukaan halaman. */
-.av-app .ov-stage {
-  grid-area: stage;
-  position: relative;
-  min-height: 620px;
-  border-radius: var(--av-r-lg);
-  background: radial-gradient(ellipse 60% 55% at 50% 58%, var(--av-surface-raised) 0%, var(--av-surface) 55%, var(--av-bg) 100%);
-}
-
-.av-app .ov-stage__model {
-  position: absolute;
-  inset: 64px 0 120px;
-  transition: opacity var(--av-dur-slow) var(--av-ease), filter var(--av-dur-slow) var(--av-ease);
-}
-
-.av-app .ov-stage[data-state="offline"] .ov-stage__model {
-  filter: grayscale(1);
-  opacity: 0.45;
-}
-
-.av-app .ov-stage__state {
-  position: absolute;
-  top: var(--av-sp-6);
-  left: 50%;
-  z-index: 2;
-  max-width: calc(100% - 320px);
+.av-app .ov-alert {
   margin: 0;
   padding: var(--av-sp-2) var(--av-sp-3);
-  border: 1px solid var(--av-line);
+  border-left: 2px solid var(--av-danger);
+  border-radius: 0 var(--av-r-sm) var(--av-r-sm) 0;
+  background: var(--av-danger-soft);
+  color: var(--av-danger-text);
+  font-size: var(--av-fs-body);
+}
+
+/* Bilah mode atur: menempel di atas area gulir supaya Selesai selalu terjangkau. */
+.av-app .ov-editbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-2) var(--av-sp-3);
+  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-2) var(--av-sp-4);
+  border: 1px solid var(--av-line-strong);
   border-radius: var(--av-r-md);
   background: var(--av-surface-raised);
-  transform: translateX(-50%);
+  /* Elevasi 1: isi grid bergulir di bawah bilah ini. */
+  box-shadow: var(--av-shadow-1);
 }
 
-.av-app .ov-stage__state .av-status {
-  white-space: normal;
+.av-app .ov-editbar p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
 }
 
-/* Label melayang: garis atas tipis seperti penanda instrumen. */
-.av-app .ov-float {
-  position: absolute;
-  z-index: 1;
-  min-width: 132px;
-  padding-top: var(--av-sp-2);
+/* ---------- Grid widget ----------
+   12 kolom. Widget bukan kartu: tiap widget diberi garis atas seperti penanda instrumen, jadi ukuran
+   berbeda tetap terbaca sebagai satu permukaan. Kecil 3 kolom, sedang 6, lebar 12. Urutan DOM = urutan
+   visual (tanpa dense) agar Tab tetap logis. */
+.av-app .ov-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--av-sp-7) var(--av-sp-6);
+  align-items: start;
+}
+
+.av-app .ov-w {
+  grid-column: span 3;
+  min-width: 0;
+  padding-top: var(--av-sp-3);
   border-top: 1px solid var(--av-line-strong);
 }
 
-.av-app .ov-float--alt {
-  top: var(--av-sp-6);
-  left: var(--av-sp-6);
-}
+.av-app .ov-w[data-size="m"] { grid-column: span 6; }
+.av-app .ov-w[data-size="l"] { grid-column: span 12; }
 
-.av-app .ov-float--speed {
-  top: var(--av-sp-6);
-  right: var(--av-sp-6);
-  text-align: right;
-}
-
-.av-app .ov-float--speed .av-readout__value {
-  justify-content: flex-end;
-}
-
-.av-app .ov-float--heading {
-  top: 40%;
-  left: var(--av-sp-6);
-  display: flex;
-  align-items: center;
+/* Sedang dan lebar: angka utama di kiri, rincian di kanan. */
+.av-app .ov-w__split {
+  display: grid;
   gap: var(--av-sp-3);
 }
 
-.av-app .ov-float--gps {
-  top: 40%;
-  right: var(--av-sp-6);
-  text-align: right;
+.av-app .ov-w:not([data-size="s"]) .ov-w__split {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--av-sp-6);
 }
 
-.av-app .ov-float--gps .av-readout__value {
-  justify-content: flex-end;
-}
-
-.av-app .ov-float--attitude {
-  bottom: 136px;
-  left: var(--av-sp-6);
+.av-app .ov-w__lead {
   display: grid;
   gap: var(--av-sp-2);
 }
 
-.av-app .ov-attitude {
+.av-app .ov-block {
+  display: grid;
+  align-content: start;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .ov-block > h2 {
+  margin: 0;
+}
+
+.av-app .ov-sectionhead {
   display: flex;
-  gap: var(--av-sp-5);
-  margin: 0;
+  align-items: center;
+  gap: var(--av-sp-3);
+  min-width: 0;
+  min-height: 32px;
 }
 
-.av-app .ov-attitude dt,
-.av-app .ov-pairs dt,
-.av-app .ov-rows dt {
-  font-size: var(--av-fs-caption);
+.av-app .ov-sectionhead h2 {
+  margin: 0 auto 0 0;
+}
+
+/* ---------- Widget media: peta dan drone 3D ----------
+   Bingkai tetap tinggi supaya baris grid tidak melompat saat peta atau model selesai dimuat. */
+.av-app .ov-media {
+  --ov-media-h: 420px;
+}
+
+.av-app .ov-w[data-size="l"] .ov-media {
+  --ov-media-h: 520px;
+}
+
+.av-app .ov-media__frame {
+  position: relative;
+  height: var(--ov-media-h);
+  overflow: hidden;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-sunken);
+}
+
+.av-app .ov-media__meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Keadaan kosong kecil di pojok bingkai, bukan blok besar. */
+.av-app .ov-media__note {
+  position: absolute;
+  bottom: var(--av-sp-3);
+  left: var(--av-sp-3);
+  z-index: 500;
+  max-width: calc(100% - 2 * var(--av-sp-3));
+  margin: 0;
+  padding: var(--av-sp-1) var(--av-sp-3);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+}
+
+.av-app .ov-media__note .av-status {
+  white-space: normal;
+}
+
+.av-app .ov-map .map-container {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Tanpa tile, bidang peta menjadi permukaan cekung yang tenang, bukan kotak abu-abu Leaflet. */
+.av-app .ov-map[data-tiles="failed"] .map-container {
+  background: var(--av-surface-sunken);
+}
+
+/* ---------- Drone 3D ---------- */
+.av-app .ov-model {
+  container: ov-model / inline-size;
+}
+
+.av-app .ov-model__view {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--av-dur-slow) var(--av-ease), filter var(--av-dur-slow) var(--av-ease);
+}
+
+/* Monitor: model tembus pointer supaya gulir dan sentuh di atasnya menggulir halaman. R3F memberi wrapper
+   Canvas pointer-events: auto secara inline, jadi hanya !important yang bisa menimpanya. */
+.av-app .ov-model[data-scene="monitor"] .ov-model__view,
+.av-app .ov-model[data-scene="monitor"] .ov-model__view * {
+  pointer-events: none !important;
+}
+
+.av-app .ov-model[data-scene="inspect"] .ov-model__view {
+  cursor: grab;
+  touch-action: none;
+}
+
+.av-app .ov-model[data-scene="inspect"] .ov-model__view:active {
+  cursor: grabbing;
+}
+
+.av-app .ov-model .av-drone-viewer[data-hover] canvas {
+  cursor: pointer;
+}
+
+.av-app .ov-model__view:focus-visible {
+  outline: 2px solid var(--av-focus);
+  outline-offset: -2px;
+  border-radius: var(--av-r-md);
+}
+
+/* Inspect: bingkai bertepi tegas supaya jelas bahwa pointer kini milik model. */
+.av-app .ov-model[data-scene="inspect"] {
+  border-color: var(--av-line-strong);
+}
+
+.av-app .ov-model[data-state="offline"] .ov-model__view {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+.av-app .ov-model__state {
+  position: absolute;
+  bottom: var(--av-sp-3);
+  left: var(--av-sp-3);
+  max-width: calc(100% - 2 * var(--av-sp-3));
+  margin: 0;
+  padding: var(--av-sp-1) var(--av-sp-3);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+}
+
+.av-app .ov-model__state .av-status {
+  white-space: normal;
+}
+
+/* Inspect: panel komponen bisa menempati bagian bawah bingkai, jadi status telemetri pindah ke kiri atas,
+   di bawah toolbar. */
+.av-app .ov-model[data-scene="inspect"] .ov-model__state {
+  top: calc(var(--av-sp-3) + 64px);
+  bottom: auto;
+  max-width: min(260px, calc(100% - 2 * var(--av-sp-3)));
+}
+
+/* Layar penuh: panggung model sendiri dengan latar halaman. */
+.av-app .ov-model:fullscreen {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--av-bg);
+}
+
+/* Toolbar: Monitor = satu tombol di pojok kanan atas; Inspect = kontrol tampilan di tengah atas. */
+.av-app .ov-model__tools {
+  position: absolute;
+  top: var(--av-sp-3);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-1);
+  max-width: calc(100% - 2 * var(--av-sp-3));
+  padding: var(--av-sp-1);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  box-shadow: var(--av-shadow-1);
+  transform: translateX(-50%);
+}
+
+.av-app .ov-model[data-scene="monitor"] .ov-model__tools {
+  right: var(--av-sp-3);
+  left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.av-app .ov-model__enter {
+  gap: var(--av-sp-2);
+}
+
+/* Tombol kontrol 3D: ikon dengan label terlihat di bawahnya (tooltip tidak ada di layar sentuh). */
+.av-app .ov-tool {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: var(--av-sp-1) var(--av-sp-2);
+  border: 0;
+  border-radius: var(--av-r-sm);
+  background: transparent;
   color: var(--av-text-2);
+  font: inherit;
+  cursor: pointer;
 }
 
-.av-app .ov-attitude dd {
+.av-app .ov-tool__label {
+  font-size: var(--av-fs-micro);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.av-app .ov-tool:hover:not(:disabled) {
+  background: var(--av-surface-sunken);
+  color: var(--av-text);
+}
+
+.av-app .ov-tool:focus-visible {
+  outline: 2px solid var(--av-focus);
+  outline-offset: 1px;
+}
+
+.av-app .ov-tool:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.av-app .ov-tool[aria-pressed="true"] {
+  background: var(--av-surface-sunken);
+  color: var(--av-text);
+  box-shadow: inset 0 0 0 1px var(--av-line-strong);
+}
+
+.av-app .ov-model__sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--av-sp-1);
+  background: var(--av-line);
+}
+
+/* Layar sentuh: zoom lewat cubit, tombol zoom hanya memakan ruang. */
+@media (pointer: coarse) {
+  .av-app .ov-tool--fine {
+    display: none;
+  }
+}
+
+/* Label output motor di ujung lengan (hanya bila posisi motor terverifikasi). */
+.av-app .ov-armtag {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  column-gap: var(--av-sp-1);
+  row-gap: 2px;
+  align-items: baseline;
+  padding: 2px var(--av-sp-2) 4px;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-sm);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font-size: var(--av-fs-micro);
+  white-space: nowrap;
+}
+
+.av-app .ov-armtag__id {
+  color: var(--av-text-2);
+  font-weight: 600;
+}
+
+.av-app .ov-armtag__bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--av-surface-sunken);
+  overflow: hidden;
+}
+
+.av-app .ov-armtag__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--av-primary);
+}
+
+/* Panel komponen mode Inspect: kartu di sisi kanan bingkai model. */
+.av-app .ov-inspect {
+  position: absolute;
+  top: calc(var(--av-sp-3) + 64px);
+  right: var(--av-sp-3);
+  z-index: 2;
+  display: grid;
+  gap: var(--av-sp-3);
+  width: min(300px, 42%);
+  /* max-height diatur DroneStage dari tinggi bingkai. */
+  overflow-y: auto;
+  padding: var(--av-sp-3) var(--av-sp-4) var(--av-sp-4);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  box-shadow: var(--av-shadow-1);
+}
+
+.av-app .ov-inspect__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.av-app .ov-inspect__head h2 {
   margin: 0;
-  font: 600 var(--av-fs-body-lg) / 1.2 var(--av-font-display);
+}
+
+.av-app .ov-inspect__list,
+.av-app .ov-inspect__arms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-1);
+}
+
+.av-app .ov-inspect__chip,
+.av-app .ov-inspect__arms button {
+  min-height: 32px;
+  padding: 0 var(--av-sp-3);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-sm);
+  background: transparent;
+  color: var(--av-text-2);
+  font: inherit;
+  font-size: var(--av-fs-caption);
+  cursor: pointer;
+}
+
+.av-app .ov-inspect__chip:hover,
+.av-app .ov-inspect__arms button:hover {
+  border-color: var(--av-line-strong);
+  color: var(--av-text);
+}
+
+.av-app .ov-inspect__chip[aria-pressed="true"],
+.av-app .ov-inspect__arms button[aria-pressed="true"] {
+  border-color: var(--av-primary);
+  background: var(--av-primary);
+  color: var(--av-on-primary);
+}
+
+.av-app .ov-inspect__chip:focus-visible,
+.av-app .ov-inspect__arms button:focus-visible {
+  outline: 2px solid var(--av-focus);
+  outline-offset: 2px;
+}
+
+.av-app .ov-inspect__body {
+  display: grid;
+  gap: var(--av-sp-2);
+  padding-top: var(--av-sp-3);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .ov-inspect__body p {
+  margin: 0;
+}
+
+.av-app .ov-inspect__title {
+  font: 600 var(--av-fs-title) / 1.25 var(--av-font-display);
+}
+
+.av-app .ov-inspect__hint,
+.av-app .ov-inspect__note {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .av-app .ov-inspect .av-iconbtn,
+  .av-app .ov-inspect__chip,
+  .av-app .ov-inspect__arms button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Bingkai model sempit (widget sedang di tablet atau seluler): panel komponen menempel di bawah.
+   720 px = DOCK di DroneStage.tsx. */
+@container ov-model (max-width: 720px) {
+  .av-app .ov-inspect {
+    top: auto;
+    right: var(--av-sp-3);
+    bottom: var(--av-sp-3);
+    left: var(--av-sp-3);
+    gap: var(--av-sp-2);
+    width: auto;
+    padding: var(--av-sp-2) var(--av-sp-3) var(--av-sp-3);
+  }
+
+  /* Satu baris chip yang bisa digeser: ruang dipakai untuk model dan rincian, bukan daftar. */
+  .av-app .ov-inspect__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .av-app .ov-inspect__chip {
+    flex: none;
+  }
+
+  .av-app .ov-inspect__hint {
+    display: none;
+  }
+
+  .av-app .ov-inspect__head {
+    min-height: 0;
+  }
+}
+
+/* Bingkai sangat sempit: tujuh tombol berlabel tidak muat; zoom tetap lewat cubit, roda, dan +/-. */
+@container ov-model (max-width: 560px) {
+  .av-app .ov-model__tools {
+    gap: 0;
+  }
+
+  .av-app .ov-model__sep,
+  .av-app .ov-tool--fine {
+    display: none;
+  }
+
+  .av-app .ov-tool {
+    min-width: 44px;
+    padding: var(--av-sp-1);
+  }
+
+  /* Tombol keluar tetap paling mudah dijangkau: dipisah sedikit dari kontrol tampilan. */
+  .av-app .ov-model__done {
+    min-height: 44px;
+    margin-left: var(--av-sp-1);
+  }
+}
+
+/* ---------- Penerbangan ---------- */
+.av-app .ov-flight {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-4) var(--av-sp-5);
+}
+
+.av-app .ov-w[data-size="m"] .ov-flight {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.av-app .ov-flight__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
+  min-width: 0;
+}
+
+.av-app .ov-w[data-size="s"] .ov-compass {
+  display: none;
 }
 
 .av-app .ov-compass {
@@ -187,34 +617,74 @@
   fill: var(--av-accent);
 }
 
-/* ---------- Motor ---------- */
-.av-app .ov-motors {
-  position: absolute;
-  right: var(--av-sp-6);
-  bottom: var(--av-sp-5);
-  left: var(--av-sp-6);
+/* ---------- Isi widget data ---------- */
+.av-app .ov-pairs--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.av-app .ov-rows--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--av-sp-6);
+}
+
+.av-app .ov-drops {
   display: grid;
   gap: var(--av-sp-2);
-  padding-top: var(--av-sp-3);
-  border-top: 1px solid var(--av-line);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.av-app .ov-motors__head,
-.av-app .ov-sectionhead {
+.av-app .ov-drops li {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--av-sp-3);
-  min-width: 0;
+  padding-bottom: var(--av-sp-2);
+  border-bottom: 1px solid var(--av-line);
 }
 
-.av-app .ov-motors__head .av-label {
-  margin-right: auto;
+.av-app .ov-drops__error {
+  display: grid;
+  gap: var(--av-sp-1);
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-left: 2px solid var(--av-warn-edge);
+  background: var(--av-warn-soft);
+  border-radius: 0 var(--av-r-sm) var(--av-r-sm) 0;
+}
+
+.av-app .ov-drops__error p {
+  margin: 0;
+}
+
+.av-app .ov-power__eta {
+  font: 600 var(--av-fs-title) / 1.2 var(--av-font-display);
+}
+
+.av-app .ov-power__rows dd small {
+  margin-left: var(--av-sp-2);
+  font-size: var(--av-fs-caption);
+  font-weight: 400;
+  color: var(--av-text-2);
+}
+
+.av-app .ov-drops__time {
+  font: 600 var(--av-fs-body-lg) / 1 var(--av-font-display);
+}
+
+.av-app .ov-w .chart-empty {
+  display: grid;
+  place-items: center;
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+  border: 1px dashed var(--av-line);
+  border-radius: var(--av-r-md);
 }
 
 .av-app .ov-motors__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--av-sp-5);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--av-sp-4) var(--av-sp-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -240,14 +710,39 @@
 .av-app .ov-motors__pct {
   grid-area: pct;
   justify-self: end;
-  font: 600 var(--av-fs-body) / 1 var(--av-font-display);
+  font: 600 var(--av-fs-body-lg) / 1 var(--av-font-display);
 }
 
 .av-app .ov-motors__list .ov-meter {
   grid-area: meter;
 }
 
-/* ---------- Meter ---------- */
+/* Kecil: daftar angka tanpa meter. Lebar: empat kolom dengan PWM. */
+.av-app .ov-motors__list[data-size="s"] {
+  gap: var(--av-sp-2) var(--av-sp-4);
+}
+
+.av-app .ov-motors__list[data-size="s"] li {
+  grid-template-areas: "id pct";
+  padding-bottom: var(--av-sp-1);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .ov-motors__list[data-size="l"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.av-app .ov-motors__list[data-size="l"] li {
+  grid-template-areas:
+    "id pct"
+    "meter meter"
+    "pwm pwm";
+}
+
+.av-app .ov-motors__pwm {
+  grid-area: pwm;
+}
+
 .av-app .ov-meter {
   display: block;
   height: 4px;
@@ -268,70 +763,6 @@
 .av-app .ov-meter--power[data-tone="warn"] > span { background: var(--av-warn); }
 .av-app .ov-meter--power[data-tone="danger"] > span { background: var(--av-danger); }
 
-/* ---------- Kolom kanan ---------- */
-.av-app .ov-side {
-  grid-area: side;
-  display: grid;
-  grid-template-rows: minmax(340px, 1fr) auto;
-  gap: var(--av-sp-7);
-  min-width: 0;
-}
-
-.av-app .ov-sectionhead h2 {
-  margin: 0 auto 0 0;
-}
-
-.av-app .ov-map {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--av-sp-3);
-  min-width: 0;
-}
-
-.av-app .ov-map__view {
-  position: relative;
-  min-height: 300px;
-  overflow: hidden;
-  border: 1px solid var(--av-line);
-  border-radius: var(--av-r-lg);
-}
-
-.av-app .ov-map .map-container {
-  height: 100%;
-  min-height: 300px;
-  border: 0;
-  border-radius: 0;
-}
-
-.av-app .ov-map__note {
-  position: absolute;
-  bottom: var(--av-sp-3);
-  left: var(--av-sp-3);
-  z-index: 500;
-  margin: 0;
-  padding: var(--av-sp-1) var(--av-sp-2);
-  border-radius: var(--av-r-sm);
-  background: var(--av-surface-raised);
-}
-
-.av-app .ov-split {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.av-app .ov-split > .ov-block + .ov-block {
-  padding-left: var(--av-sp-6);
-  margin-left: var(--av-sp-6);
-  border-left: 1px solid var(--av-line);
-}
-
-.av-app .ov-block {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-3);
-  min-width: 0;
-}
-
 .av-app .ov-figure {
   display: flex;
   flex-wrap: wrap;
@@ -341,17 +772,35 @@
 }
 
 .av-app .ov-figure .av-display {
-  font-size: 44px;
+  font-size: 40px;
 }
 
 .av-app .ov-figure[data-tone="warn"] .av-display { color: var(--av-warn-text); }
 .av-app .ov-figure[data-tone="danger"] .av-display { color: var(--av-danger-text); }
 .av-app .ov-figure[data-tone="offline"] .av-display { color: var(--av-offline-text); }
 
+.av-app .ov-attitude {
+  display: flex;
+  gap: var(--av-sp-5);
+  margin: 0;
+}
+
+.av-app .ov-attitude dt,
+.av-app .ov-pairs dt,
+.av-app .ov-rows dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .ov-attitude dd {
+  margin: 0;
+  font: 600 var(--av-fs-body-lg) / 1.2 var(--av-font-display);
+}
+
 .av-app .ov-pairs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--av-sp-3) var(--av-sp-5);
+  gap: var(--av-sp-3) var(--av-sp-4);
   margin: 0;
 }
 
@@ -368,16 +817,6 @@
   color: var(--av-text-2);
 }
 
-/* ---------- Kaki: status sistem dan cuaca ---------- */
-.av-app .ov-foot {
-  grid-area: foot;
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--av-sp-8);
-  padding-top: var(--av-sp-6);
-  border-top: 1px solid var(--av-line);
-}
-
 .av-app .ov-rows {
   display: grid;
   margin: 0;
@@ -388,122 +827,219 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--av-sp-3);
-  min-height: 40px;
+  min-height: 36px;
   border-bottom: 1px solid var(--av-line);
 }
 
-/* ---------- Tablet ---------- */
-@media (max-width: 1199px) {
-  .av-app .ov {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "head"
-      "stage"
-      "side"
-      "foot";
-  }
+/* ---------- Mode atur widget ---------- */
+/* Tanpa goyang ala iOS (MOTION 1): mode atur ditandai baris alat dan isi yang diredam. */
+.av-app .ov-grid[data-editing] .ov-w {
+  padding: var(--av-sp-2) var(--av-sp-3) var(--av-sp-3);
+  border: 1px dashed var(--av-line-strong);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface);
+}
 
-  .av-app .ov-stage {
-    min-height: 560px;
-  }
+.av-app .ov-grid[data-editing] .ov-w__body {
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}
 
-  .av-app .ov-side {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto;
-    align-items: start;
-  }
+/* Baris alat sudah menamai widget; judul dan tautan di pratinjau hanya akan mengulang. */
+.av-app .ov-grid[data-editing] .ov-w__body .ov-block > .ov-sectionhead,
+.av-app .ov-grid[data-editing] .ov-w__body .ov-block > h2 {
+  display: none;
+}
 
-  .av-app .ov-map__view,
-  .av-app .ov-map .map-container {
-    min-height: 360px;
-  }
+/* Item yang diangkat: tepi solid forest (warna aksi utama, bukan oranye yang dipesan untuk drone)
+   dan elevasi 2 karena item benar-benar melayang di atas widget lain selama diseret. */
+.av-app .ov-w[data-dragging] {
+  position: relative;
+  z-index: 2;
+  border-style: solid;
+  border-color: var(--av-primary);
+  box-shadow: var(--av-shadow-2);
+}
 
-  .av-app .ov-split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--av-sp-5);
-  }
+.av-app .ov-w__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* Di kolom sempit tombol yang turun baris tetap di sisi kanan, sejajar kontrol lain. */
+  justify-content: flex-end;
+  gap: var(--av-sp-2);
+  margin-bottom: var(--av-sp-3);
+}
 
-  .av-app .ov-split > .ov-block + .ov-block {
-    margin-left: 0;
-    padding-left: 0;
-    padding-top: var(--av-sp-5);
-    border-left: 0;
-    border-top: 1px solid var(--av-line);
-  }
+.av-app .ov-w__grip {
+  display: inline-grid;
+  place-items: center;
+  width: var(--av-control-h);
+  height: var(--av-control-h);
+  padding: 0;
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-raised);
+  color: var(--av-text-2);
+  cursor: grab;
+  /* Seret dari pegangan tidak boleh memicu gulir atau zoom halaman di layar sentuh. */
+  touch-action: none;
+}
 
-  .av-app .ov-foot {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: var(--av-sp-6);
+.av-app .ov-w__grip:hover {
+  color: var(--av-text);
+  background: var(--av-hover-wash);
+}
+
+.av-app .ov-w[data-dragging] .ov-w__grip {
+  cursor: grabbing;
+  color: var(--av-text);
+}
+
+.av-app .ov-w__name {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+.av-app .ov-w__sizes {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-md);
+}
+
+.av-app .ov-w__sizes button {
+  min-width: 36px;
+  min-height: 32px;
+  padding: 0 var(--av-sp-2);
+  border: 0;
+  background: transparent;
+  color: var(--av-text-2);
+  font: 600 var(--av-fs-caption) / 1 var(--av-font-body);
+  cursor: pointer;
+}
+
+.av-app .ov-w__sizes button + button {
+  border-left: 1px solid var(--av-line-strong);
+}
+
+.av-app .ov-w__sizes button:hover {
+  background: var(--av-hover-wash);
+}
+
+.av-app .ov-w__sizes button[aria-pressed="true"] {
+  background: var(--av-primary);
+  color: var(--av-on-primary);
+}
+
+.av-app .ov-w__lock {
+  padding: 0 var(--av-sp-2);
+}
+
+@media (pointer: coarse) {
+  .av-app .ov-w__sizes button {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 
-/* ---------- Seluler: label melayang menjadi grid di bawah model ---------- */
-@media (max-width: 760px) {
-  .av-app .ov {
-    row-gap: var(--av-sp-6);
-    padding: 0 0 var(--av-sp-7);
+.av-app .ov-tray {
+  display: grid;
+  gap: var(--av-sp-3);
+  margin-top: var(--av-sp-7);
+  padding-top: var(--av-sp-4);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .ov-tray h2,
+.av-app .ov-tray p {
+  margin: 0;
+}
+
+.av-app .ov-tray ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .ov-tray li {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
+  padding: var(--av-sp-1) var(--av-sp-1) var(--av-sp-1) var(--av-sp-3);
+  border: 1px dashed var(--av-line-strong);
+  border-radius: var(--av-r-md);
+}
+
+/* ---------- Tablet: dua kolom. Kecil = satu kolom, sedang dan lebar = penuh. ---------- */
+@media (max-width: 1199px) {
+  .av-app .ov-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .av-app .ov-head {
-    flex-direction: column;
-    align-items: stretch;
+  .av-app .ov-w { grid-column: span 1; }
+  .av-app .ov-w[data-size="m"],
+  .av-app .ov-w[data-size="l"] { grid-column: 1 / -1; }
+
+  .av-app .ov-media,
+  .av-app .ov-w[data-size="l"] .ov-media {
+    --ov-media-h: 420px;
+  }
+}
+
+/* ---------- Seluler: satu kolom; ukuran tetap mengubah komposisi isi widget ---------- */
+@media (max-width: 760px) {
+  .av-app .ov {
     gap: var(--av-sp-4);
+    padding-top: 0;
+  }
+
+  .av-app .ov-head__edit {
+    order: 1;
+    margin-left: 0;
   }
 
   .av-app .ov-actions {
-    justify-content: flex-start;
+    order: 2;
+    width: 100%;
   }
 
-  .av-app .ov-stage {
-    display: grid;
+  .av-app .ov-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--av-sp-6);
+  }
+
+  .av-app .ov-w,
+  .av-app .ov-w[data-size] { grid-column: 1 / -1; }
+
+  .av-app .ov-w:not([data-size="s"]) .ov-w__split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-3);
+  }
+
+  .av-app .ov-media,
+  .av-app .ov-w[data-size="l"] .ov-media {
+    --ov-media-h: 340px;
+  }
+
+  /* Drone butuh tinggi lebih: toolbar dan panel komponen berbagi bingkai yang sama dengan model. */
+  .av-app .ov-w[data-widget="drone"] .ov-media {
+    --ov-media-h: 420px;
+  }
+
+  .av-app .ov-w[data-size="m"] .ov-flight {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--av-sp-4);
-    min-height: 0;
-    padding: var(--av-sp-4);
   }
 
-  .av-app .ov-stage__model {
-    position: relative;
-    inset: auto;
-    grid-column: 1 / -1;
-    height: 280px;
-  }
-
-  .av-app .ov-stage__state,
-  .av-app .ov-float,
-  .av-app .ov-motors {
-    position: static;
-    transform: none;
-    max-width: none;
-    text-align: left;
-  }
-
-  .av-app .ov-stage__state,
-  .av-app .ov-float--attitude,
-  .av-app .ov-motors {
-    grid-column: 1 / -1;
-  }
-
-  .av-app .ov-stage__state {
-    order: -1;
-  }
-
-  .av-app .ov-float {
-    min-width: 0;
-  }
-
-  .av-app .ov-float--speed .av-readout__value,
-  .av-app .ov-float--gps .av-readout__value {
-    justify-content: flex-start;
-  }
-
-  .av-app .ov-motors__list {
+  .av-app .ov-motors__list[data-size="l"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--av-sp-3) var(--av-sp-5);
   }
 
-  .av-app .ov-side,
-  .av-app .ov-foot {
+  .av-app .ov-rows--two {
     grid-template-columns: minmax(0, 1fr);
   }
 }

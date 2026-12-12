@@ -51,7 +51,7 @@ describe("design system dashboard", () => {
 
   it.each([css, ...pageCss])("semua selector berada di bawah .av-app agar landing tidak terpengaruh", (source) => {
     const selectors = source
-      .replace(/@media[^{]+\{/g, "")
+      .replace(/@(media|container)[^{]+\{/g, "")
       .split("}")
       .map((chunk) => chunk.split("{")[0].trim())
       .filter(Boolean);

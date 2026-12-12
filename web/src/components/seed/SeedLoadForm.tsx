@@ -36,7 +36,7 @@ export function SeedLoadForm() {
           Jumlah benih dimuat
         </label>
         <input id="seed-loaded" className="av-input" type="number" min={0} inputMode="numeric" value={loaded} onChange={(e) => setLoaded(e.target.value)} aria-invalid={error ? true : undefined} />
-        <span className="av-field__hint">Memuat ulang mengganti jumlah dimuat dan mereset hitungan ditebar.</span>
+        <span className="av-field__hint">Mereset hitungan ditebar.</span>
       </div>
       {error ? <p className="av-field__error">{ERROR_TEXT[error] ?? error}</p> : null}
       <Button variant="primary" onClick={() => void save()} loading={busy}>

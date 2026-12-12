@@ -134,22 +134,6 @@
   white-space: normal;
 }
 
-.av-app .tm-steps {
-  display: grid;
-  gap: var(--av-sp-3);
-  margin: var(--av-sp-2) 0 0;
-  padding: var(--av-sp-4) 0 0 var(--av-sp-5);
-  border-top: 1px solid var(--av-line);
-}
-
-.av-app .tm-steps li {
-  padding-left: var(--av-sp-1);
-}
-
-.av-app .tm-steps li b {
-  display: block;
-}
-
 /* ---------- Output aktual ---------- */
 .av-app .tm-output {
   grid-area: output;

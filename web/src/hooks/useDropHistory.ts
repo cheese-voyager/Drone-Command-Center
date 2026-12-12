@@ -16,16 +16,17 @@ export function useDropHistory(lastDrop: DropRecord | null) {
       return;
     }
     resetDrops();
+    useDroneStore.setState({ dropsStatus: "loading" });
     let cancelled = false;
     fetchDrops(backendUrl.apiUrl)
       .then((old) => {
         if (!cancelled) {
-          useDroneStore.setState({ drops: old });
+          useDroneStore.setState({ drops: old, dropsStatus: "ok" });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          useDroneStore.setState({ drops: [] });
+          useDroneStore.setState({ drops: [], dropsStatus: "error" });
         }
       });
     return () => {

@@ -102,7 +102,7 @@ export function MapDetailPage() {
           className="grid-2"
           items={[
             { label: "Koordinat", value: fmtCoord(status?.lat ?? null, status?.lon ?? null) },
-            { label: "Drop tercatat", value: `${drops.length} titik`, sub: "GET /drops + MQTT" },
+            { label: "Drop tercatat", value: `${drops.length} titik`, sub: "Backend, MQTT" },
           ]}
         />
       </Card>
@@ -140,7 +140,7 @@ export function MapDetailPage() {
         )}
       </Card>
 
-      <Card title="Semua titik drop" meta="GET/drops + MQTT, 12 terbaru">
+      <Card title="Semua titik drop" meta="Backend, MQTT · 12 terbaru">
         {drops.length === 0 ? (
           <DetailEmpty>Belum ada drop benih.</DetailEmpty>
         ) : (

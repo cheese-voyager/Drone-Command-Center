@@ -35,7 +35,6 @@ export function FlightHistoryPage() {
     <div className="fh">
       <header className="fh-head">
         <div className="fh-head__title">
-          <p className="av-label">Analitik · sesi tersimpan di browser ini</p>
           <h1 className="av-heading">Riwayat terbang</h1>
         </div>
         <div className="fh-head__actions">
@@ -73,10 +72,8 @@ export function FlightHistoryPage() {
           <h2 id="fh-empty-title" className="av-title">
             Belum ada sesi terbang tersimpan
           </h2>
-          <p>Sesi tercatat otomatis saat drone armed dan telemetri GPS masuk ke dashboard yang sedang terbuka. Sesi di bawah 5 detik diabaikan.</p>
-          <p className="av-caption">
-            Riwayat disimpan di browser ini (localStorage, maksimal 40 sesi). Perangkat lain atau browser lain tidak melihat riwayat yang sama, dan backend belum menyimpan riwayat terbang.
-          </p>
+          <p>Sesi tercatat otomatis saat drone armed dan GPS aktif. Sesi di bawah 5 detik diabaikan.</p>
+          <p className="av-caption">Disimpan di browser ini (maksimal 40 sesi), tidak di backend.</p>
         </section>
       ) : (
         <div className="fh-body">

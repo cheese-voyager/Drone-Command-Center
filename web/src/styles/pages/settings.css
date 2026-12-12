@@ -102,6 +102,19 @@
   gap: 2px;
 }
 
+.av-app .cfg-widgets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 var(--av-sp-5);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.av-app .cfg-widgets legend {
+  margin-bottom: var(--av-sp-2);
+}
+
 .av-app .cfg-radios {
   display: flex;
   flex-wrap: wrap;

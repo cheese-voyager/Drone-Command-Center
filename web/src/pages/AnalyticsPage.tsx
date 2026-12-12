@@ -44,7 +44,6 @@ export function AnalyticsPage() {
     <div className="an">
       <header className="an-head">
         <div className="an-head__title">
-          <p className="av-label">Analitik · historis</p>
           <h1 className="av-heading">Pengolahan data</h1>
         </div>
         <div className="av-segmented" role="group" aria-label="Periode">
@@ -61,10 +60,7 @@ export function AnalyticsPage() {
           Ketersediaan data
         </h2>
         <StatusIndicator tone="offline" label="Pengolahan historis di backend belum tersedia" />
-        <p>
-          Backend belum menyimpan telemetri per waktu, jadi angka di bawah hanya berasal dari dua sumber nyata: titik drop yang
-          disimpan backend, dan sesi terbang yang tercatat di browser ini. Sumber setiap angka ditulis di sampingnya.
-        </p>
+        <p>Angka berasal dari titik drop di backend dan sesi terbang di browser ini.</p>
         <p className="av-caption">
           Rentang: <span className="av-num">{fmtDateTime(summary.from / 1000)}</span> sampai <span className="av-num">{fmtDateTime(summary.to / 1000)}</span>
           {" · "}Pembaruan terakhir: <span className="av-num">{summary.lastUpdate === null ? "tidak ada data di periode ini" : fmtDateTime(summary.lastUpdate / 1000)}</span>
@@ -80,7 +76,7 @@ export function AnalyticsPage() {
         <div className="an-figure">
           <span className="av-label">Jumlah penjatuhan</span>
           <span className="an-figure__value av-num">{summary.drops}</span>
-          <span className="av-caption">sumber: backend GET /drops{backendOnline ? "" : " (backend offline, data mungkin belum dimuat)"}</span>
+          <span className="av-caption">sumber: backend{backendOnline ? "" : " (offline, data mungkin belum dimuat)"}</span>
         </div>
         <div className="an-figure">
           <span className="av-label">Sesi terbang</span>
@@ -171,11 +167,11 @@ export function AnalyticsPage() {
           </li>
           <li>
             <b>Data lintas perangkat dan lebih dari 40 sesi</b>
-            <span className="av-caption">Sesi terbang disimpan di localStorage browser ini saja.</span>
+            <span className="av-caption">Sesi terbang hanya tersimpan di browser ini.</span>
           </li>
         </ul>
         <p className="av-caption">
-          Kebutuhan integrasi dicatat di <code>docs/historical-processing-integration.md</code>. Lihat juga <Link to="/flights">riwayat terbang</Link>.
+          Lihat <Link to="/flights">riwayat terbang</Link>.
         </p>
       </section>
     </div>

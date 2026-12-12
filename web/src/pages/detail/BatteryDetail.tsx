@@ -17,7 +17,7 @@ export function BatteryDetailPage() {
 
   return (
     <div className="av-detail__grid">
-      <Card title="Baterai saat ini" meta="MQTT /status" className="av-panel--wide">
+      <Card title="Baterai saat ini" meta="MQTT" className="av-panel--wide">
         {!battery ? (
           <DetailEmpty>Menunggu data baterai.</DetailEmpty>
         ) : (

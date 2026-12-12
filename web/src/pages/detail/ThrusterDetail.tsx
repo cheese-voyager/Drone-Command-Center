@@ -12,7 +12,7 @@ export function ThrusterDetailPage() {
 
   return (
     <div className="av-detail__grid">
-      <Card title="Status pengaman" meta="MQTT /status">
+      <Card title="Status pengaman" meta="MQTT">
         <DetailMetrics
           className="grid-2"
           items={[

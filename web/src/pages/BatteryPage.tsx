@@ -23,7 +23,6 @@ export function BatteryPage() {
     <div className="bt">
       <header className="bt-head">
         <div className="bt-head__title">
-          <p className="av-label">Perangkat · daya</p>
           <h1 className="av-heading">Baterai dan daya</h1>
         </div>
         <div className="bt-head__actions">
@@ -39,13 +38,13 @@ export function BatteryPage() {
 
       {battery?.low ? (
         <p className="bt-alert" role="alert">
-          <StatusIndicator tone="danger" label={`Baterai rendah: sisa ${fmtNumber(percent, 0)}% di bawah batas aman. Segera kembali dan mendarat.`} />
+          <StatusIndicator tone="danger" label={`Baterai rendah: sisa ${fmtNumber(percent, 0)}%. Segera kembali dan mendarat.`} />
         </p>
       ) : null}
 
       <section className="bt-hero" data-tone={tone} aria-labelledby="bt-hero-title">
         <h2 id="bt-hero-title" className="av-label">
-          Sisa kapasitas
+          Sisa
         </h2>
         <p className="bt-percent">
           <span className="av-num">{percent === null ? "-" : Math.round(percent)}</span>
@@ -56,17 +55,15 @@ export function BatteryPage() {
             <span className="bt-capacity__left" style={{ width: `${percent === null ? 0 : Math.max(0, Math.min(100, percent))}%` }} />
           </div>
           <div className="bt-capacity__scale av-caption av-num">
-            <span>{battery ? `${fmtNumber(battery.remaining_mah, 0)} mAh tersisa` : "Belum ada data baterai"}</span>
+            <span>{battery ? `${fmtNumber(battery.remaining_mah, 0)} mAh tersisa` : "Data tidak tersedia"}</span>
             <span>{battery ? `dari ${fmtNumber(battery.capacity_mah, 0)} mAh` : ""}</span>
           </div>
         </div>
         <p className="bt-flight">
-          <span className="av-label">Estimasi waktu terbang</span>
+          <span className="av-label">Estimasi terbang</span>
           <span className="bt-flight__value av-num">{fmtMinutes(battery?.estimated_minutes_left)}</span>
         </p>
-        <p className="av-caption">
-          Persentase dan estimasi dihitung backend dari arus terukur dikali waktu terhadap kapasitas yang diisi manual, bukan dari sel baterai.
-        </p>
+        <p className="av-caption">Estimasi backend dari arus terukur dan kapasitas manual, bukan dari sel baterai.</p>
       </section>
 
       <div className="bt-mid">
@@ -94,7 +91,7 @@ export function BatteryPage() {
       <section className="bt-group bt-computed" aria-labelledby="bt-computed-title">
         <header className="bt-group__head">
           <h2 id="bt-computed-title" className="av-label">
-            Dihitung dan estimasi
+            Estimasi
           </h2>
           <span className="av-caption">backend</span>
         </header>

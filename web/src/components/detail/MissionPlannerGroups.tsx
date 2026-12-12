@@ -102,7 +102,6 @@ export function MissionPlannerGroups() {
       <Card title="Mission Planner" meta="Telemetri terolah" className="av-panel--wide">
         <div className="mp-empty">
           <b>Menunggu data Mission Planner</b>
-          <span>Data Pixhawk akan dirangkum otomatis di sini.</span>
         </div>
       </Card>
     );

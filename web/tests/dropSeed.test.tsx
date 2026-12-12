@@ -46,7 +46,7 @@ describe("halaman drop benih", () => {
     useDroneStore.setState({ status, send: send as never });
     renderPage(<DropControlPage />);
 
-    expect(screen.getByText("Belum ada perintah drop di sesi ini.")).toBeInTheDocument();
+    expect(screen.getByText("Belum ada pengiriman.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Drop sekarang" }));
     expect(send).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Jalankan drop" }));
@@ -88,15 +88,15 @@ describe("halaman benih", () => {
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText("70%")).toBeInTheDocument();
-    expect(screen.getByText(/bukan dari sensor/)).toBeInTheDocument();
-    expect(screen.getByText(/Ini bukan jumlah atau posisi benih sebenarnya/)).toBeInTheDocument();
+    expect(screen.getByText(/bukan sensor magazine/)).toBeInTheDocument();
+    expect(screen.getByText(/bukan posisi benih/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Muat benih" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ekspor PDF" })).toBeInTheDocument();
   });
 
   it("tanpa data tidak menampilkan angka", () => {
     renderPage(<SeedPage />);
-    expect(screen.getByText("belum ada data benih")).toBeInTheDocument();
+    expect(screen.getByText("data tidak tersedia")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Kapasitas belum diketahui" })).toBeInTheDocument();
   });
 });
