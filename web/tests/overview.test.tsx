@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { batteryTone, gpsTone, seedRatio } from "../src/pages/overview/overviewText";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { useDroneStore } from "../src/store/droneStore";
+import { useSettingsStore } from "../src/store/settingsStore";
+import { OVERVIEW_WIDGETS, visibleWidgets } from "../src/pages/overview/widgets";
 import type { DroneStatus } from "../src/types";
 
 // Leaflet butuh ResizeObserver dan SVG renderer yang tidak ada di jsdom; peta asli dicek di browser.
@@ -39,6 +41,7 @@ const status = {
 } as DroneStatus;
 
 beforeEach(() => {
+  useSettingsStore.setState({ overviewHidden: [] });
   useDroneStore.setState({ status: null, stale: false, error: null, client: null, backendOnline: false, connecting: false, lastStatusAt: 0 });
 });
 
@@ -114,7 +117,7 @@ describe("halaman overview", () => {
     expect(screen.getByText("28")).toBeInTheDocument();
     expect(screen.getByText("15.8 V")).toBeInTheDocument();
     expect(screen.getByText("18 mnt")).toBeInTheDocument();
-    const attitude = screen.getByText("Attitude IMU").parentElement!;
+    const attitude = screen.getByRole("region", { name: "Attitude IMU" });
     expect(within(attitude).getByText("2.5°")).toBeInTheDocument();
     expect(within(attitude).getByText("-1.2°")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Drop sekarang" })).toBeInTheDocument();
@@ -136,5 +139,52 @@ describe("halaman overview", () => {
     expect(screen.getByText("Belum ada data motor.")).toBeInTheDocument();
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
     expect(screen.queryByText(/DISARMED/)).not.toBeInTheDocument();
+  });
+
+  it("kartu drone dan peta selalu tampil, walau semua data disembunyikan", () => {
+    useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
+    useSettingsStore.setState({ overviewHidden: OVERVIEW_WIDGETS.map((w) => w.id) });
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("region", { name: "Drone" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Posisi live" })).toBeInTheDocument();
+    expect(screen.getByText(/Tidak ada data yang ditampilkan/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Pilih data di Pengaturan" })).toHaveAttribute("href", "/settings#cfg-overview");
+    expect(screen.queryByText("15.8 V")).not.toBeInTheDocument();
+  });
+
+  it("hanya data yang dipilih yang dirender", () => {
+    useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
+    useSettingsStore.setState({ overviewHidden: OVERVIEW_WIDGETS.map((w) => w.id).filter((id) => id !== "battery" && id !== "speed") });
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("15.8 V")).toBeInTheDocument();
+    expect(screen.getByText("4.2")).toBeInTheDocument();
+    expect(screen.queryByText("14 satelit")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Benih" })).not.toBeInTheDocument();
+    expect(screen.getByText("2 dari 11 data tampil")).toBeInTheDocument();
+  });
+
+  it("drop terakhir kosong tidak mengarang data", () => {
+    useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now(), lastDrop: null });
+    render(
+      <MemoryRouter>
+        <DashboardPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Belum ada drop pada sesi ini.")).toBeInTheDocument();
+  });
+});
+
+describe("katalog widget", () => {
+  it("widget baru tampil bawaan karena yang disimpan adalah daftar sembunyi", () => {
+    expect(visibleWidgets([])).toHaveLength(OVERVIEW_WIDGETS.length);
+    expect(visibleWidgets(["gps", "id-lama-yang-sudah-dihapus"]).map((w) => w.id)).not.toContain("gps");
   });
 });

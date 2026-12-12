@@ -1,0 +1,158 @@
+/* ==========================================================================
+   Halaman penjelasan komponen. Kolom kiri tetap saat membaca (model dan data
+   langsung), kolom kanan berisi penjelasan yang panjang. Tanpa dekorasi.
+   ========================================================================== */
+.av-app .cmp {
+  display: grid;
+  gap: var(--av-sp-7);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
+  color: var(--av-text);
+}
+
+.av-app .cmp h1,
+.av-app .cmp p {
+  margin: 0;
+}
+
+.av-app .cmp-head {
+  display: grid;
+  gap: var(--av-sp-2);
+  padding-bottom: var(--av-sp-5);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cmp-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2);
+}
+
+.av-app .cmp-lead {
+  max-width: 68ch;
+  font-size: var(--av-fs-body-lg);
+  line-height: var(--av-lh-body);
+  color: var(--av-text-2);
+}
+
+.av-app .cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--av-sp-2);
+  margin-top: var(--av-sp-2);
+}
+
+.av-app .cmp-body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--av-sp-8);
+  align-items: start;
+}
+
+.av-app .cmp-side {
+  position: sticky;
+  top: var(--av-sp-4);
+  display: grid;
+  gap: var(--av-sp-5);
+  min-width: 0;
+}
+
+.av-app .cmp-view {
+  height: 340px;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: radial-gradient(ellipse 60% 55% at 50% 58%, var(--av-surface-raised) 0%, var(--av-surface) 55%, var(--av-bg) 100%);
+}
+
+.av-app .cmp-text {
+  display: grid;
+  gap: var(--av-sp-6);
+  min-width: 0;
+}
+
+.av-app .cmp-live {
+  display: grid;
+  gap: var(--av-sp-4);
+}
+
+.av-app .cmp-steps,
+.av-app .cmp-list {
+  display: grid;
+  gap: var(--av-sp-3);
+  margin: 0;
+  padding-left: var(--av-sp-5);
+  line-height: var(--av-lh-body);
+}
+
+.av-app .cmp-endpoints {
+  display: grid;
+  margin: 0;
+}
+
+.av-app .cmp-endpoints > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--av-sp-4);
+  padding: var(--av-sp-3) 0;
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cmp-endpoints dt {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.av-app .cmp-endpoints dd {
+  margin: 0;
+  color: var(--av-text-2);
+}
+
+.av-app .cmp-sources {
+  overflow-wrap: anywhere;
+}
+
+.av-app .cmp-armtag {
+  display: inline-block;
+  padding: 2px var(--av-sp-2);
+  border: 1px solid var(--av-line-strong);
+  border-radius: var(--av-r-sm);
+  background: var(--av-surface-raised);
+  color: var(--av-text);
+  font: 700 var(--av-fs-micro) / 1.2 var(--av-font-body);
+}
+
+.av-app .cmp-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-2);
+  padding-top: var(--av-sp-5);
+  border-top: 1px solid var(--av-line);
+}
+
+.av-app .cmp-others .av-label {
+  margin-right: auto;
+}
+
+@media (max-width: 1023px) {
+  .av-app .cmp-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-6);
+  }
+
+  .av-app .cmp-side {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .av-app .cmp {
+    padding-inline: 0;
+  }
+
+  .av-app .cmp-endpoints > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--av-sp-1);
+  }
+}

@@ -10,6 +10,10 @@ interface SettingsState {
   weatherLat: string;
   weatherLon: string;
   theme: "dark" | "light";
+  /** Id widget Overview yang disembunyikan. Disimpan sebagai daftar sembunyi agar widget baru tampil bawaan. */
+  overviewHidden: string[];
+  setOverviewWidget: (id: string, visible: boolean) => void;
+  setOverviewHidden: (ids: string[]) => void;
   setApiUrl: (apiUrl: string) => void;
   setUsername: (username: string) => void;
   setPassword: (password: string) => void;
@@ -31,6 +35,13 @@ export const useSettingsStore = create<SettingsState>()(
       weatherLat: "",
       weatherLon: "",
       theme: "dark",
+      overviewHidden: [],
+      setOverviewWidget: (id, visible) =>
+        set((state) => {
+          const rest = state.overviewHidden.filter((item) => item !== id);
+          return { overviewHidden: visible ? rest : [...rest, id] };
+        }),
+      setOverviewHidden: (overviewHidden) => set({ overviewHidden }),
       setApiUrl: (apiUrl) => set({ apiUrl }),
       setUsername: (username) => set({ username }),
       setPassword: (password) => set({ password }),

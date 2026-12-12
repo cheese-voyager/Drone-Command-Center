@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from "react-router-do
 import { AppLayout } from "../components/layout/AppLayout";
 import { DetailLayout } from "../components/layout/DetailLayout";
 import { BatteryPage } from "../pages/BatteryPage";
+import { ComponentPage } from "../pages/ComponentPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { DropControlPage } from "../pages/DropControlPage";
 import { FlightHistoryPage } from "../pages/FlightHistoryPage";
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
       { path: "analytics", element: <AnalyticsPage /> },
       { path: "video", element: <VideoPage /> },
       { path: "weather", element: <WeatherPage /> },
+      { path: "komponen/:id", element: <ComponentPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],

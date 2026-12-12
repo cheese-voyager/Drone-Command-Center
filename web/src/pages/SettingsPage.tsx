@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { linkRows } from "../components/layout/linkHealth";
@@ -8,6 +10,7 @@ import { WIDGET_META, useOverviewWidgets } from "../store/overviewWidgetsStore";
 import { useState } from "react";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { isValidCoord } from "../utils/geo";
+import { OVERVIEW_WIDGETS } from "./overview/widgets";
 import "../styles/pages/settings.css";
 
 function urlError(value: string): string {
@@ -107,6 +110,16 @@ export function SettingsPage() {
   const setWeatherLon = useSettingsStore((state) => state.setWeatherLon);
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
+
+  const overviewHidden = useSettingsStore((state) => state.overviewHidden);
+  const setOverviewWidget = useSettingsStore((state) => state.setOverviewWidget);
+  const setOverviewHidden = useSettingsStore((state) => state.setOverviewHidden);
+  const shownCount = OVERVIEW_WIDGETS.filter((w) => !overviewHidden.includes(w.id)).length;
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!hash) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash]);
 
   const manualLat = Number(weatherLat);
   const manualLon = Number(weatherLon);

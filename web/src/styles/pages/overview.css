@@ -133,7 +133,9 @@
 
 .av-app .ov-w__lead {
   display: grid;
-  gap: var(--av-sp-2);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--av-sp-4);
 }
 
 .av-app .ov-block {
@@ -681,6 +683,18 @@
   border-radius: var(--av-r-md);
 }
 
+.av-app .ov-drop .av-display {
+  font-size: 28px;
+}
+
+.av-app .ov-empty {
+  margin: 0;
+  padding: var(--av-sp-6);
+  border: 1px dashed var(--av-line-strong);
+  border-radius: var(--av-r-lg);
+}
+
+/* ---------- Motor ---------- */
 .av-app .ov-motors__list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
