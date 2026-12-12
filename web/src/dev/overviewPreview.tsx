@@ -1,7 +1,7 @@
 /*
  * Harness QA visual Overview (dev saja, /overview-preview.html, tidak ikut build produksi).
  * Mengisi store dengan DATA CONTOH agar tata letak bisa dievaluasi tanpa broker MQTT.
- * Aplikasi asli tidak pernah memakai data ini. ?page=dashboard|komponen/baterai|settings|map|video|drop|seed|thruster|battery|flights|analytics, ?state=live|stale|offline|low, ?theme=light|dark.
+ * Aplikasi asli tidak pernah memakai data ini. ?page=dashboard|map|video|drop|seed|thruster|battery|flights|analytics, ?state=live|stale|offline|low, ?theme=light|dark.
  */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -17,8 +17,6 @@ import { ThrusterTestPage } from "../pages/ThrusterTestPage";
 import { BatteryPage } from "../pages/BatteryPage";
 import { FlightHistoryPage } from "../pages/FlightHistoryPage";
 import { AnalyticsPage } from "../pages/AnalyticsPage";
-import { SettingsPage } from "../pages/SettingsPage";
-import { ComponentPage } from "../pages/ComponentPage";
 import { useFlightLogStore } from "../store/flightLogStore";
 import { useDroneStore } from "../store/droneStore";
 import type { DroneStatus } from "../types";
@@ -120,7 +118,7 @@ if (state !== "offline") {
     lastDrop: drops[drops.length - 1],
     status: sample,
     // useDropHistory mengosongkan drop lalu memanggil GET /drops bila klien ada; di peta klien dikosongkan agar contoh drop tetap tampil.
-    client: page === "map" || page === "settings" || page.startsWith("drop") || page === "analytics" ? null : ({ info: {} } as never),
+    client: page === "map" || page.startsWith("drop") || page === "analytics" ? null : ({ info: {} } as never),
     backendOnline: true,
     connecting: false,
     stale: state === "stale",
@@ -144,8 +142,6 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/battery" element={<BatteryPage />} />
             <Route path="/flights" element={<FlightHistoryPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/komponen/:id" element={<ComponentPage />} />
             <Route path="*" element={<DashboardPage />} />
           </Route>
         </Routes>

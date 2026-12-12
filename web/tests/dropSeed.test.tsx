@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DropControlPage } from "../src/pages/DropControlPage";
 import { SeedPage } from "../src/pages/SeedPage";
-import { dropReadiness } from "../src/pages/drop/readiness";
+import { dropReadiness } from "../src/components/drop/readiness";
 import { CommandError } from "../src/api/droneMqtt";
 import { useDroneStore } from "../src/store/droneStore";
 import type { DroneStatus } from "../src/types";

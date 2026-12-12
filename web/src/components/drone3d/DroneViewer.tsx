@@ -79,8 +79,6 @@ function ViewRig({ mode, interactive }: { mode: DroneViewMode; interactive: bool
     camera.zoom = interactive && lastFit.current > 0 ? (camera.zoom * fit) / lastFit.current : fit;
     lastFit.current = fit;
     camera.updateProjectionMatrix();
-    // Kontrol orbit menyimpan sudut sendiri: sinkronkan agar "Pandangan awal" benar-benar kembali.
-    controls?.update?.();
     invalidate();
   }, [camera, size.width, size.height, mode, interactive, invalidate]);
 
@@ -280,16 +278,8 @@ export interface DroneViewerProps extends Omit<SeederDroneProps, "highlight" | "
   highlight?: PartKey;
   /** Bagian yang tetap utuh di mode lain; sisanya diredam. Untuk halaman yang berfokus pada satu mekanisme. */
   focusParts?: PartKey[];
-  /** Kontrol orbit penuh untuk evaluasi. */
+  /** Kontrol orbit untuk evaluasi saja. Dashboard memakai kamera tetap. */
   interactive?: boolean;
-  /**
-   * Putar bebas dengan seret mouse atau jari, tanpa zoom dan geser supaya tata letak kartu tetap.
-   * Menyertakan tombol putar dan setel ulang yang bisa dipakai dengan keyboard.
-   */
-  rotatable?: boolean;
-  /** Titik komponen yang bisa diklik. Dirender sebagai tombol DOM, jadi tujuan dikerjakan lewat `onHotspot`. */
-  hotspots?: readonly DroneHotspot[];
-  onHotspot?: (hotspot: DroneHotspot) => void;
   className?: string;
   /** Konten pengganti bila WebGL tidak tersedia. */
   fallback?: ReactNode;
@@ -303,8 +293,6 @@ export interface DroneViewerProps extends Omit<SeederDroneProps, "highlight" | "
 
 export function DroneViewer({ mode = "full", highlight = "frame", focusParts, interactive = false, className, fallback, children, armLabels, inspect, ...drone }: DroneViewerProps) {
   const [webgl, setWebgl] = useState(detectWebGL);
-  const [resetKey, setResetKey] = useState(0);
-  const controlsRef = useRef<ElementRef<typeof OrbitControls>>(null);
   const view = VIEWS[mode];
   const reduced = prefersReducedMotion();
   const wrapper = useRef<HTMLDivElement>(null);
@@ -327,17 +315,6 @@ export function DroneViewer({ mode = "full", highlight = "frame", focusParts, in
       Tampilan 3D tidak tersedia di perangkat ini (WebGL tidak aktif atau model gagal dimuat).
     </p>
   );
-
-  /** Putar kamera mengelilingi sumbu tegak lewat target. Dipakai tombol agar bisa tanpa mouse. */
-  const rotateBy = (degrees: number) => {
-    const controls = controlsRef.current;
-    if (!controls) return;
-    const offset = controls.object.position.clone().sub(controls.target);
-    offset.applyAxisAngle(new Vector3(0, 1, 0), (degrees * Math.PI) / 180);
-    controls.object.position.copy(controls.target).add(offset);
-    // update() memicu event change bila posisi bergeser, dan drei menjadwalkan render dari event itu.
-    controls.update();
-  };
 
   return (
     <div
@@ -405,23 +382,6 @@ export function DroneViewer({ mode = "full", highlight = "frame", focusParts, in
                 </Html>
               );
             })}
-            {hotspots?.map((spot) => (
-              <Html key={spot.key} position={spot.position} center zIndexRange={[20, 0]}>
-                <button
-                  type="button"
-                  className="av-hotspot"
-                  data-estimated={spot.estimated || undefined}
-                  aria-label={`Buka penjelasan ${spot.label}${spot.estimated ? ", posisi di model perkiraan" : ""}`}
-                  onClick={() => onHotspot?.(spot)}
-                >
-                  <span className="av-hotspot__dot" aria-hidden />
-                  <span className="av-hotspot__label">
-                    {spot.label}
-                    {spot.estimated ? " (perkiraan)" : ""}
-                  </span>
-                </button>
-              </Html>
-            ))}
             {/* Dari atas, bayangan skid tampak tembus sebagai pita kabur: tidak digambar di tampak atas. */}
             {mode === "top" || mode === "motors" ? null : <GroundShadow />}
           </Canvas>
@@ -429,19 +389,6 @@ export function DroneViewer({ mode = "full", highlight = "frame", focusParts, in
       ) : (
         fallbackNode
       )}
-      {rotatable && webgl ? (
-        <div className="av-drone-viewer__controls" role="group" aria-label="Putar model drone">
-          <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={() => rotateBy(-ROTATE_STEP_DEG)} aria-label={`Putar ke kiri ${ROTATE_STEP_DEG} derajat`}>
-            Putar kiri
-          </button>
-          <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={() => rotateBy(ROTATE_STEP_DEG)} aria-label={`Putar ke kanan ${ROTATE_STEP_DEG} derajat`}>
-            Putar kanan
-          </button>
-          <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={() => setResetKey((key) => key + 1)}>
-            Pandangan awal
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

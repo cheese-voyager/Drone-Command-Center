@@ -31,11 +31,11 @@ import { useNow } from "./useNow";
 export interface WidgetProps {
   size: WidgetSize;
   /** Mode atur widget aktif: widget interaktif (drone) kembali ke tampilan diam. */
-  editing: boolean;
+  editing?: boolean;
 }
 
 /** Drone 3D: Monitor (kamera tetap) atau Inspect (orbit, pilih komponen), selalu di dalam widget ini. */
-export function DroneWidget({ editing }: WidgetProps) {
+export function DroneWidget({ editing = false }: WidgetProps) {
   const [scene, setScene] = useSceneMode(editing);
   return (
     <section className="ov-block ov-media" aria-labelledby="ov-drone-title">
@@ -364,4 +364,55 @@ export function DropsWidget({ size }: WidgetProps) {
       {online && loadState === "ok" ? <p className="av-caption">{drops.length} drop tercatat</p> : null}
     </section>
   );
+}
+
+export type OverviewWidgetId =
+  | "drone"
+  | "map"
+  | "flight"
+  | "power"
+  | "seed"
+  | "system"
+  | "motors"
+  | "attitude"
+  | "weather"
+  | "trend"
+  | "drops"
+  | "speed"
+  | "altitude"
+  | "heading"
+  | "gps"
+  | "battery"
+  | "drop";
+
+export interface OverviewWidgetDef {
+  id: OverviewWidgetId;
+  label: string;
+  hint: string;
+  span: 3 | 4 | 6 | 8;
+  icon: string;
+}
+
+export const OVERVIEW_WIDGETS: readonly OverviewWidgetDef[] = [
+  { id: "drone", label: "Drone 3D", hint: "Model dan orientasi drone", span: 6, icon: "" },
+  { id: "map", label: "Peta", hint: "Posisi live drone", span: 6, icon: "" },
+  { id: "flight", label: "Penerbangan", hint: "Ketinggian, kecepatan, dan heading", span: 6, icon: "" },
+  { id: "power", label: "Daya", hint: "Baterai dan daya listrik", span: 6, icon: "" },
+  { id: "seed", label: "Benih", hint: "Status magazine dan seed", span: 6, icon: "" },
+  { id: "system", label: "Status sistem", hint: "Kesehatan tautan dan sistem", span: 4, icon: "" },
+  { id: "motors", label: "Output motor", hint: "Output PWM tiap motor", span: 6, icon: "" },
+  { id: "attitude", label: "Attitude IMU", hint: "Pitch, roll, dan yaw", span: 3, icon: "" },
+  { id: "weather", label: "Cuaca", hint: "Prakiraan cuaca lokasi", span: 8, icon: "" },
+  { id: "trend", label: "Tren", hint: "Riwayat data telemetri", span: 6, icon: "" },
+  { id: "drops", label: "Drop terakhir", hint: "Riwayat drop terbaru", span: 3, icon: "" },
+  { id: "speed", label: "Kecepatan", hint: "Kecepatan dan rata-rata", span: 3, icon: "" },
+  { id: "altitude", label: "Ketinggian", hint: "Tinggi di atas titik lepas", span: 3, icon: "" },
+  { id: "heading", label: "Heading", hint: "Kompas arah hadap", span: 3, icon: "" },
+  { id: "gps", label: "GPS", hint: "Jenis fix dan satelit", span: 3, icon: "" },
+  { id: "battery", label: "Daya", hint: "Baterai dan estimasi terbang", span: 6, icon: "" },
+  { id: "drop", label: "Drop terakhir", hint: "Waktu dan posisi drop", span: 3, icon: "" },
+] as const;
+
+export function visibleWidgets(hidden: readonly string[]) {
+  return OVERVIEW_WIDGETS.filter((widget) => !hidden.includes(widget.id));
 }
