@@ -37,6 +37,14 @@ class Settings(BaseSettings):
     log_dir: Path = BACKEND_DIR / "logs"
     log_level: str = "INFO"
 
+    # MongoDB (sesuai arsitektur: flight_sessions, telemetry_samples, flight_events)
+    mongo_enabled: bool = False
+    mongo_uri: str = "mongodb://127.0.0.1:27017/"
+    mongo_db: str = "drone_command_center"
+    mongo_sessions_collection: str = "flight_sessions"
+    mongo_telemetry_collection: str = "telemetry_samples"
+    mongo_events_collection: str = "flight_events"
+
     # WebSocket /ws (detik antar kiriman; 0.2 = 5x per detik)
     ws_interval_s: float = Field(0.2, gt=0)
 

@@ -1,0 +1,39 @@
+{
+  "mqtt": {
+    "broker": "127.0.0.1",
+    "port": 1883,
+    "client_id": "drone_gui_logger",
+    "topics": {
+      "gateway_cmd": "drone/gateway/cmd",
+      "gateway_status": "drone/gateway/status",
+      "s3_cmd": "drone/s3/cmd",
+      "s3_status": "drone/s3/status",
+      "s3_camera": "drone/s3/camera",
+      "drop_event": "drone/drop/event",
+      "rotary_chamber": "/seed/rotarychamber",
+      "rotary_chamber_cmd": "/seed/rotarychamber/cmd"
+    }
+  },
+  "mongodb": {
+    "uri": "mongodb://127.0.0.1:27017/",
+    "database": "drone_command_center",
+    "sessions_collection": "flight_sessions",
+    "telemetry_collection": "telemetry_samples",
+    "events_collection": "flight_events"
+  },
+  "csv": {
+    "auto_save": true,
+    "drop_history_file": "drop_history.csv"
+  },
+  "camera": {
+    "default_ip": "192.168.1.101",
+    "port": 81,
+    "capture_path": "/capture",
+    "stream_path": "/stream",
+    "interval_seconds": 1.0
+  },
+  "backend_api": {
+    "host": "0.0.0.0",
+    "port": 5000
+  }
+}
