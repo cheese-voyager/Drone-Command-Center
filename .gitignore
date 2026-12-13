@@ -101,7 +101,7 @@ iot/logger/DATA_NEED_LOG_ASSESSMENT.xlsx
 iot/logger/Data_need_drone.txt
 iot/logger/Data_need_esp.txt
 iot/logger/stepper_events.csv
-
+.agent/*
 
 iot/logger/tools/
 iot/logger/DATA_NEED_LOG_ASSESSMENT.pdf

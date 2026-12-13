@@ -66,6 +66,18 @@ MongoDB is the selected database for this project. A practical starting model is
 
 Add indexes around expected access patterns, especially session identity and timestamp. Consider MongoDB time-series collections if sustained ingest volume and retention/query behavior justify them; the logger's default merged rate is 1 Hz, so a specialized collection should be chosen based on measured needs rather than assumed necessity.
 
+### Local MongoDB with Docker Compose
+
+The root `docker-compose.yml` starts MongoDB with authentication, a persistent named volume, and a host port bound only to `127.0.0.1`. Start it with:
+
+```powershell
+Copy-Item .env.example .env
+# Edit .env and replace MONGO_ROOT_PASSWORD with a strong password.
+docker compose up -d mongodb
+```
+
+For the backend running directly on the host, copy `backend/.env.example` to `backend/.env` and use the same username/password configured in the root `.env`. The backend connection URI uses `127.0.0.1`; if the backend later runs as a Compose service, use the Compose hostname `mongodb` instead. Do not commit either `.env` file.
+
 ## Current logger artifacts
 
 The logger is currently a flight dataset collector and post-flight analysis tool. It writes session files under `iot/logger/log_output/`:
