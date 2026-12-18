@@ -1,218 +1,190 @@
-"""json_sender.py - Baca CSV hasil rekaman, filter field, kirim JSON via HTTP.
+"""json_sender.py - Read merged.csv flight logs and POST normalized telemetry to the backend.
 
-Pemakaian:
-    python json_sender.py pixhawk_20261120_124113/merged_resampled.csv
-    python json_sender.py merged_resampled.csv --host 192.168.1.100 --port 5000
-    python json_sender.py merged_resampled.csv --interval 1.0 --gcs-lat -6.9 --gcs-lon 107.6
+Usage:
+    python json_sender.py log_output/testflight_date_13-12-26_11-49/merged.csv
+    python json_sender.py merged.csv --host 192.168.1.100 --port 8000
+    python json_sender.py merged.csv --interval 1.0 --session-id my_session
+    python json_sender.py merged.csv --batch
 
-Kirim baris per baris (simulasi replay) atau semua sekaligus (--batch).
+Sends one {"samples": [sample]} per row (replay) or chunked batches (--batch).
 """
 
 import argparse
 import csv
 import json
 import math
+import re
 import sys
 import time
-import urllib.request
 import urllib.error
+import urllib.request
+from pathlib import Path
+
+# (target_field, csv_column, multiplier, kind)
+# kind: "float" | "int" | "str" | "bool"
+FIELD_MAP = [
+    ("flight_mode", "flight_mode", 1, "str"),
+    ("system_status", "HEARTBEAT.system_status", 1, "int"),
+    ("system_load_pct", "SYS_STATUS.load", 0.1, "float"),
+    ("drop_rate_comm", "SYS_STATUS.drop_rate_comm", 1, "float"),
+    ("errors_comm", "SYS_STATUS.errors_comm", 1, "int"),
+    ("vcc_v", "POWER_STATUS.Vcc", 0.001, "float"),
+    ("vservo_v", "POWER_STATUS.Vservo", 0.001, "float"),
+    ("mcu_temp_c", "MCU_STATUS.MCU_temperature", 0.01, "float"),
+    ("freemem_bytes", "MEMINFO.freemem", 1, "int"),
+    ("battery_percentage", "SYS_STATUS.battery_remaining", 1, "float"),
+    ("battery_voltage_v", "SYS_STATUS.voltage_battery", 0.001, "float"),
+    ("battery_current_a", "SYS_STATUS.current_battery", 0.01, "float"),
+    ("battery_mah_consumed", "BATTERY_STATUS.current_consumed", 1, "float"),
+    ("radio_rssi", "RADIO_STATUS.rssi", 1, "int"),
+    ("radio_remrssi", "RADIO_STATUS.remrssi", 1, "int"),
+    ("radio_rxerrors", "RADIO_STATUS.rxerrors", 1, "int"),
+    ("radio_noise", "RADIO_STATUS.noise", 1, "int"),
+    ("radio_remnoise", "RADIO_STATUS.remnoise", 1, "int"),
+    ("rc_rssi", "RC_CHANNELS.rssi", 1, "int"),
+    ("latitude", "GLOBAL_POSITION_INT.lat", 1e-7, "float"),
+    ("longitude", "GLOBAL_POSITION_INT.lon", 1e-7, "float"),
+    ("altitude_msl_m", "GLOBAL_POSITION_INT.alt", 0.001, "float"),
+    ("altitude_relative_m", "GLOBAL_POSITION_INT.relative_alt", 0.001, "float"),
+    ("heading_deg", "GLOBAL_POSITION_INT.hdg", 0.01, "float"),
+    ("gps_fix_type", "GPS_RAW_INT.fix_type", 1, "int"),
+    ("satellites_visible", "GPS_RAW_INT.satellites_visible", 1, "int"),
+    ("gps_hdop_m", "GPS_RAW_INT.eph", 0.01, "float"),
+    ("gps_vdop_m", "GPS_RAW_INT.epv", 0.01, "float"),
+    ("home_latitude", "HOME_POSITION.latitude", 1e-7, "float"),
+    ("home_longitude", "HOME_POSITION.longitude", 1e-7, "float"),
+    ("home_altitude_m", "HOME_POSITION.altitude", 0.001, "float"),
+    ("groundspeed_ms", "VFR_HUD.groundspeed", 1, "float"),
+    ("airspeed_ms", "VFR_HUD.airspeed", 1, "float"),
+    ("climb_rate_ms", "VFR_HUD.climb", 1, "float"),
+    ("throttle_pct", "VFR_HUD.throttle", 1, "float"),
+    ("vx_ms", "GLOBAL_POSITION_INT.vx", 0.01, "float"),
+    ("vy_ms", "GLOBAL_POSITION_INT.vy", 0.01, "float"),
+    ("vz_ms", "GLOBAL_POSITION_INT.vz", 0.01, "float"),
+    ("wp_dist_m", "NAV_CONTROLLER_OUTPUT.wp_dist", 1, "float"),
+    ("wind_direction_deg", "WIND.direction", 0.01, "float"),
+    ("wind_speed_ms", "WIND.speed", 0.01, "float"),
+    ("press_abs_hpa", "SCALED_PRESSURE.press_abs", 1, "float"),
+    ("baro_temp_c", "SCALED_PRESSURE.temperature", 0.01, "float"),
+    ("pitch_rad", "ATTITUDE.pitch", 1, "float"),
+    ("roll_rad", "ATTITUDE.roll", 1, "float"),
+    ("yaw_rad", "ATTITUDE.yaw", 1, "float"),
+    ("pitchspeed_rads", "ATTITUDE.pitchspeed", 1, "float"),
+    ("rollspeed_rads", "ATTITUDE.rollspeed", 1, "float"),
+    ("yawspeed_rads", "ATTITUDE.yawspeed", 1, "float"),
+    ("vibration_x", "VIBRATION.vibration_x", 1, "float"),
+    ("vibration_y", "VIBRATION.vibration_y", 1, "float"),
+    ("vibration_z", "VIBRATION.vibration_z", 1, "float"),
+    ("clipping_0", "VIBRATION.clipping_0", 1, "int"),
+    ("clipping_1", "VIBRATION.clipping_1", 1, "int"),
+    ("clipping_2", "VIBRATION.clipping_2", 1, "int"),
+    ("ekf_flags", "EKF_STATUS_REPORT.flags", 1, "int"),
+    ("mission_seq", "MISSION_CURRENT.seq", 1, "int"),
+    ("fence_breach_count", "FENCE_STATUS.breach_count", 1, "int"),
+    ("fence_breach_status", "FENCE_STATUS.breach_status", 1, "int"),
+    ("statustext", "STATUSTEXT.text", 1, "str"),
+]
 
 
-# ─── Mapping data_need.txt → field MAVLink ──────────────────────────────────
-
-FIELD_MAP = {
-    # --- Battery ---
-    "battery_percentage":    "BATTERY_STATUS.battery_remaining",   # 0-100 %
-    "battery_ampere":        "BATTERY_STATUS.current_battery",     # centiAmpere → Ampere
-    "battery_voltage":       "SYS_STATUS.voltage_battery",         # mV → Volt
-
-    # --- Signal / Position ---
-    "latitude":              "GLOBAL_POSITION_INT.lat",            # degE7
-    "longitude":             "GLOBAL_POSITION_INT.lon",            # degE7
-    "altitude_msl":          "GLOBAL_POSITION_INT.alt",            # mm → meter
-    "altitude_relative":     "GLOBAL_POSITION_INT.relative_alt",   # mm → meter
-    "heading":               "GLOBAL_POSITION_INT.hdg",            # cdeg → degree
-    "gps_fix_type":          "GPS_RAW_INT.fix_type",
-    "satellites_visible":    "GPS_RAW_INT.satellites_visible",
-    "gps_hdop":              "GPS_RAW_INT.eph",                    # cm → meter
-    "gps_vdop":              "GPS_RAW_INT.epv",                    # cm → meter
-
-    # --- Speed ---
-    "speed_ms":              "VFR_HUD.groundspeed",                # m/s
-    "airspeed_ms":           "VFR_HUD.airspeed",                   # m/s
-    "climb_rate":            "VFR_HUD.climb",                      # m/s
-    "vx":                    "GLOBAL_POSITION_INT.vx",             # cm/s → m/s
-    "vy":                    "GLOBAL_POSITION_INT.vy",             # cm/s → m/s
-    "vz":                    "GLOBAL_POSITION_INT.vz",             # cm/s → m/s
-
-    # --- Attitude / IMU ---
-    "pitch_rad":             "ATTITUDE.pitch",
-    "roll_rad":              "ATTITUDE.roll",
-    "yaw_rad":               "ATTITUDE.yaw",
-    "pitchspeed":            "ATTITUDE.pitchspeed",
-    "rollspeed":             "ATTITUDE.rollspeed",
-    "yawspeed":              "ATTITUDE.yawspeed",
-
-    # --- System ---
-    "armed":                 "armed",
-    "flight_mode":           "flight_mode",
-    "throttle":              "VFR_HUD.throttle",
-    "system_load":           "SYS_STATUS.load",                    # permill → %
-
-    # --- Vibration ---
-    "vibration_x":           "VIBRATION.vibration_x",
-    "vibration_y":           "VIBRATION.vibration_y",
-    "vibration_z":           "VIBRATION.vibration_z",
-
-    # --- RC Channels (untuk dropper servo) ---
-    "rc_channel_1":          "RC_CHANNELS.chan1_raw",
-    "rc_channel_2":          "RC_CHANNELS.chan2_raw",
-    "rc_channel_3":          "RC_CHANNELS.chan3_raw",
-    "rc_channel_4":          "RC_CHANNELS.chan4_raw",
-    "rc_channel_5":          "RC_CHANNELS.chan5_raw",
-    "rc_channel_6":          "RC_CHANNELS.chan6_raw",
-    "rc_channel_7":          "RC_CHANNELS.chan7_raw",
-    "rc_channel_8":          "RC_CHANNELS.chan8_raw",
-    "rc_rssi":               "RC_CHANNELS.rssi",
-}
-
-# Unit conversion: (multiplier, offset)
-CONVERSIONS = {
-    "battery_ampere":    (0.01, 0),     # centiAmpere → Ampere
-    "battery_voltage":   (0.001, 0),    # mV → Volt
-    "latitude":          (1e-7, 0),     # degE7 → degrees
-    "longitude":         (1e-7, 0),
-    "altitude_msl":      (0.001, 0),    # mm → meter
-    "altitude_relative": (0.001, 0),
-    "heading":           (0.01, 0),     # cdeg → degree
-    "gps_hdop":          (0.01, 0),     # cm → meter
-    "gps_vdop":          (0.01, 0),
-    "vx":                (0.01, 0),     # cm/s → m/s
-    "vy":                (0.01, 0),
-    "vz":                (0.01, 0),
-    "system_load":       (0.1, 0),      # permill → %
-}
+def _clean(raw):
+    if raw is None:
+        return None
+    if isinstance(raw, str):
+        raw = raw.strip()
+        if raw == "" or raw.lower() in {"nan", "inf", "+inf", "-inf"}:
+            return None
+    return raw
 
 
-def haversine_m(lat1, lon1, lat2, lon2):
-    """Jarak antara dua titik GPS dalam meter (Haversine)."""
-    R = 6_371_000
-    dlat = math.radians(lat2 - lat1)
-    dlon = math.radians(lon2 - lon1)
-    a = (math.sin(dlat / 2) ** 2 +
-         math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) *
-         math.sin(dlon / 2) ** 2)
-    return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+def _to_number(raw, kind, mul):
+    raw = _clean(raw)
+    if raw is None:
+        return None
+    try:
+        num = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(num):
+        return None
+    num = num * mul
+    if kind == "int":
+        return int(num)
+    return round(num, 9)
 
 
-def convert_row(csv_row, gcs_lat=None, gcs_lon=None,
-                prev_data=None, cumulative=None):
-    """Konversi satu baris CSV → dict JSON dengan field yang diminta."""
-    data = {
-        "timestamp": csv_row.get("timestamp", ""),
-        "elapsed_s": float(csv_row.get("elapsed_s", 0)),
-    }
+def _to_bool(raw):
+    raw = _clean(raw)
+    if raw is None:
+        return False
+    if isinstance(raw, str) and raw.lower() in {"true", "1", "1.0", "yes"}:
+        return True
+    if isinstance(raw, str) and raw.lower() in {"false", "0", "0.0", "no"}:
+        return False
+    try:
+        return bool(int(float(raw)))
+    except (TypeError, ValueError):
+        return str(raw).lower() == "true"
 
-    for key, csv_field in FIELD_MAP.items():
-        raw = csv_row.get(csv_field, "")
-        if raw == "":
-            data[key] = None
+
+def _to_text(raw):
+    raw = _clean(raw)
+    if raw is None:
+        return None
+    return str(raw)
+
+
+def _collect_list(row, prefix, limit=16):
+    values = []
+    for i in range(1, limit + 1):
+        raw = _clean(row.get(f"{prefix}{i}_raw"))
+        if raw is None:
             continue
         try:
-            val = float(raw)
-        except (ValueError, TypeError):
-            data[key] = raw
+            num = float(raw)
+        except (TypeError, ValueError):
             continue
+        if math.isfinite(num):
+            values.append(int(num))
+    return values or None
 
-        # Konversi unit
-        if key in CONVERSIONS:
-            mul, off = CONVERSIONS[key]
-            val = val * mul + off
 
-        # Bulatkan angka float
-        if isinstance(val, float):
-            val = round(val, 6)
+def default_session_id(input_path):
+    p = Path(input_path)
+    name = p.parent.name or p.stem
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("_")
+    return name or "session"
 
-        data[key] = val
 
-    # --- Kalkulasi tambahan ---
-
-    # Jarak dari GCS (signal proxy)
-    if gcs_lat is not None and gcs_lon is not None:
-        lat = data.get("latitude")
-        lon = data.get("longitude")
-        if lat and lon and lat != 0 and lon != 0:
-            data["distance_from_gcs_m"] = round(
-                haversine_m(gcs_lat, gcs_lon, lat, lon), 1)
+def build_sample(csv_row, session_id):
+    """Convert one merged.csv row into a normalized PixhawkTelemetrySample dict."""
+    sample = {
+        "session_id": session_id,
+        "timestamp": _to_text(csv_row.get("timestamp")),
+        "elapsed_s": _to_number(csv_row.get("elapsed_s"), "float", 1),
+        "armed": _to_bool(csv_row.get("armed")),
+    }
+    for target, column, mul, kind in FIELD_MAP:
+        raw = csv_row.get(column)
+        if kind == "str":
+            sample[target] = _to_text(raw)
         else:
-            data["distance_from_gcs_m"] = None
-
-    # Signal strength estimation dari RSSI
-    rssi = data.get("rc_rssi")
-    if rssi is not None and rssi != 0:
-        data["signal_strength_pct"] = round(min(rssi / 254 * 100, 100), 1)
-    else:
-        data["signal_strength_pct"] = None
-
-    # Speed statistics (kumulatif)
-    speed = data.get("speed_ms")
-    if cumulative is not None and speed is not None:
-        cumulative["speeds"].append(speed)
-        cumulative["peak_speed"] = max(cumulative.get("peak_speed", 0), speed)
-        if speed > 0.1:  # drone sudah bergerak
-            cumulative["moving_speeds"].append(speed)
-        data["average_speed_ms"] = round(
-            sum(cumulative["speeds"]) / len(cumulative["speeds"]), 3)
-        data["peak_speed_ms"] = round(cumulative["peak_speed"], 3)
-        if cumulative["moving_speeds"]:
-            data["lowest_moving_speed_ms"] = round(
-                min(cumulative["moving_speeds"]), 3)
-        else:
-            data["lowest_moving_speed_ms"] = None
-
-    # Total distance covered (kumulatif)
-    if cumulative is not None and prev_data is not None:
-        lat_now = data.get("latitude")
-        lon_now = data.get("longitude")
-        lat_prev = prev_data.get("latitude")
-        lon_prev = prev_data.get("longitude")
-        if all(v and v != 0 for v in [lat_now, lon_now, lat_prev, lon_prev]):
-            seg = haversine_m(lat_prev, lon_prev, lat_now, lon_now)
-            cumulative["distance_covered_m"] += seg
-        data["distance_covered_m"] = round(
-            cumulative.get("distance_covered_m", 0), 1)
-
-    # Battery prediction (simple linear)
-    if cumulative is not None:
-        batt = data.get("battery_percentage")
-        elapsed = data.get("elapsed_s", 0)
-        if batt is not None and elapsed > 0:
-            if cumulative.get("first_batt") is None:
-                cumulative["first_batt"] = batt
-                cumulative["first_elapsed"] = elapsed
-            batt_used = cumulative["first_batt"] - batt
-            time_elapsed = elapsed - cumulative["first_elapsed"]
-            if batt_used > 0 and time_elapsed > 10:
-                rate_per_sec = batt_used / time_elapsed
-                remaining_sec = batt / rate_per_sec
-                data["battery_remaining_min"] = round(remaining_sec / 60, 1)
-            else:
-                data["battery_remaining_min"] = None
-
-    return data
+            sample[target] = _to_number(raw, kind, mul)
+    sample["servo_outputs"] = _collect_list(csv_row, "SERVO_OUTPUT_RAW.servo")
+    sample["rc_channels"] = _collect_list(csv_row, "RC_CHANNELS.chan")
+    return sample
 
 
 def load_csv(path):
-    with open(path, "r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        return list(reader)
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
 
 
 def send_json(url, payload, timeout=5):
-    """Kirim JSON via HTTP POST. Return (success, status_code_or_error)."""
-    body = json.dumps(payload).encode("utf-8")
+    """POST JSON. Returns (ok, status_or_error)."""
+    body = json.dumps(payload, allow_nan=False).encode("utf-8")
     req = urllib.request.Request(
-        url, data=body,
+        url,
+        data=body,
         headers={"Content-Type": "application/json"},
         method="POST",
     )
@@ -220,28 +192,35 @@ def send_json(url, payload, timeout=5):
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return True, resp.status
     except urllib.error.HTTPError as e:
-        return False, f"HTTP {e.code}"
+        detail = ""
+        try:
+            detail = e.read().decode("utf-8", errors="replace")[:300]
+        except Exception:
+            detail = ""
+        msg = f"HTTP {e.code}"
+        if detail:
+            msg += f": {detail}"
+        return False, msg
     except Exception as e:
         return False, str(e)
 
 
 def parse_args():
-    ap = argparse.ArgumentParser(description="Kirim data CSV sebagai JSON via HTTP")
-    ap.add_argument("input", help="Path ke merged_resampled.csv")
-    ap.add_argument("--host", default="127.0.0.1", help="IP server penerima")
-    ap.add_argument("--port", type=int, default=5000, help="Port server penerima")
-    ap.add_argument("--endpoint", default="/api/telemetry",
-                    help="Endpoint HTTP (default /api/telemetry)")
-    ap.add_argument("--interval", type=float, default=1.0,
-                    help="Interval pengiriman dalam detik (simulasi replay)")
-    ap.add_argument("--batch", action="store_true",
-                    help="Kirim semua data sekaligus (tidak per baris)")
-    ap.add_argument("--gcs-lat", type=float, default=None,
-                    help="Latitude posisi GCS (untuk hitung jarak)")
-    ap.add_argument("--gcs-lon", type=float, default=None,
-                    help="Longitude posisi GCS (untuk hitung jarak)")
-    ap.add_argument("--dry-run", action="store_true",
-                    help="Tampilkan JSON tanpa mengirim ke server")
+    ap = argparse.ArgumentParser(description="Send normalized merged.csv telemetry to the backend")
+    ap.add_argument("input", help="Path to merged.csv / merged_resampled.csv")
+    ap.add_argument("--host", default="127.0.0.1", help="Backend host (default 127.0.0.1)")
+    ap.add_argument("--port", type=int, default=8000, help="Backend port (default 8000)")
+    ap.add_argument(
+        "--endpoint", default="/api/telemetry", help="Endpoint (default /api/telemetry)"
+    )
+    ap.add_argument(
+        "--session-id", default=None, help="Session id (default: input folder name)"
+    )
+    ap.add_argument("--interval", type=float, default=1.0, help="Replay interval in seconds")
+    ap.add_argument(
+        "--batch", action="store_true", help="Send in batches instead of per-row replay"
+    )
+    ap.add_argument("--dry-run", action="store_true", help="Print sample JSON without sending")
     return ap.parse_args()
 
 
@@ -249,68 +228,53 @@ def main():
     args = parse_args()
     rows = load_csv(args.input)
     if not rows:
-        sys.exit("[ERROR] CSV kosong.")
+        sys.exit("[ERROR] CSV is empty.")
 
+    session_id = args.session_id or default_session_id(args.input)
     url = f"http://{args.host}:{args.port}{args.endpoint}"
-    print(f"[INFO] {len(rows)} baris dari {args.input}")
+    samples = [build_sample(row, session_id) for row in rows]
+
+    print(f"[INFO] {len(samples)} rows from {args.input}")
+    print(f"[INFO] session_id={session_id}")
     print(f"[INFO] Target: {url}")
 
-    cumulative = {
-        "speeds": [],
-        "moving_speeds": [],
-        "peak_speed": 0,
-        "distance_covered_m": 0,
-        "first_batt": None,
-        "first_elapsed": 0,
-    }
-    prev_data = None
-
     if args.batch:
-        # Kirim semua sekaligus
-        all_data = []
-        for row in rows:
-            d = convert_row(row, args.gcs_lat, args.gcs_lon, prev_data, cumulative)
-            all_data.append(d)
-            prev_data = d
-        payload = {"type": "batch", "count": len(all_data), "data": all_data}
+        if args.dry_run:
+            print(json.dumps({"samples": samples[:3]}, indent=2, ensure_ascii=False))
+            if len(samples) > 3:
+                print(f"... ({len(samples) - 3} more samples)")
+            return
+        for start in range(0, len(samples), 5000):
+            chunk = samples[start:start + 5000]
+            ok, status = send_json(url, {"samples": chunk}, timeout=30)
+            if not ok:
+                sys.exit(f"[ERROR] Batch {start}-{start + len(chunk)} failed: {status}")
+            print(f"[OK] Sent {start + len(chunk)}/{len(samples)} (HTTP {status})")
+        return
 
+    for i, sample in enumerate(samples):
+        payload = {"samples": [sample]}
         if args.dry_run:
             print(json.dumps(payload, indent=2, ensure_ascii=False))
-            return
-
-        ok, status = send_json(url, payload, timeout=30)
+            if i >= 2:
+                print(f"... ({len(samples) - 3} more samples)")
+                return
+            continue
+        ok, status = send_json(url, payload)
+        ts = sample.get("timestamp") or "?"
         if ok:
-            print(f"[OK] Batch {len(all_data)} baris terkirim (HTTP {status})")
+            print(
+                f"\r[SEND] {i + 1}/{len(samples)} | {ts} | "
+                f"batt={sample.get('battery_percentage')}% "
+                f"spd={sample.get('groundspeed_ms')}m/s "
+                f"alt={sample.get('altitude_relative_m')}m",
+                end="",
+                flush=True,
+            )
         else:
-            print(f"[ERROR] Gagal mengirim: {status}")
-    else:
-        # Kirim per baris (replay)
-        for i, row in enumerate(rows):
-            d = convert_row(row, args.gcs_lat, args.gcs_lon, prev_data, cumulative)
-            payload = {"type": "telemetry", "index": i, "data": d}
-
-            if args.dry_run:
-                print(json.dumps(payload, indent=2, ensure_ascii=False))
-                if i >= 2:
-                    print(f"... ({len(rows) - 3} baris lainnya)")
-                    break
-                continue
-
-            ok, status = send_json(url, payload)
-            ts = d.get("timestamp", "?")
-            if ok:
-                print(f"\r[SEND] {i + 1}/{len(rows)} | {ts} | "
-                      f"batt={d.get('battery_percentage')}% "
-                      f"spd={d.get('speed_ms')}m/s "
-                      f"alt={d.get('altitude_relative')}m",
-                      end="", flush=True)
-            else:
-                print(f"\n[ERROR] baris {i}: {status}")
-
-            prev_data = d
-            time.sleep(args.interval)
-
-        print(f"\n[DONE] {len(rows)} baris terkirim.")
+            print(f"\n[ERROR] row {i}: {status}")
+        time.sleep(args.interval)
+    print(f"\n[DONE] {len(samples)} samples sent.")
 
 
 if __name__ == "__main__":

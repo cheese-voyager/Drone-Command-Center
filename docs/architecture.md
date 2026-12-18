@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This diagram combines the current repository components with the intended final telemetry flow. The radio/UDP split and logger already exist; direct backend telemetry ingestion, processing, MongoDB persistence, and live frontend streaming are the target architecture and may still require implementation/integration.
+This diagram shows the current repository components and telemetry flow. The radio/UDP split and logger already exist. The backend now accepts normalized Pixhawk telemetry over HTTP (`POST /api/telemetry`), computes derived metrics, and publishes live state over `GET /status`, `WS /ws`, and MQTT; MongoDB persistence is implemented behind `MONGO_ENABLED` (off by default until the Docker Mongo container is running).
 
 ## System architecture
 
@@ -27,7 +27,7 @@ flowchart LR
     FC --> RADIO --> ROUTER
     ROUTER -->|UDP telemetry| MP
     ROUTER -->|UDP telemetry| LOGGER
-    ROUTER -. planned backend UDP input .-> BACKEND
+    LOGGER -->|POST /api/telemetry (normalized JSON)| BACKEND
 
     BACKEND --> DECODE --> NORMALIZE
     NORMALIZE -->|Observed values| MONGO
@@ -49,7 +49,7 @@ flowchart LR
 ## Runtime data flow
 
 1. The Pixhawk sends MAVLink telemetry over the radio link.
-2. The telemetry router splits/forwards the stream so Mission Planner and other consumers can receive it independently. Configure the backend as a destination for the live path; the current logger/router path should not be assumed to already deliver telemetry to the backend.
+2. The telemetry router splits/forwards the stream so Mission Planner and other consumers can receive it independently. The logger normalizes merged flight data and posts it to the backend over HTTP (`POST /api/telemetry`); a direct MAVLink-to-backend live path can be added later without changing the ingestion schema.
 3. The backend decodes, validates, and normalizes incoming messages, preserving timestamps, source/session identity, and units.
 4. Values that need no derivation are persisted and published after validation/normalization. Values that depend on history (such as battery prediction) pass through a dedicated, testable processor first.
 5. The backend persists both observations and derived values in MongoDB and publishes live updates to clients over WebSocket or MQTT. Persistence and live delivery are separate responsibilities.
@@ -87,13 +87,13 @@ The logger is currently a flight dataset collector and post-flight analysis tool
 - `merged.csv`: latest merged fields at the configured rate (1 Hz by default).
 - `summary.csv` and `flight_summary.json`: message and flight summaries.
 
-The logger has a manual completed-session JSON uploader. It is distinct from the planned continuous backend ingestion path. It uploads selected summary and merged telemetry data; it does not send raw `.tlog` or all per-message CSVs.
+The logger has a manual completed-session JSON uploader (`POST /dataset/flights`) and a normalized telemetry sender (`json_sender.py` -> `POST /api/telemetry`) for replaying `merged.csv` into the backend. The uploader sends selected summary/merged dataset JSON; it does not send raw `.tlog` or all per-message CSVs.
 
 ## Repository components
 
 | Component | Location | Responsibility |
 |---|---|---|
-| Backend API | `backend/app/` | FastAPI HTTP/WebSocket API, drone services, MQTT integration, and future live telemetry ingest/persistence |
+| Backend API | `backend/app/` | FastAPI HTTP/WebSocket API, drone services, MQTT integration, telemetry ingest/derived metrics, and optional MongoDB persistence |
 | Web dashboard | `web/` | Browser UI consuming backend APIs and live updates |
 | Mobile app | `mobile/` | Mobile client for backend status and controls |
 | IoT logger | `iot/logger/` | MAVLink recording, dataset collection, summaries, and manual session upload |
