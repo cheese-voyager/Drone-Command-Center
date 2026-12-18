@@ -1,6 +1,6 @@
 # Backend Drone Penebar Benih
 
-Backend (Python + FastAPI) untuk drone **Pixhawk + Raspberry Pi + Mission Planner**.
+Backend (Python + FastAPI) untuk drone **Pixhawk + ESP32 + Mission Planner**.
 
 Fitur:
 - Monitor posisi (lat, long, altitude), IMU (pitch/roll/yaw), voltage, arus, GPS
@@ -37,32 +37,32 @@ backend/
 | `seed_service.py` | Hitung benih dimuat / terdrop / sisa |
 | `thruster_service.py` | Nyalakan servo, timer otomatis mati, tes, stop darurat |
 | `drop_service.py` | Drop benih: cek benih, jalankan thruster, catat titik drop |
-| `camera_service.py` | Streaming kamera Raspi (picamera2) atau webcam (OpenCV) |
+| `camera_service.py` | Streaming kamera (picamera2 bila tersedia) atau webcam (OpenCV) |
 | `config_store.py` | Baca/tulis `config.json` dengan aman |
 | `drop_history.py` | Simpan riwayat drop ke `drops.json` |
 | `mqtt_service.py` | Kirim status/event ke broker MQTT, terima perintah, kirim hasilnya |
 
-## Langkah 1: Siapkan Raspberry Pi
+## Langkah 1: Siapkan host backend (laptop/PC)
 
-Butuh **Python 3.10 atau lebih baru** (Raspberry Pi OS Bookworm membawa 3.11).
+Butuh **Python 3.10 atau lebih baru**.
 
 ```bash
-# salin repo ini ke Raspi, lalu:
+# salin repo ini ke host, lalu:
 cd seeder-drone/backend
 python3 -m venv venv --system-site-packages
 source venv/bin/activate
 pip install -r requirements.txt
-sudo apt install python3-picamera2     # kalau pakai kamera Raspi
+sudo apt install python3-picamera2     # kalau pakai kamera picamera2 (opsional)
 pip install mavproxy                   # pembagi data ke Mission Planner
 ```
 
-> `--system-site-packages` dipakai supaya `picamera2` (terinstall lewat apt) bisa terbaca.
+> `--system-site-packages` dipakai supaya `picamera2` (bila terinstall lewat apt) bisa terbaca.
 > Kalau pakai webcam USB, `picamera2` tidak perlu diinstall.
 
-## Langkah 2: Sambungkan Pixhawk ke Raspi
+## Langkah 2: Sambungkan Pixhawk ke host
 
-- Kabel dari port **TELEM** Pixhawk ke pin UART Raspi (TX ke RX, RX ke TX, GND ke GND)
-- Aktifkan serial di Raspi: `sudo raspi-config`, lalu Interface Options, Serial Port. Pilih login shell **No**, serial hardware **Yes**
+- Hubungkan Pixhawk ke host (USB telemetry radio / adapter serial). Catatan: di sisi drone, ESP32 gateway/S3 node dipakai untuk fungsi seeder/kamera (lihat `iot/firmware/`).
+- Catat port serial-nya (`COMx` di Windows, `/dev/ttyUSB0` atau sejenis di Linux).
 - Di Mission Planner, set parameter port TELEM yang dipakai (contoh TELEM2): `SERIAL2_PROTOCOL = 2`, `SERIAL2_BAUD = 921` (921600)
 - Untuk tegangan dan arus, Pixhawk harus memakai **power module** dan `BATT_MONITOR` sudah diset
 
@@ -71,7 +71,8 @@ pip install mavproxy                   # pembagi data ke Mission Planner
 MAVProxy membagi data Pixhawk ke dua tujuan: Mission Planner di laptop dan backend ini.
 
 ```bash
-mavproxy.py --master=/dev/serial0 --baudrate=921600 \
+mavproxy.py --master=/dev/ttyUSB0 --baudrate=921600 \
+  # Windows: ganti dengan COMx, contoh --master=COM3
   --out=udp:IP_LAPTOP:14550 --out=udp:127.0.0.1:14551
 ```
 
@@ -81,12 +82,12 @@ mavproxy.py --master=/dev/serial0 --baudrate=921600 \
 
 ## Langkah 4: Pasang broker MQTT (Mosquitto)
 
-MQTT bekerja lewat **broker** (perantara pesan). Backend dan dashboard sama-sama tersambung ke broker, tidak langsung satu sama lain. Pasang Mosquitto di Raspi:
+MQTT bekerja lewat **broker** (perantara pesan). Backend dan dashboard sama-sama tersambung ke broker, tidak langsung satu sama lain. Pasang Mosquitto di host backend:
 
 ```bash
 sudo apt install -y mosquitto mosquitto-clients
 
-cd seeder-drone/iot/raspi/mosquitto
+cd iot/host/mosquitto
 sudo cp seeder.conf /etc/mosquitto/conf.d/seeder.conf   # port 1883 (MQTT) + 9001 (WebSocket untuk browser)
 sudo cp seeder.acl  /etc/mosquitto/seeder.acl           # siapa boleh baca/tulis topik apa
 
@@ -108,7 +109,7 @@ MQTT_USERNAME=backend
 MQTT_PASSWORD=password-yang-tadi
 ```
 
-Cek broker dari terminal Raspi (harus menampilkan `online` setelah backend jalan di Langkah 5):
+Cek broker dari terminal host (harus menampilkan `online` setelah backend jalan di Langkah 5):
 
 ```bash
 mosquitto_sub -h localhost -u dashboard -P PASSWORD_DASHBOARD -t 'seeder/drone1/#' -v
@@ -118,22 +119,22 @@ mosquitto_sub -h localhost -u dashboard -P PASSWORD_DASHBOARD -t 'seeder/drone1/
 
 ### Mode laptop (mengembangkan dashboard tanpa drone)
 
-Tidak perlu Raspi. Di laptop, pasang Mosquitto ([mosquitto.org/download](https://mosquitto.org/download/), Windows: installer `.exe`), lalu jalankan dengan konfigurasi percobaan yang **tanpa login**:
+Di laptop, pasang Mosquitto ([mosquitto.org/download](https://mosquitto.org/download/), Windows: installer `.exe`), lalu jalankan dengan konfigurasi percobaan yang **tanpa login**:
 
 ```bash
 # Linux / Mac
-mosquitto -c iot/raspi/mosquitto/seeder-dev.conf -v
+mosquitto -c iot/host/mosquitto/seeder-dev.conf -v
 ```
 ```powershell
 # Windows (PowerShell, dari folder seeder-drone)
-& "C:\Program Files\mosquitto\mosquitto.exe" -c iot\raspi\mosquitto\seeder-dev.conf -v
+& "C:\Program Files\mosquitto\mosquitto.exe" -c iot\host\mosquitto\seeder-dev.conf -v
 ```
 
 Di `backend/.env` kosongkan `MQTT_USERNAME`/`MQTT_PASSWORD` (biarkan diberi tanda `#`). Konfigurasi ini terbuka untuk semua orang di jaringan, jadi **jangan dipakai di drone yang sungguhan terbang**.
 
 ## Langkah 5: Jalankan backend
 
-Di terminal lain di Raspi:
+Di terminal lain di host:
 
 ```bash
 cd seeder-drone/backend
@@ -149,12 +150,12 @@ Backend tetap mau jalan walau broker belum menyala: ia mencoba tersambung lagi s
 
 ## Langkah 6: Coba
 
-Dari laptop (satu jaringan dengan Raspi), buka browser:
+Dari laptop/PC lain (satu jaringan dengan host), buka browser:
 
-- **http://IP_RASPI:8000/docs**: halaman untuk mencoba semua fitur dengan klik
-- **http://IP_RASPI:8000/status**: semua data monitoring
-- **http://IP_RASPI:8000/video**: live preview kamera
-- **http://IP_RASPI:8000/mqtt**: status koneksi MQTT dan daftar topik (`connected` harus `true`)
+- **http://IP_HOST:8000/docs**: halaman untuk mencoba semua fitur dengan klik
+- **http://IP_HOST:8000/status**: semua data monitoring
+- **http://IP_HOST:8000/video**: live preview kamera
+- **http://IP_HOST:8000/mqtt**: status koneksi MQTT dan daftar topik (`connected` harus `true`)
 
 ## Daftar endpoint
 
@@ -179,19 +180,19 @@ Dari laptop (satu jaringan dengan Raspi), buka browser:
 
 ```bash
 # Ganti baterai: 6S 16000 mAh
-curl -X POST http://IP_RASPI:8000/battery -H "Content-Type: application/json" \
+curl -X POST http://IP_HOST:8000/battery -H "Content-Type: application/json" \
   -d '{"capacity_mah": 16000, "cells": 6}'
 
 # Isi 200 benih
-curl -X POST http://IP_RASPI:8000/seed/load -H "Content-Type: application/json" \
+curl -X POST http://IP_HOST:8000/seed/load -H "Content-Type: application/json" \
   -d '{"loaded": 200}'
 
 # Atur thrust 60% selama 2 detik
-curl -X POST http://IP_RASPI:8000/drop/config -H "Content-Type: application/json" \
+curl -X POST http://IP_HOST:8000/drop/config -H "Content-Type: application/json" \
   -d '{"thrust_percent": 60, "duration_s": 2}'
 
 # Drop!
-curl -X POST http://IP_RASPI:8000/drop
+curl -X POST http://IP_HOST:8000/drop
 ```
 
 ### Format error
@@ -226,7 +227,7 @@ Uploader mengirim ringkasan terstruktur dari `flight_summary.json`, baris `merge
 Tes dulu di darat, **baling-baling/pengaman terpasang sesuai kondisi aman, drone tidak boleh dalam keadaan siap terbang**.
 
 1. Pastikan backend sudah menampilkan `Pixhawk terhubung!`
-2. Buka `http://IP_RASPI:8000/docs`, cari **POST /thruster/test**, klik *Try it out*
+2. Buka `http://IP_HOST:8000/docs`, cari **POST /thruster/test**, klik *Try it out*
 3. Mulai dari nilai kecil:
    ```json
    {"thrust_percent": 20, "duration_s": 2}
@@ -237,10 +238,10 @@ Tes dulu di darat, **baling-baling/pengaman terpasang sesuai kondisi aman, drone
 
 Atau lewat curl:
 ```bash
-curl -X POST http://IP_RASPI:8000/thruster/test -H "Content-Type: application/json" \
+curl -X POST http://IP_HOST:8000/thruster/test -H "Content-Type: application/json" \
   -d '{"thrust_percent": 20, "duration_s": 2}'
 
-curl -X POST http://IP_RASPI:8000/thruster/stop
+curl -X POST http://IP_HOST:8000/thruster/stop
 ```
 
 Batas aman: durasi maksimal 10 detik, thrust 0-100%.
@@ -256,7 +257,7 @@ Field `target` memilih yang dites:
 | `all_motors` | Motor 1, 2, 3, 4 **berurutan**, masing-masing `duration_s` detik |
 
 ```bash
-curl -X POST http://IP_RASPI:8000/thruster/test -H "Content-Type: application/json" \
+curl -X POST http://IP_HOST:8000/thruster/test -H "Content-Type: application/json" \
   -d '{"target": "motor_1", "thrust_percent": 10, "duration_s": 2}'
 ```
 
@@ -342,17 +343,17 @@ Ganti `PASSWORD` dengan password akun `dashboard` (di mode laptop, hapus `-u das
 
 ```bash
 # Terminal A: pantau semuanya
-mosquitto_sub -h IP_RASPI -u dashboard -P PASSWORD -t 'seeder/drone1/#' -v
+mosquitto_sub -h IP_HOST -u dashboard -P PASSWORD -t 'seeder/drone1/#' -v
 
 # Terminal B: kirim perintah
-mosquitto_pub -h IP_RASPI -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/seed-load \
+mosquitto_pub -h IP_HOST -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/seed-load \
   -m '{"loaded": 200, "request_id": "tes-1"}'
 
-mosquitto_pub -h IP_RASPI -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/drop-config \
+mosquitto_pub -h IP_HOST -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/drop-config \
   -m '{"thrust_percent": 60, "duration_s": 2}'
 
-mosquitto_pub -h IP_RASPI -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/drop -m '{}'
-mosquitto_pub -h IP_RASPI -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/thruster-stop -m '{}'
+mosquitto_pub -h IP_HOST -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/drop -m '{}'
+mosquitto_pub -h IP_HOST -u dashboard -P PASSWORD -q 1 -t seeder/drone1/cmd/thruster-stop -m '{}'
 ```
 
 Di Windows, `mosquitto_pub.exe` dan `mosquitto_sub.exe` ada di folder instalasi Mosquitto (`C:\Program Files\mosquitto`). Kalau lebih suka tampilan grafis, pakai [MQTTX](https://mqttx.app/) atau MQTT Explorer: isi host, port 1883, username, password, lalu subscribe ke `seeder/drone1/#`.
@@ -373,7 +374,7 @@ Siapa pun yang bisa mengirim ke `seeder/drone1/cmd/...` bisa **menyalakan thrust
 
 1. **Jangan buka broker tanpa login** di jaringan yang dipakai orang lain. `seeder.conf` sudah mewajibkan login.
 2. Pakai **akun terpisah** (`backend`, `dashboard`) dengan hak akses berbeda di `seeder.acl`. Akun `dashboard` tidak bisa memalsukan status, akun `backend` tidak bisa mengirim perintah.
-3. Password di kode frontend **bisa dibaca siapa pun** yang membuka dashboard. Jadi akun `dashboard` memang sengaja dibatasi, dan tetap anggap dashboard hanya untuk jaringan drone (hotspot Raspi), bukan internet.
+3. Password di kode frontend **bisa dibaca siapa pun** yang membuka dashboard. Jadi akun `dashboard` memang sengaja dibatasi, dan tetap anggap dashboard hanya untuk jaringan drone, bukan internet.
 4. Kalau broker di luar jaringan lokal, aktifkan TLS (`MQTT_TLS=true`, dan di Mosquitto pakai `listener` dengan `cafile`/`certfile`/`keyfile`). Dashboard lalu memakai `wss://`.
 5. Mosquitto **diam-diam membuang** pesan yang tidak diizinkan ACL (MQTT 3.1.1 tidak punya pesan penolakan). Kalau perintah dari dashboard tidak pernah dibalas, cek ACL dulu.
 
@@ -388,7 +389,7 @@ Backend punya tiga jalur ke frontend. Dashboard memakai gabungannya:
 | Jalur | Untuk apa | Catatan |
 |---|---|---|
 | **MQTT** (wajib) | Status real-time, event drop, **semua perintah** (drop, tes thruster, stop darurat, isi benih, ganti baterai) | Lewat broker, jadi dashboard web dan aplikasi mobile bisa jalan bersamaan dan melihat data yang sama |
-| **REST** (`http://IP_RASPI:8000`) | `GET /drops` (riwayat drop saat halaman dibuka), `GET /mqtt` (cari tahu topik), `GET /video` (kamera), `/docs` | Tidak butuh broker |
+| **REST** (`http://IP_HOST:8000`) | `GET /drops` (riwayat drop saat halaman dibuka), `GET /mqtt` (cari tahu topik), `GET /video` (kamera), `/docs` | Tidak butuh broker |
 | **WebSocket** (`WS /ws`) | Cadangan status real-time tanpa broker | Hanya baca. Tidak ada perintah |
 
 Aturan praktis:
@@ -403,7 +404,7 @@ Dengan simulator, dashboard bisa dikembangkan tanpa drone. Buka tiga terminal.
 
 ```bash
 # Terminal 1: broker (lihat "Mode laptop" di Langkah 4)
-mosquitto -c iot/raspi/mosquitto/seeder-dev.conf -v
+mosquitto -c iot/host/mosquitto/seeder-dev.conf -v
 
 # Terminal 2: backend (dari folder backend/)
 uvicorn app.main:app --reload
@@ -431,7 +432,7 @@ VITE_MQTT_USER=dashboard
 VITE_MQTT_PASSWORD=password-akun-dashboard
 ```
 
-Ganti alamat dengan IP Raspi (atau `http://localhost:8000` di mode laptop, dan kosongkan user/password).
+Ganti alamat dengan IP host (atau `http://localhost:8000` di mode laptop, dan kosongkan user/password).
 
 Klien MQTT yang sudah jadi ada di **`web/src/api/droneMqtt.ts`**. Isinya:
 
@@ -543,7 +544,7 @@ Tampilkan **dua status berbeda**, jangan digabung:
 
 | Penanda | Sumber | Artinya kalau salah |
 |---|---|---|
-| Backend | `backendOnline` dan `!stale` | Raspi mati, backend mati, atau broker putus. Data di layar sudah lama |
+| Backend | `backendOnline` dan `!stale` | Host/backend mati, atau broker putus. Data di layar sudah lama |
 | Pixhawk | `status.connected` | Backend hidup tapi Pixhawk tidak mengirim data. Tombol drop dan tes thruster ditolak |
 
 ### 5. Panel tombol: `web/src/components/drop/DropPanel.tsx`
@@ -763,7 +764,7 @@ Di emulator Android, alamat laptop adalah `10.0.2.2`, bukan `localhost`. Pemakai
 
 ### 10. Jebakan yang sering terjadi
 
-1. **Browser harus ke port WebSocket (9001), bukan 1883.** `createDroneClient` sudah memakai `ws_port` dari `GET /mqtt`. Kalau menulis manual: `ws://IP_RASPI:9001`.
+1. **Browser harus ke port WebSocket (9001), bukan 1883.** `createDroneClient` sudah memakai `ws_port` dari `GET /mqtt`. Kalau menulis manual: `ws://IP_HOST:9001`.
 2. **Halaman `https://` tidak boleh memakai `ws://`** (mixed content). Layani dashboard lewat `http://` di jaringan drone, atau pasang TLS di broker dan pakai `wss://`.
 3. **Perintah tidak pernah dibalas (timeout)?** Hampir selalu: broker tidak jalan, login salah, atau akun `dashboard` tidak punya hak `write` ke `cmd/+` di `seeder.acl` (Mosquitto membuang diam-diam). Lihat `/var/log/mosquitto/mosquitto.log`.
 4. **Data kosong padahal broker jalan?** Cek topik dasar. Kalau `MQTT_DEVICE_ID` diganti, ambil topik dari `GET /mqtt`, jangan ditulis tetap.
@@ -802,7 +803,7 @@ Di emulator Android, alamat laptop adalah `10.0.2.2`, bukan `localhost`. Pemakai
 | Tombol Drop | `send("drop")` |
 | Tes thruster / motor | `send("thruster-test", {target, thrust_percent, duration_s})` |
 | **STOP DARURAT** | `send("thruster-stop")` |
-| Kamera | `<img src="http://IP_RASPI:8000/video">` |
+| Kamera | `<img src="http://IP_HOST:8000/video">` |
 | Penanda koneksi | `backendOnline` + `stale` (backend) dan `status.connected` (Pixhawk) |
 
 ## Pengaturan
@@ -881,9 +882,9 @@ Mengembangkan dashboard tanpa drone: jalankan dengan `MAVLINK_ENABLED=false uvic
 |---|---|
 | Tidak muncul `Pixhawk terhubung!` | Cek MAVProxy sudah jalan, kabel TX/RX, dan baud rate |
 | `voltage`/`current` kosong | Cek power module dan `BATT_MONITOR` di Pixhawk |
-| `/video` mengembalikan 503 | Cek kamera dengan `rpicam-hello`, atau pastikan `picamera2` terinstall |
+| `/video` mengembalikan 503 | Pastikan kamera/webcam terpasang; kalau pakai picamera2, pastikan paketnya terinstall |
 | `/ws` ditolak (404) | Pasang lewat `pip install -r requirements.txt` (butuh `uvicorn[standard]`, uvicorn biasa tidak punya library WebSocket) |
-| Tidak bisa dibuka dari laptop | Pastikan laptop dan Raspi satu WiFi, dan server jalan dengan `--host 0.0.0.0` |
+| Tidak bisa dibuka dari laptop | Pastikan laptop dan host satu jaringan, dan server jalan dengan `--host 0.0.0.0` |
 | Log tidak muncul di `logs/` | Cek folder `logs/` bisa ditulis; log tetap tampil di terminal |
 | `GET /mqtt` menampilkan `connected: false` | Broker belum jalan (`sudo systemctl status mosquitto`), `MQTT_HOST`/`MQTT_PORT` salah, atau login salah. Log backend menunjukkan alasannya |
 | Log `Broker MQTT menolak koneksi` | `MQTT_USERNAME`/`MQTT_PASSWORD` salah, atau akun tidak ada di `seeder.passwd` |

@@ -17,7 +17,7 @@ class MqttInfo(BaseModel):
     enabled: bool
     commands_enabled: bool
     connected: bool  # backend sedang tersambung ke broker
-    host: str  # alamat broker menurut backend (kalau localhost, pakai alamat Raspi)
+    host: str  # alamat broker menurut backend (kalau localhost, pakai alamat host)
     port: int  # port MQTT biasa (1883)
     ws_port: int  # port MQTT lewat WebSocket, untuk browser (9001)
     base_topic: str

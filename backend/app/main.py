@@ -2,7 +2,7 @@
 
     uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-Lalu buka http://<IP-RASPI>:8000/docs untuk mencoba semua fitur.
+Lalu buka http://<IP_HOST>:8000/docs untuk mencoba semua fitur.
 """
 from contextlib import asynccontextmanager
 
@@ -58,7 +58,7 @@ def create_app(
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="Backend drone penebar benih (Pixhawk + Raspberry Pi).",
+        description="Backend drone penebar benih (Pixhawk + ESP32).",
         lifespan=lifespan,
     )
 

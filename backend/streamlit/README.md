@@ -17,8 +17,8 @@ streamlit run streamlit/app.py
 Buka http://localhost:8501. Alamat backend diubah di sidebar, atau lewat variabel `BACKEND_URL`:
 
 ```bash
-BACKEND_URL=http://IP_RASPI:8000 streamlit run streamlit/app.py     # Linux/Mac
-set BACKEND_URL=http://IP_RASPI:8000 && streamlit run streamlit/app.py   # Windows cmd
+BACKEND_URL=http://IP_HOST:8000 streamlit run streamlit/app.py     # Linux/Mac
+set BACKEND_URL=http://IP_HOST:8000 && streamlit run streamlit/app.py   # Windows cmd
 ```
 
 Tanpa Pixhawk: jalankan `python scripts/simulate_pixhawk.py` di terminal lain.

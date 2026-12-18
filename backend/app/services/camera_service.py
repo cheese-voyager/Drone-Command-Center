@@ -1,6 +1,6 @@
 """Live preview kamera (MJPEG).
 
-Otomatis pakai kamera Raspi (picamera2); kalau tidak ada, pakai webcam lewat OpenCV."""
+Otomatis pakai kamera picamera2 (bila ada); kalau tidak ada, pakai webcam lewat OpenCV."""
 import io
 import threading
 import time
@@ -44,7 +44,7 @@ class CameraService:
                 )
                 cam.start()
                 self._backend, self._cam = "picamera", cam
-                log.info("Kamera Raspi (picamera2) terbuka")
+                log.info("Kamera picamera2 terbuka")
                 return
             except Exception as exc:
                 log.info("picamera2 tidak bisa dipakai (%s), mencoba webcam OpenCV", exc)

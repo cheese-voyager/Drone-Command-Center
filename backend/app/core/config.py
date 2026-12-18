@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     camera_height: int = Field(480, gt=0)
     camera_fps: float = Field(10.0, gt=0)
 
-    # MQTT (broker bisa Mosquitto di Raspi ini sendiri atau broker lain di jaringan)
+    # MQTT (broker bisa Mosquitto di host ini sendiri atau broker lain di jaringan)
     mqtt_enabled: bool = True
     mqtt_host: str = "localhost"
     mqtt_port: int = Field(1883, ge=1, le=65535)

@@ -60,7 +60,7 @@ uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/t
 # Lihat payload tanpa mengirim
 uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --dry-run
 
-# Backend pada Raspberry Pi/perangkat lain
+# Backend pada host/laptop/perangkat lain
 uv run --project iot python iot/logger/upload_dataset.py iot/logger/log_output/testflight_date_04-12-26_10-30 --backend-url http://192.168.4.1:8000
 ```
 

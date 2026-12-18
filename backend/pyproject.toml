@@ -1,7 +1,7 @@
 [project]
 name = "seeder-drone-backend"
 version = "1.0.0"
-description = "Backend drone penebar benih (FastAPI + MAVLink) untuk Pixhawk + Raspberry Pi"
+description = "Backend drone penebar benih (FastAPI + MAVLink) untuk Pixhawk + ESP32"
 readme = "README.md"
 requires-python = ">=3.10"
 

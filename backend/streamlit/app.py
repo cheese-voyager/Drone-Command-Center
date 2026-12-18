@@ -88,7 +88,7 @@ def fmt(value, unit: str = "", digits: int = 1) -> str:
 with st.sidebar:
     st.title("🛰️ Tes Beta")
     st.text_input("Alamat backend", value=DEFAULT_BACKEND_URL, key="base_url",
-                  help="Contoh: http://localhost:8000 atau http://IP_RASPI:8000")
+                  help="Contoh: http://localhost:8000 atau http://IP_HOST:8000")
     auto_refresh = st.toggle("Auto-refresh monitor", value=True)
     refresh_s = st.select_slider("Interval refresh (detik)", options=[0.5, 1, 2, 5], value=1)
 
