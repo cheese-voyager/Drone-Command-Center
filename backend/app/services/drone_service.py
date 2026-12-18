@@ -19,6 +19,7 @@ from app.core.constants import (
 from app.core.exceptions import DroneNotConnectedError, MavlinkCommandError
 from app.core.logger import get_logger
 from app.schemas.status import DroneStatus
+from app.schemas.telemetry import DerivedTelemetry
 from app.services.battery_service import BatteryService
 from app.services.mavlink_client import (
     MAV_AUTOPILOT_INVALID,
@@ -76,6 +77,8 @@ class DroneService:
         self._lock = threading.RLock()
         self._data = _empty_telemetry()
         self._speeds: deque[float] = deque(maxlen=ROLLING_WINDOW)
+        self._latest_ingested: dict[str, Any] | None = None
+        self._latest_derived: DerivedTelemetry | None = None
         # jenis pesan -> [jumlah, waktu terakhir (monotonic)]; untuk diagnostik /debug/mavlink
         self._msg_stats: dict[str, list] = {}
         self._started_at = time.monotonic()
@@ -222,6 +225,60 @@ class DroneService:
 
         if amps is not None:
             self._battery.update_current(amps)
+
+    def ingest_telemetry(
+        self, normalized: dict[str, Any], derived: DerivedTelemetry
+    ) -> None:
+        """Update DroneService state from normalized HTTP logger telemetry."""
+        with self._lock:
+            d = self._data
+            d["connected"] = True
+            d["armed"] = bool(normalized.get("armed", False))
+            if normalized.get("flight_mode") is not None:
+                d["mode"] = normalized["flight_mode"]
+
+            d["lat"] = normalized.get("latitude")
+            d["lon"] = normalized.get("longitude")
+            if normalized.get("altitude_relative_m") is not None:
+                d["alt"] = normalized["altitude_relative_m"]
+            if normalized.get("pitch_rad") is not None:
+                d["pitch"] = math.degrees(normalized["pitch_rad"])
+            if normalized.get("roll_rad") is not None:
+                d["roll"] = math.degrees(normalized["roll_rad"])
+            if normalized.get("yaw_rad") is not None:
+                d["yaw"] = math.degrees(normalized["yaw_rad"]) % 360
+
+            speed = normalized.get("groundspeed_ms")
+            if speed is not None:
+                d["speed"] = speed
+                self._speeds.append(speed)
+
+            if normalized.get("battery_voltage_v") is not None:
+                d["voltage"] = normalized["battery_voltage_v"]
+            if normalized.get("battery_current_a") is not None:
+                d["current"] = normalized["battery_current_a"]
+            if normalized.get("gps_fix_type") is not None:
+                d["gps_fix"] = normalized["gps_fix_type"]
+            if normalized.get("satellites_visible") is not None:
+                d["satellites"] = normalized["satellites_visible"]
+
+            servos = normalized.get("servo_outputs")
+            if isinstance(servos, list) and len(servos) >= MOTOR_COUNT:
+                span = MOTOR_PWM_MAX - MOTOR_PWM_MIN
+                d["motors"] = [
+                    {
+                        "id": i + 1,
+                        "pwm": int(servos[i]),
+                        "percent": round(
+                            min(100.0, max(0.0, (int(servos[i]) - MOTOR_PWM_MIN) / span * 100)),
+                            1,
+                        ),
+                    }
+                    for i in range(MOTOR_COUNT)
+                ]
+
+            self._latest_ingested = dict(normalized)
+            self._latest_derived = derived
 
     @staticmethod
     def _read_motors(msg: Any) -> list[dict]:

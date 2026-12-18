@@ -12,6 +12,7 @@ from app.services.mavlink_client import MavlinkFactory, create_link
 from app.services.mongo_store import MongoStore
 from app.services.mqtt_service import MqttClientFactory, MqttService
 from app.services.seed_service import SeedService
+from app.services.telemetry_processor import TelemetryProcessor
 from app.services.thruster_service import ThrusterService
 
 
@@ -28,6 +29,7 @@ class ServiceContainer:
     camera: CameraService
     mqtt: MqttService
     mongo: MongoStore
+    telemetry: TelemetryProcessor
 
     def shutdown(self) -> None:
         """Dipanggil saat aplikasi mati: pastikan thruster berhenti, lalu tutup koneksi."""
@@ -70,6 +72,7 @@ def build_container(
     drops.add_listener(mqtt.publish_drop)  # setiap drop (REST atau MQTT) jadi event MQTT
     mongo_store = mongo or MongoStore(settings)
     mongo_store.connect()
+    telemetry = TelemetryProcessor(settings)
     return ServiceContainer(
         settings=settings,
         config=config,
@@ -82,6 +85,7 @@ def build_container(
         camera=camera,
         mqtt=mqtt,
         mongo=mongo_store,
+        telemetry=telemetry,
     )
 
 
