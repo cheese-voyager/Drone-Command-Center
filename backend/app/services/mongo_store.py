@@ -54,7 +54,60 @@ class MongoStore:
             self.connected = False
             return False
 
-    def record_event(self, session_id: str, event_type: str, payload: dict[str, Any]) -> bool:
+    def close(self) -> None:
+        if self._client is not None:
+            try:
+                self._client.close()
+            except Exception:
+                pass
+            self._client = None
+        self.connected = False
+
+    def upsert_session(self, session_id: str, summary: dict[str, Any]) -> bool:
+        if not self.connected or self.sessions is None:
+            return False
+        try:
+            now_iso = datetime.now(timezone.utc).isoformat()
+            update_doc = {k: v for k, v in summary.items() if k != "session_id"}
+            update_doc["updated_at"] = now_iso
+            self.sessions.update_one(
+                {"session_id": session_id},
+                {
+                    "$set": update_doc,
+                    "$setOnInsert": {"session_id": session_id, "created_at": now_iso},
+                },
+                upsert=True,
+            )
+            return True
+        except PyMongoError:
+            return False
+
+    def get_session(self, session_id: str) -> dict[str, Any] | None:
+        if not self.connected or self.sessions is None:
+            return None
+        try:
+            return self.sessions.find_one({"session_id": session_id}, {"_id": 0})
+        except PyMongoError:
+            return None
+
+    def list_sessions(self, limit: int = 50) -> list[dict[str, Any]]:
+        if not self.connected or self.sessions is None:
+            return []
+        try:
+            return list(
+                self.sessions.find({}, {"_id": 0}).sort("updated_at", -1).limit(limit)
+            )
+        except PyMongoError:
+            return []
+
+    def record_event(
+        self,
+        session_id: str,
+        event_type: str,
+        payload: dict[str, Any],
+        *,
+        timestamp: str | None = None,
+    ) -> bool:
         if not self.connected or self.events is None:
             return False
         try:
@@ -62,7 +115,7 @@ class MongoStore:
             doc = {
                 "session_id": session_id,
                 "event_type": event_type,
-                "timestamp": now_utc.isoformat(),
+                "timestamp": timestamp or now_utc.isoformat(),
                 "timestamp_unix": now_utc.timestamp(),
                 **payload,
             }
@@ -71,18 +124,31 @@ class MongoStore:
         except PyMongoError:
             return False
 
-    def record_telemetry(self, session_id: str, source: str, data: dict[str, Any]) -> bool:
+    def record_telemetry(
+        self,
+        session_id: str,
+        source: str,
+        data: dict[str, Any],
+        *,
+        timestamp: str | None = None,
+        elapsed_s: float | None = None,
+        derived: dict[str, Any] | None = None,
+    ) -> bool:
         if not self.connected or self.telemetry is None:
             return False
         try:
             now_utc = datetime.now(timezone.utc)
-            doc = {
+            doc: dict[str, Any] = {
                 "session_id": session_id,
                 "source": source,
-                "timestamp": now_utc.isoformat(),
+                "timestamp": timestamp or now_utc.isoformat(),
                 "timestamp_unix": now_utc.timestamp(),
                 "data": data,
             }
+            if elapsed_s is not None:
+                doc["elapsed_s"] = elapsed_s
+            if derived is not None:
+                doc["derived"] = derived
             self.telemetry.insert_one(doc)
             return True
         except PyMongoError:

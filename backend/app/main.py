@@ -18,6 +18,7 @@ from app.services import build_container
 from app.services.camera_service import CameraService
 from app.services.dataset_store import DatasetStore
 from app.services.mavlink_client import MavlinkFactory
+from app.services.mongo_store import MongoStore
 from app.services.mqtt_service import MqttClientFactory
 
 log = get_logger("main")
@@ -28,15 +29,20 @@ def create_app(
     link_factory: MavlinkFactory | None = None,
     camera: CameraService | None = None,
     mqtt_factory: MqttClientFactory | None = None,
+    mongo: MongoStore | None = None,
 ) -> FastAPI:
-    """`link_factory`, `camera`, dan `mqtt_factory` bisa diganti dengan tiruan saat tes."""
+    """`link_factory`, `camera`, `mqtt_factory`, dan `mongo` bisa diganti tiruan saat tes."""
     settings = settings or get_settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         setup_logging(settings.log_level, settings.log_dir)
         container = build_container(
-            settings, link_factory=link_factory, camera=camera, mqtt_factory=mqtt_factory
+            settings,
+            link_factory=link_factory,
+            camera=camera,
+            mqtt_factory=mqtt_factory,
+            mongo=mongo,
         )
         app.state.container = container
         if settings.mavlink_enabled:

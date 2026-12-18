@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     mongo_telemetry_collection: str = "telemetry_samples"
     mongo_events_collection: str = "flight_events"
 
+    # Ambang batas kalkulasi telemetri Pixhawk
+    telemetry_moving_speed_threshold_ms: float = Field(0.3, ge=0.0)
+    radio_rssi_strong_dbm: float = -70.0
+    radio_rssi_medium_dbm: float = -85.0
+    radio_rssi_weak_dbm: float = -100.0
+
     # WebSocket /ws (detik antar kiriman; 0.2 = 5x per detik)
     ws_interval_s: float = Field(0.2, gt=0)
 

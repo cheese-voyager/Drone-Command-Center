@@ -9,6 +9,7 @@ from app.services.drone_service import DroneService
 from app.services.drop_history import DropHistory
 from app.services.drop_service import DropService
 from app.services.mavlink_client import MavlinkFactory, create_link
+from app.services.mongo_store import MongoStore
 from app.services.mqtt_service import MqttClientFactory, MqttService
 from app.services.seed_service import SeedService
 from app.services.thruster_service import ThrusterService
@@ -26,6 +27,7 @@ class ServiceContainer:
     drops: DropService
     camera: CameraService
     mqtt: MqttService
+    mongo: MongoStore
 
     def shutdown(self) -> None:
         """Dipanggil saat aplikasi mati: pastikan thruster berhenti, lalu tutup koneksi."""
@@ -33,6 +35,7 @@ class ServiceContainer:
         self.mqtt.stop()
         self.drone.stop()
         self.camera.close()
+        self.mongo.close()
 
 
 def build_container(
@@ -40,6 +43,7 @@ def build_container(
     link_factory: MavlinkFactory | None = None,
     camera: CameraService | None = None,
     mqtt_factory: MqttClientFactory | None = None,
+    mongo: MongoStore | None = None,
 ) -> ServiceContainer:
     config = ConfigStore(settings.config_path)
     battery = BatteryService(config)
@@ -64,6 +68,8 @@ def build_container(
     )
     mqtt = MqttService(settings, drone, battery, seeds, drops, thruster, mqtt_factory)
     drops.add_listener(mqtt.publish_drop)  # setiap drop (REST atau MQTT) jadi event MQTT
+    mongo_store = mongo or MongoStore(settings)
+    mongo_store.connect()
     return ServiceContainer(
         settings=settings,
         config=config,
@@ -75,6 +81,7 @@ def build_container(
         drops=drops,
         camera=camera,
         mqtt=mqtt,
+        mongo=mongo_store,
     )
 
 

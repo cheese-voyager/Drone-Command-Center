@@ -10,6 +10,7 @@ from app.services.battery_service import BatteryService
 from app.services.camera_service import CameraService
 from app.services.drone_service import DroneService
 from app.services.drop_service import DropService
+from app.services.mongo_store import MongoStore
 from app.services.mqtt_service import MqttService
 from app.services.seed_service import SeedService
 from app.services.thruster_service import ThrusterService
@@ -54,6 +55,10 @@ def get_mqtt(container: ContainerDep) -> MqttService:
     return container.mqtt
 
 
+def get_mongo(container: ContainerDep) -> MongoStore:
+    return container.mongo
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 DroneDep = Annotated[DroneService, Depends(get_drone)]
 BatteryDep = Annotated[BatteryService, Depends(get_battery)]
@@ -62,3 +67,4 @@ DropDep = Annotated[DropService, Depends(get_drops)]
 ThrusterDep = Annotated[ThrusterService, Depends(get_thruster)]
 CameraDep = Annotated[CameraService, Depends(get_camera)]
 MqttDep = Annotated[MqttService, Depends(get_mqtt)]
+MongoDep = Annotated[MongoStore, Depends(get_mongo)]
