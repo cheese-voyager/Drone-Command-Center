@@ -2,6 +2,7 @@ from pydantic import BaseModel
 
 from app.schemas.battery import BatteryStatus
 from app.schemas.seed import SeedStatus
+from app.schemas.telemetry import DerivedTelemetry, PixhawkTelemetrySample
 
 
 class MotorStatus(BaseModel):
@@ -33,3 +34,6 @@ class DroneStatus(BaseModel):
     battery: BatteryStatus
     seed: SeedStatus
     avg_speed: float | None = None
+    # Data terakhir dari logger Pixhawk (HTTP ingestion); None selama belum ada.
+    telemetry: PixhawkTelemetrySample | None = None
+    derived: DerivedTelemetry | None = None

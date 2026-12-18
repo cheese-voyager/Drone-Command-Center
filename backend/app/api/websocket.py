@@ -13,7 +13,7 @@ async def ws_status(websocket: WebSocket, drone: DroneDep, settings: SettingsDep
     await websocket.accept()
     try:
         while True:
-            await websocket.send_json(drone.get_status().model_dump(mode="json"))
+            await websocket.send_text(drone.get_status().model_dump_json())
             await asyncio.sleep(settings.ws_interval_s)
     except (WebSocketDisconnect, RuntimeError):
         pass  # klien menutup koneksi

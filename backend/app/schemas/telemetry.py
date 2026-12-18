@@ -12,11 +12,11 @@ class PixhawkTelemetrySample(BaseModel):
     session_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
     timestamp: str | None = None
     elapsed_s: float | None = Field(default=None, ge=0.0)
-    source: str = "pixhawk_logger"
+    source: str = Field(default="pixhawk_logger", max_length=64)
 
     # System & Heartbeat
     armed: bool = False
-    flight_mode: str | None = None
+    flight_mode: str | None = Field(default=None, max_length=32)
     system_status: int | None = None
     system_load_pct: float | None = None
     drop_rate_comm: float | None = None
@@ -84,12 +84,12 @@ class PixhawkTelemetrySample(BaseModel):
     ekf_flags: int | None = None
 
     # Servos, RC, Mission, Fence, Events
-    servo_outputs: list[int] | None = None
-    rc_channels: list[int] | None = None
+    servo_outputs: list[int] | None = Field(default=None, max_length=16)
+    rc_channels: list[int] | None = Field(default=None, max_length=16)
     mission_seq: int | None = None
     fence_breach_count: int | None = None
     fence_breach_status: int | None = None
-    statustext: str | None = None
+    statustext: str | None = Field(default=None, max_length=2000)
 
 
 class TelemetryBatchRequest(BaseModel):

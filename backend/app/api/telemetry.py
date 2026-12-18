@@ -28,7 +28,7 @@ def ingest_telemetry(
 
     for sample in samples:
         normalized, derived, summary, events = processor.process(sample)
-        drone.ingest_telemetry(normalized, derived)
+        drone.ingest_telemetry(sample, normalized, derived)
 
         mongo.record_telemetry(
             sample.session_id,

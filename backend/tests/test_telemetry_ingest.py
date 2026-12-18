@@ -35,6 +35,12 @@ def _sample(**overrides) -> dict:
     return base
 
 
+def test_unbounded_text_and_list_fields_rejected(client):
+    assert client.post("/api/telemetry", json=_sample(statustext="x" * 2001)).status_code == 422
+    assert client.post("/api/telemetry", json=_sample(servo_outputs=[1500] * 17)).status_code == 422
+    assert client.post("/api/telemetry", json=_sample(rc_channels=[1500] * 17)).status_code == 422
+
+
 def test_speed_metrics_and_moving_threshold(client):
     batch = {
         "samples": [
@@ -122,6 +128,18 @@ def test_battery_prediction_from_pixhawk_percentage(client):
     assert r1.json()["latest_derived"]["battery_estimated_minutes_left"] == pytest.approx(9.0)
 
 
+def test_websocket_serializes_nan_telemetry_as_null(client):
+    body = '{"session_id":"nan_ws","vibration_y":NaN,"groundspeed_ms":1.0}'
+    r = client.post("/api/telemetry", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 200
+
+    with client.websocket_connect("/ws") as ws:
+        raw = ws.receive_text()
+
+    assert '"vibration_y":NaN' not in raw
+    assert '"vibration_y":null' in raw
+
+
 def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
     store = _connected_store(make_settings)
     app = create_app(make_settings(), mongo=store)
@@ -163,6 +181,14 @@ def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
         assert status["current"] == pytest.approx(12.0)
         assert status["motors"][0]["pwm"] == 1500
         assert status["motors"][0]["percent"] == pytest.approx(50.0)
+        assert status["telemetry"]["session_id"] == "testflight_date_13-12-26_11-49"
+        assert status["telemetry"]["flight_mode"] == "LOITER"
+        assert status["telemetry"]["servo_outputs"] == [1500, 1500, 1500, 1500]
+        # Sentinel values (-1/255) must be sanitized in status telemetry too.
+        assert status["telemetry"]["battery_percentage"] is None
+        assert status["telemetry"]["rc_rssi"] is None
+        assert status["derived"]["peak_speed_ms"] == pytest.approx(2.5)
+        assert status["derived"]["average_speed_ms"] == pytest.approx(2.5)
 
         assert len(store.telemetry.docs) == 2
         assert len(store.sessions.docs) == 1

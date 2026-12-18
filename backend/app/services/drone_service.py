@@ -19,7 +19,7 @@ from app.core.constants import (
 from app.core.exceptions import DroneNotConnectedError, MavlinkCommandError
 from app.core.logger import get_logger
 from app.schemas.status import DroneStatus
-from app.schemas.telemetry import DerivedTelemetry
+from app.schemas.telemetry import DerivedTelemetry, PixhawkTelemetrySample
 from app.services.battery_service import BatteryService
 from app.services.mavlink_client import (
     MAV_AUTOPILOT_INVALID,
@@ -227,7 +227,10 @@ class DroneService:
             self._battery.update_current(amps)
 
     def ingest_telemetry(
-        self, normalized: dict[str, Any], derived: DerivedTelemetry
+        self,
+        sample: PixhawkTelemetrySample,
+        normalized: dict[str, Any],
+        derived: DerivedTelemetry,
     ) -> None:
         """Update DroneService state from normalized HTTP logger telemetry."""
         with self._lock:
@@ -277,7 +280,7 @@ class DroneService:
                     for i in range(MOTOR_COUNT)
                 ]
 
-            self._latest_ingested = dict(normalized)
+            self._latest_ingested = {**sample.model_dump(), **normalized}
             self._latest_derived = derived
 
     @staticmethod
@@ -324,11 +327,15 @@ class DroneService:
         with self._lock:
             data = dict(self._data)
             avg_speed = sum(self._speeds) / len(self._speeds) if self._speeds else None
+            latest_ingested = self._latest_ingested
+            latest_derived = self._latest_derived
         return DroneStatus(
             **data,
             battery=self._battery.status(),
             seed=self._seeds.status(),
             avg_speed=avg_speed,
+            telemetry=latest_ingested,
+            derived=latest_derived,
         )
 
     # ---------- Perintah ke Pixhawk ----------

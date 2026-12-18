@@ -28,6 +28,22 @@ export interface DroneStatus {
   };
   seed: { loaded: number; dropped: number; remaining: number };
   avg_speed: number | null;
+  // Bentuk lengkap: backend/app/schemas/telemetry.py
+  telemetry: Record<string, unknown> | null;
+  derived: {
+    average_speed_ms: number | null;
+    peak_speed_ms: number | null;
+    lowest_moving_speed_ms: number | null;
+    distance_from_home_m: number | null;
+    distance_traveled_m: number;
+    home_latitude: number | null;
+    home_longitude: number | null;
+    radio_rssi_dbm: number | null;
+    radio_signal_status: "strong" | "medium" | "weak" | "none" | "unknown";
+    rc_rssi_pct: number | null;
+    rc_signal_status: "strong" | "medium" | "weak" | "none" | "unknown";
+    battery_estimated_minutes_left: number | null;
+  } | null;
 }
 
 export interface DropRecord {

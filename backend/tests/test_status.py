@@ -19,6 +19,7 @@ from tests.mocks.fake_mavlink import (
 STATUS_KEYS = {
     "connected", "mode", "armed", "lat", "lon", "alt", "pitch", "roll", "yaw", "speed",
     "voltage", "current", "gps_fix", "satellites", "motors", "battery", "seed", "avg_speed",
+    "telemetry", "derived",
 }  # fmt: skip
 
 
@@ -31,6 +32,7 @@ def test_status_awal_sebelum_ada_data(client):
     assert body["connected"] is False
     assert body["armed"] is False
     assert body["lat"] is None and body["voltage"] is None and body["avg_speed"] is None
+    assert body["telemetry"] is None and body["derived"] is None
     assert body["battery"] == {
         "capacity_mah": 10000,
         "used_mah": 0.0,
