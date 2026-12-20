@@ -3,10 +3,12 @@ import { useDroneStore } from "../store/droneStore";
 import { BatteryForm } from "../components/battery/BatteryForm";
 import { LineChart } from "../components/charts/LineChart";
 import { DetailLink } from "../components/detail/DetailLink";
+import { Insight } from "../components/av/Insight";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { exportBatteryExcel, exportBatteryPdf } from "../utils/reports";
 import { fmtMinutes, fmtNumber } from "../utils/format";
 import { batteryTone } from "./overview/overviewText";
+import { interpretBattery, interpretPower } from "../utils/interpret";
 import "../styles/pages/battery.css";
 
 export function BatteryPage() {
@@ -63,6 +65,7 @@ export function BatteryPage() {
           <span className="av-label">Estimasi terbang</span>
           <span className="bt-flight__value av-num">{fmtMinutes(battery?.estimated_minutes_left)}</span>
         </p>
+        <Insight insight={interpretBattery(battery)} />
         <p className="av-caption">Estimasi backend dari arus terukur dan kapasitas manual, bukan dari sel baterai.</p>
       </section>
 
@@ -86,6 +89,7 @@ export function BatteryPage() {
             <dd className="bt-unit">{drone?.current != null ? "A" : ""}</dd>
           </div>
         </dl>
+        <Insight insight={interpretPower(drone)} compact />
       </section>
 
       <section className="bt-group bt-computed" aria-labelledby="bt-computed-title">
@@ -133,9 +137,9 @@ export function BatteryPage() {
           </span>
         </header>
         <div className="bt-charts">
-          <LineChart series={[{ label: "Sisa kapasitas", color: "var(--av-chart-1)", values: history.map((s) => s.battery) }]} labels={labels} height={150} format={(v) => `${v.toFixed(0)}%`} fill />
-          <LineChart series={[{ label: "Tegangan", color: "var(--av-chart-4)", values: history.map((s) => s.voltage) }]} labels={labels} height={150} format={(v) => `${v.toFixed(1)} V`} />
-          <LineChart series={[{ label: "Arus", color: "var(--av-chart-3)", values: history.map((s) => s.current) }]} labels={labels} height={150} format={(v) => `${v.toFixed(1)} A`} />
+          <LineChart series={[{ label: "Sisa kapasitas", color: "var(--av-chart-1)", values: history.map((s) => s.battery) }]} labels={labels} height={110} format={(v) => `${v.toFixed(0)}%`} fill />
+          <LineChart series={[{ label: "Tegangan", color: "var(--av-chart-4)", values: history.map((s) => s.voltage) }]} labels={labels} height={110} format={(v) => `${v.toFixed(1)} V`} />
+          <LineChart series={[{ label: "Arus", color: "var(--av-chart-3)", values: history.map((s) => s.current) }]} labels={labels} height={110} format={(v) => `${v.toFixed(1)} A`} />
         </div>
       </section>
     </div>

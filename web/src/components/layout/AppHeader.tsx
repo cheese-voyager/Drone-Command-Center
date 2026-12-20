@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { EmergencyStopButton } from "../thruster/EmergencyStopButton";
 import { useSettingsStore } from "../../store/settingsStore";
 import logo from "../../assets/icons/Logo.png";
-import { NAV_GROUPS, groupForPath } from "./navigation";
+import { NAV_ITEMS } from "./navigation";
 import { ArmChip, LinkStatus } from "./LinkStatus";
 import { ShellIcon } from "./shellIcons";
 
@@ -43,31 +43,16 @@ function LandingLink({ withLabel = false, onNavigate }: { withLabel?: boolean; o
 }
 
 function MainNav() {
-  const { pathname } = useLocation();
-  const active = groupForPath(pathname);
   return (
     <nav className="av-mainnav" aria-label="Navigasi utama">
       <ul>
-        {NAV_GROUPS.map((group) =>
-          group.items.length === 1 ? (
-            <li key={group.id}>
-              <NavLink to={group.items[0].to} className="av-mainnav__link" title={group.items[0].label}>
-                {group.label}
-              </NavLink>
-            </li>
-          ) : (
-            <li key={group.id}>
-              <Link
-                to={group.items[0].to}
-                className={`av-mainnav__link${active?.id === group.id ? " active" : ""}`}
-                aria-current={active?.id === group.id ? "true" : undefined}
-                title={group.items.map((item) => item.label).join(", ")}
-              >
-                {group.label}
-              </Link>
-            </li>
-          ),
-        )}
+        {NAV_ITEMS.map((item) => (
+          <li key={item.to}>
+            <NavLink to={item.to} className="av-mainnav__link">
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -111,15 +96,10 @@ function MobileMenu() {
           </button>
         </div>
         <nav aria-label="Navigasi utama (seluler)" className="av-drawer__nav">
-          {NAV_GROUPS.map((group) => (
-            <section key={group.id} className="av-drawer__group">
-              <h2 className="av-label">{group.label}</h2>
-              {group.items.map((item) => (
-                <NavLink key={item.to} to={item.to} className="av-drawer__link">
-                  {item.label}
-                </NavLink>
-              ))}
-            </section>
+          {NAV_ITEMS.map((item) => (
+            <NavLink key={item.to} to={item.to} className="av-drawer__link">
+              {item.label}
+            </NavLink>
           ))}
         </nav>
         <div className="av-drawer__foot">
@@ -155,29 +135,5 @@ export function AppHeader() {
         <MobileMenu />
       </div>
     </header>
-  );
-}
-
-/** Sub-navigasi kontekstual untuk grup dengan lebih dari satu halaman. */
-export function ContextNav() {
-  const { pathname } = useLocation();
-  const group = groupForPath(pathname);
-  const ref = useRef<HTMLElement>(null);
-
-  // Di layar sempit, geser tab aktif ke area terlihat.
-  useEffect(() => {
-    ref.current?.querySelector(".active")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [pathname]);
-
-  if (!group || group.items.length < 2) return null;
-  return (
-    <nav ref={ref} className="av-contextnav" aria-label={`Navigasi ${group.label}`}>
-      <span className="av-label av-contextnav__group">{group.label}</span>
-      {group.items.map((item) => (
-        <NavLink key={item.to} to={item.to} className="av-contextnav__link">
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
   );
 }

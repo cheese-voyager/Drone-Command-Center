@@ -5,6 +5,7 @@ import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
 import { useDroneStore } from "../store/droneStore";
 import { useOverviewWidgets } from "../store/overviewWidgetsStore";
+import { CommandBrief } from "./overview/CommandBrief";
 import { WidgetGrid } from "./overview/WidgetGrid";
 import "../styles/pages/overview.css";
 
@@ -37,6 +38,7 @@ export function DashboardPage() {
         <div className="ov-head__title">
           <h1 className="av-heading">Overview</h1>
         </div>
+        <CommandBrief />
         <nav className="ov-actions" aria-label="Kontrol cepat">
           <DropButton />
           <Link className="av-btn av-btn--secondary" to="/drop">

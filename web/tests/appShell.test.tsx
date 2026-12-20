@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, matchRoutes } from "react-router-dom";
 import { AppLayout } from "../src/components/layout/AppLayout";
 import { DETAIL_HEADERS } from "../src/components/layout/DetailLayout";
-import { NAV_GROUPS, groupForPath } from "../src/components/layout/navigation";
+import { NAV_ITEMS, itemForPath } from "../src/components/layout/navigation";
 import { armState, fmtAge, linkRows, summarizeLinks, type LinkSnapshot } from "../src/components/layout/linkHealth";
 import { routes } from "../src/routes";
 import { useDroneStore } from "../src/store/droneStore";
@@ -73,9 +73,7 @@ describe("status tautan", () => {
 
 describe("routing shell", () => {
   it("setiap tujuan navigasi adalah rute yang ada", () => {
-    for (const group of NAV_GROUPS) {
-      for (const item of group.items) expect(resolves(item.to), item.to).toBe(true);
-    }
+    for (const item of NAV_ITEMS) expect(resolves(item.to), item.to).toBe(true);
     expect(resolves("/home")).toBe(true);
     expect(resolves("/detail/status")).toBe(true);
   });
@@ -88,21 +86,26 @@ describe("routing shell", () => {
     }
   });
 
-  it("setiap rute dashboard masuk ke satu grup navigasi", () => {
+  it("setiap rute dashboard punya satu tautan langsung di navbar (tanpa submenu)", () => {
     for (const path of ["/dashboard", "/map", "/drop", "/video", "/thruster", "/battery", "/seed", "/flights", "/analytics", "/weather", "/settings"]) {
-      expect(groupForPath(path), path).toBeDefined();
+      expect(itemForPath(path), path).toBeDefined();
     }
+    expect(NAV_ITEMS.slice(0, 5).map((item) => item.label)).toEqual(["Overview", "Battery", "Dropper", "Mission Map", "Flight Data"]);
+    expect(NAV_ITEMS[NAV_ITEMS.length - 1].label).toBe("Settings");
   });
 });
 
 describe("application shell", () => {
-  it("menampilkan grup, sub-navigasi kontekstual, keselamatan, dan utilitas", () => {
+  it("menampilkan navbar datar, keselamatan, dan utilitas", () => {
     renderShell("/drop");
     const main = screen.getByRole("navigation", { name: "Navigasi utama" });
-    expect(within(main).getByRole("link", { name: "Misi" })).toHaveAttribute("aria-current", "true");
-    const context = screen.getByRole("navigation", { name: "Navigasi Misi" });
-    expect(within(context).getByRole("link", { name: "Drop benih" })).toHaveAttribute("aria-current", "page");
-    expect(within(context).getByRole("link", { name: "Kamera" })).toHaveAttribute("href", "/video");
+    expect(within(main).getAllByRole("link")).toHaveLength(NAV_ITEMS.length);
+    expect(within(main).getByRole("link", { name: "Dropper" })).toHaveAttribute("aria-current", "page");
+    expect(within(main).getByRole("link", { name: "Camera" })).toHaveAttribute("href", "/video");
+    expect(within(main).getByRole("link", { name: "Mission Map" })).toHaveAttribute("href", "/map");
+    // Tidak ada sub-navigasi kontekstual.
+    expect(screen.queryByRole("navigation", { name: /Navigasi Misi/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Stop darurat" })).toBeInTheDocument();
     expect(screen.getByText("Arm tidak diketahui")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Keluar ke landing page" })).toHaveAttribute("href", "/home");
@@ -110,10 +113,9 @@ describe("application shell", () => {
     expect(screen.getByText("Isi halaman")).toBeInTheDocument();
   });
 
-  it("grup satu halaman tidak menampilkan sub-navigasi", () => {
+  it("halaman cuaca aktif langsung di navbar", () => {
     renderShell("/weather");
-    expect(screen.queryByRole("navigation", { name: /Navigasi Lingkungan/ })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Lingkungan" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Weather" })).toHaveAttribute("aria-current", "page");
   });
 
   it("rincian status dibuka lewat tombol dan ditutup dengan Escape", () => {
@@ -135,12 +137,12 @@ describe("application shell", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("drawer seluler memuat semua grup dan bisa ditutup", () => {
+  it("drawer seluler memuat semua tautan datar dan bisa ditutup", () => {
     renderShell("/map");
     fireEvent.click(screen.getByRole("button", { name: "Buka menu navigasi" }));
     const drawer = screen.getByRole("dialog", { name: "Menu navigasi" });
-    for (const group of NAV_GROUPS) expect(within(drawer).getByRole("heading", { name: group.label })).toBeInTheDocument();
-    expect(within(drawer).getByRole("link", { name: "Tes motor" })).toHaveAttribute("href", "/thruster");
+    for (const item of NAV_ITEMS) expect(within(drawer).getByRole("link", { name: item.label })).toHaveAttribute("href", item.to);
+    expect(within(drawer).getByRole("link", { name: "Motor Test" })).toHaveAttribute("href", "/thruster");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Menu navigasi" })).not.toBeInTheDocument();
   });

@@ -1,52 +1,27 @@
-export interface NavLeaf {
+export interface NavItem {
   to: string;
   label: string;
 }
 
-export interface NavGroup {
-  id: string;
-  label: string;
-  items: NavLeaf[];
-}
-
 /*
- * Navigasi dikelompokkan per fungsi. Grup dengan satu halaman menjadi tautan langsung;
- * grup dengan beberapa halaman membuka sub-navigasi kontekstual di bawah header.
- * "Pengolahan data" mengolah data yang ada (drop backend dan sesi browser); pengolahan
- * historis di backend belum tersedia dan ditandai di halamannya.
+ * Navigasi datar: setiap kategori data langsung tersedia di navbar, tanpa submenu atau menu bersarang.
+ * Enam yang utama (Overview, Battery, Dropper, Mission Map, Flight Data, Settings) di posisi tetap;
+ * halaman pendukung (kamera, tes motor, benih, cuaca, analitik) tetap satu klik dari navbar.
  */
-export const NAV_GROUPS: NavGroup[] = [
-  { id: "overview", label: "Overview", items: [{ to: "/dashboard", label: "Overview" }] },
-  {
-    id: "misi",
-    label: "Misi",
-    items: [
-      { to: "/map", label: "Peta" },
-      { to: "/drop", label: "Drop benih" },
-      { to: "/video", label: "Kamera" },
-    ],
-  },
-  {
-    id: "perangkat",
-    label: "Perangkat",
-    items: [
-      { to: "/thruster", label: "Tes motor" },
-      { to: "/battery", label: "Baterai" },
-      { to: "/seed", label: "Benih" },
-    ],
-  },
-  {
-    id: "analitik",
-    label: "Analitik",
-    items: [
-      { to: "/flights", label: "Riwayat terbang" },
-      { to: "/analytics", label: "Pengolahan data" },
-    ],
-  },
-  { id: "lingkungan", label: "Lingkungan", items: [{ to: "/weather", label: "Cuaca" }] },
-  { id: "sistem", label: "Sistem", items: [{ to: "/settings", label: "Pengaturan" }] },
+export const NAV_ITEMS: NavItem[] = [
+  { to: "/dashboard", label: "Overview" },
+  { to: "/battery", label: "Battery" },
+  { to: "/drop", label: "Dropper" },
+  { to: "/map", label: "Mission Map" },
+  { to: "/flights", label: "Flight Data" },
+  { to: "/video", label: "Camera" },
+  { to: "/thruster", label: "Motor Test" },
+  { to: "/seed", label: "Seed" },
+  { to: "/weather", label: "Weather" },
+  { to: "/analytics", label: "Analytics" },
+  { to: "/settings", label: "Settings" },
 ];
 
-export function groupForPath(pathname: string): NavGroup | undefined {
-  return NAV_GROUPS.find((group) => group.items.some((item) => pathname === item.to || pathname.startsWith(`${item.to}/`)));
+export function itemForPath(pathname: string): NavItem | undefined {
+  return NAV_ITEMS.find((item) => pathname === item.to || pathname.startsWith(`${item.to}/`));
 }

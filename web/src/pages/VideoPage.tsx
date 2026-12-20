@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveVideo, type StreamState } from "../components/video/LiveVideo";
 import { DetailLink } from "../components/detail/DetailLink";
+import { Insight } from "../components/av/Insight";
 import { Readout } from "../components/av/Readout";
 import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
@@ -10,6 +11,7 @@ import { useDroneStore } from "../store/droneStore";
 import { GPS_FIX_NAMES } from "../utils/constants";
 import { fmtNumber } from "../utils/format";
 import { compassFromDeg } from "../utils/weather";
+import { interpretBattery, interpretGps } from "../utils/interpret";
 import "../styles/pages/video.css";
 
 const STREAM: Record<StreamState, { tone: Tone; label: string }> = {
@@ -118,6 +120,8 @@ export function VideoPage() {
           <Readout label="GPS" value={fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`} sub={status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined} />
           <Readout label="Baterai" value={battery} unit="%" digits={0} />
         </div>
+        <Insight insight={interpretBattery(status?.battery)} compact />
+        <Insight insight={interpretGps(fix, status?.satellites)} compact />
       </aside>
     </div>
   );

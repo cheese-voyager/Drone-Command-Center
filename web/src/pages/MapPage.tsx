@@ -7,6 +7,7 @@ import { FlightPath } from "../components/map/FlightPath";
 import { WeatherMarker } from "../components/map/WeatherMarker";
 import { LineChart } from "../components/charts/LineChart";
 import { DetailLink } from "../components/detail/DetailLink";
+import { Insight } from "../components/av/Insight";
 import { Readout } from "../components/av/Readout";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { WeatherBrief } from "../components/weather/WeatherBrief";
@@ -20,6 +21,7 @@ import { exportFlightExcel, exportFlightPdf } from "../utils/reports";
 import { flightPathFromHistory, summarizeFlight } from "../utils/flight";
 import { fmtClock, fmtCoord, fmtDuration, fmtNumber } from "../utils/format";
 import { compassFromDeg } from "../utils/weather";
+import { interpretGps, interpretMission } from "../utils/interpret";
 import "../styles/pages/map.css";
 
 export function MapPage() {
@@ -166,6 +168,7 @@ export function MapPage() {
               sub={drone?.satellites != null ? `${Math.round(drone.satellites)} satelit` : undefined}
             />
           </div>
+          <Insight insight={interpretGps(fix, drone?.satellites)} compact />
         </section>
 
         <section className="geo-section" aria-labelledby="geo-mission-title">
@@ -201,6 +204,7 @@ export function MapPage() {
               <dd className="av-num">{latestDrop ? fmtClock(latestDrop.time) : "-"}</dd>
             </div>
           </dl>
+          <Insight insight={interpretMission(summary.distance_km, summary.duration_s, drops.length)} compact />
         </section>
 
         {showWeather ? (

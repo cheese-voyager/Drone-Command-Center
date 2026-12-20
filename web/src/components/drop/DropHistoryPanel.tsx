@@ -57,7 +57,7 @@ export function DropHistoryPanel({ drops }: DropHistoryPanelProps) {
           </header>
           <BarChart
             data={buckets.map((bucket) => ({ label: bucket.label, value: bucket.value, color: "var(--av-chart-3)" }))}
-            height={180}
+            height={110}
             emptyText="Belum ada drop"
           />
         </section>

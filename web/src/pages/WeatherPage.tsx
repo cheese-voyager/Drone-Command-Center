@@ -150,7 +150,7 @@ export function WeatherPage() {
           </section>
 
           {next.length > 0 ? (
-            <section className="we-section" aria-labelledby="we-next-title">
+            <section className="we-section we-next" aria-labelledby="we-next-title">
               <header className="we-section__head">
                 <h2 id="we-next-title" className="av-label">
                   Berikutnya
@@ -179,7 +179,7 @@ export function WeatherPage() {
         </>
       )}
 
-      <section className="we-section" aria-labelledby="we-all-title">
+      <section className="we-section we-all" aria-labelledby="we-all-title">
         <header className="we-section__head">
           <h2 id="we-all-title" className="av-label">
             Semua slot prakiraan

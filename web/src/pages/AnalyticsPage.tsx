@@ -90,7 +90,7 @@ export function AnalyticsPage() {
         </div>
       </section>
 
-      <section className="an-section" aria-labelledby="an-stats-title">
+      <section className="an-section an-stats" aria-labelledby="an-stats-title">
         <header className="an-section__head">
           <h2 id="an-stats-title" className="av-label">
             Statistik telemetri
@@ -150,7 +150,7 @@ export function AnalyticsPage() {
         </section>
       </div>
 
-      <section className="an-section" aria-labelledby="an-missing-title">
+      <section className="an-section an-missingsec" aria-labelledby="an-missing-title">
         <header className="an-section__head">
           <h2 id="an-missing-title" className="av-label">
             Belum tersedia sampai backend menyimpan data historis

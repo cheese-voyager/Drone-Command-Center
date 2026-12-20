@@ -25,6 +25,8 @@ import {
   VideoDetailPage,
   WeatherDetailPage,
 } from "../pages/detail/DetailPages";
+// Terakhir: aturan satu layar dan interpretasi menimpa CSS tiap halaman.
+import "../styles/onescreen.css";
 
 const LandingPage = lazy(() => import("../pages/LandingPage").then((module) => ({ default: module.LandingPage })));
 

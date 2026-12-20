@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import { LineChart } from "../components/charts/LineChart";
 import { DetailLink } from "../components/detail/DetailLink";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { Insight } from "../components/av/Insight";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { useFlightLogStore } from "../store/flightLogStore";
+import { interpretSession } from "../utils/interpret";
 import { fmtCoord, fmtDateTime, fmtDuration, fmtInt, fmtNumber } from "../utils/format";
 import "../styles/pages/flights.css";
 
@@ -166,9 +168,10 @@ export function FlightHistoryPage() {
                   <dd className="av-num">{fmtCoord(endPoint?.lat ?? null, endPoint?.lon ?? null)}</dd>
                 </div>
               </dl>
+              <Insight insight={interpretSession(selected)} compact />
               <div className="fh-charts">
-                <LineChart series={[{ label: "Ketinggian", color: "var(--av-chart-1)", values: selected.points.map((point) => point.alt) }]} labels={labels} height={160} format={(value) => `${value.toFixed(0)} m`} fill />
-                <LineChart series={[{ label: "Kecepatan", color: "var(--av-chart-2)", values: selected.points.map((point) => point.speed) }]} labels={labels} height={160} format={(value) => `${value.toFixed(1)} m/s`} />
+                <LineChart series={[{ label: "Ketinggian", color: "var(--av-chart-1)", values: selected.points.map((point) => point.alt) }]} labels={labels} height={100} format={(value) => `${value.toFixed(0)} m`} fill />
+                <LineChart series={[{ label: "Kecepatan", color: "var(--av-chart-2)", values: selected.points.map((point) => point.speed) }]} labels={labels} height={100} format={(value) => `${value.toFixed(1)} m/s`} />
               </div>
             </section>
           ) : null}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { DetailLink } from "../../components/detail/DetailLink";
 import { Readout } from "../../components/av/Readout";
+import { Insight } from "../../components/av/Insight";
 import { StatusIndicator } from "../../components/av/StatusIndicator";
 import { LineChart } from "../../components/charts/LineChart";
 import { useLinkSnapshot } from "../../components/layout/LinkStatus";
@@ -16,6 +17,7 @@ import type { WidgetSize } from "../../store/overviewWidgetsStore";
 import { DEFAULT_MAP_CENTER, GPS_FIX_NAMES } from "../../utils/constants";
 import { fmtClock, fmtCoord, fmtInt, fmtMinutes, fmtNumber } from "../../utils/format";
 import { compassFromDeg } from "../../utils/weather";
+import { interpretAttitude, interpretBattery, interpretDropReadiness, interpretFlight, interpretGps, interpretLink, interpretMotors, interpretSeed } from "../../utils/interpret";
 import { DroneStage } from "./DroneStage";
 import { batteryTone, gpsTone, seedRatio } from "./overviewText";
 import { useSceneMode } from "./sceneMode";
@@ -113,6 +115,7 @@ export function FlightWidget() {
           sub={status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined}
         />
       </div>
+      <Insight insight={status && !status.armed ? interpretFlight(status) : interpretGps(fix, status?.satellites)} compact />
     </section>
   );
 }
@@ -181,6 +184,7 @@ export function PowerWidget({ size }: WidgetProps) {
           </dl>
         )}
       </div>
+      <Insight insight={interpretBattery(battery)} compact />
     </section>
   );
 }
@@ -216,6 +220,7 @@ export function SeedWidget({ size }: WidgetProps) {
           ) : null}
         </dl>
       </div>
+      <Insight insight={interpretSeed(seed)} compact />
     </section>
   );
 }
@@ -241,6 +246,7 @@ export function SystemWidget({ size }: WidgetProps) {
           <dd className="av-num">{mode ?? "-"}</dd>
         </div>
       </dl>
+      <Insight insight={interpretLink(snapshot)} compact />
     </section>
   );
 }
@@ -264,6 +270,7 @@ export function MotorsWidget({ size }: WidgetProps) {
           ))}
         </ol>
       )}
+      <Insight insight={interpretMotors(motors)} compact />
     </section>
   );
 }
@@ -290,6 +297,7 @@ export function AttitudeWidget() {
           <dd className="av-num">{yaw != null ? `${fmtNumber(yaw, 0)}°` : "-"}</dd>
         </div>
       </dl>
+      <Insight insight={interpretAttitude(status?.pitch, status?.roll)} compact />
     </section>
   );
 }
@@ -334,6 +342,7 @@ export function DropsWidget({ size }: WidgetProps) {
   const lastDrop = useDroneStore((s) => s.lastDrop);
   const online = useDroneStore((s) => s.client !== null);
   const loadState = useDroneStore((s) => s.dropsStatus);
+  const status = useDroneStore((s) => s.status);
   const drops = useDropHistory(lastDrop);
   const recent = [...drops].sort((a, b) => b.time - a.time).slice(0, size === "m" ? 3 : 1);
   return (
@@ -362,6 +371,7 @@ export function DropsWidget({ size }: WidgetProps) {
         </ol>
       )}
       {online && loadState === "ok" ? <p className="av-caption">{drops.length} drop tercatat</p> : null}
+      <Insight insight={interpretDropReadiness(status)} compact />
     </section>
   );
 }

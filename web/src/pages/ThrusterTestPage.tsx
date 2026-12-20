@@ -4,11 +4,13 @@ import { EmergencyStopButton } from "../components/thruster/EmergencyStopButton"
 import { ThrusterTestForm, type TestCommandEvent } from "../components/thruster/ThrusterTestForm";
 import { DetailLink } from "../components/detail/DetailLink";
 import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
+import { Insight } from "../components/av/Insight";
 import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { armState } from "../components/layout/linkHealth";
 import { ERROR_TEXT, MOTOR_TEST_MAX_PERCENT, TEST_TARGETS } from "../utils/constants";
 import { fmtNumber } from "../utils/format";
+import { interpretMotors } from "../utils/interpret";
 import type { TestTarget } from "../types";
 import { MOTOR_ARM, MOTOR_LAYOUT_VERIFIED, MOTOR_POSITION_LABEL, armsForTarget } from "./thruster/motorLayout";
 import "../styles/pages/thruster.css";
@@ -170,6 +172,7 @@ export function ThrusterTestPage() {
         ) : (
           <p className="av-empty">Belum ada data motor dari Pixhawk.</p>
         )}
+        <Insight insight={interpretMotors(motors)} compact />
       </section>
     </div>
   );

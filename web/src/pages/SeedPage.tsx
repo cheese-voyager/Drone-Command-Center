@@ -1,3 +1,4 @@
+import { Insight } from "../components/av/Insight";
 import { SeedLoadForm } from "../components/seed/SeedLoadForm";
 import { DetailLink } from "../components/detail/DetailLink";
 import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
@@ -6,6 +7,7 @@ import { useDroneStore } from "../store/droneStore";
 import { exportSeedExcel, exportSeedPdf } from "../utils/reports";
 import { fmtInt, fmtNumber } from "../utils/format";
 import { seedRatio } from "./overview/overviewText";
+import { interpretSeed } from "../utils/interpret";
 import "../styles/pages/seed.css";
 
 const SEED_PARTS = ["seedMagazine", "rotaryChamber", "seedBalls"] as const;
@@ -72,6 +74,7 @@ export function SeedPage() {
             </li>
           </ul>
         </div>
+        <Insight insight={interpretSeed(seed)} />
         <p className="av-caption">Estimasi backend dari jumlah drop, bukan sensor magazine.</p>
       </section>
 

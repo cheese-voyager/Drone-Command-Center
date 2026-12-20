@@ -69,14 +69,15 @@ describe("halaman drop benih", () => {
     expect(screen.getByText("Ditolak: Benih tidak cukup, isi dulu benihnya")).toBeInTheDocument();
   });
 
-  it("tab riwayat tetap tersedia dan model diberi keterangan ilustrasi", () => {
+  it("kontrol dan riwayat tampil bersamaan dalam satu layar, model diberi keterangan ilustrasi", () => {
     useDroneStore.setState({ status });
     renderPage(<DropControlPage />);
     expect(screen.getByText(/bukan posisi benih/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Simpan pengaturan drop" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Riwayat" }));
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Ringkasan drop" })).toBeInTheDocument();
-    expect(screen.getByText("Belum ada drop.")).toBeInTheDocument();
+    expect(screen.getAllByText("Belum ada drop.").length).toBeGreaterThan(0);
+    expect(screen.getByText("Siap drop")).toBeInTheDocument();
   });
 });
 
