@@ -113,7 +113,7 @@ export function FabricationCorner({
   reducedMotion: boolean;
 }) {
   return (
-    <group position={[-6.9, 0, 1.6]}>
+    <group position={[-9.4, 0, 1.8]}>
       <mesh castShadow receiveShadow position={[0, 0.9, 0]}>
         <boxGeometry args={[2.7, 0.15, 1.1]} />
         <meshStandardMaterial color="#b08a5a" flatShading />

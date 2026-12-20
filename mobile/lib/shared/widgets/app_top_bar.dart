@@ -58,7 +58,7 @@ class AppTopBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Astra Versa', style: DccText.ui(c.text, size: 15, weight: FontWeight.w700)),
+                      Text('DroneX', style: DccText.ui(c.text, size: 15, weight: FontWeight.w700)),
                       const SizedBox(height: 2),
                       Row(
                         children: [
@@ -66,7 +66,7 @@ class AppTopBar extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Ground Station · $statusText',
+                              'Command Center • $statusText',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: DccText.mono(c.textSecondary, size: 9),

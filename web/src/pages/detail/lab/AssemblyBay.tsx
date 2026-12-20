@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { Text } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { WorkshopDrone } from "./WorkshopDrone";
 
 function BenchTools({ paused, reducedMotion }: { paused: boolean; reducedMotion: boolean }) {
   const meter = useRef<THREE.MeshBasicMaterial>(null);
@@ -227,7 +226,7 @@ export function AssemblyBay({
   reducedMotion: boolean;
 }) {
   return (
-    <group position={[-5.2, 0, -2.2]}>
+    <group position={[-8.8, 0, -3.4]}>
       <mesh castShadow receiveShadow position={[0, 0.9, 0]}>
         <boxGeometry args={[3.4, 0.16, 1.5]} />
         <meshStandardMaterial color="#b08a5a" flatShading />
@@ -273,12 +272,6 @@ export function AssemblyBay({
       <BenchTools paused={paused} reducedMotion={reducedMotion} />
       <SideTray />
       <AssemblyRig paused={paused} reducedMotion={reducedMotion} />
-      <WorkshopDrone
-        variant="assembly"
-        position={[0, 2.38, 0]}
-        paused={paused}
-        reducedMotion={reducedMotion}
-      />
       <mesh castShadow position={[0.74, 0.95, -0.32]} rotation={[0, 0.18, 0]}>
         <boxGeometry args={[0.36, 0.04, 0.26]} />
         <meshStandardMaterial color="#f7f8f2" flatShading />

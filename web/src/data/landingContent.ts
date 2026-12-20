@@ -1,5 +1,5 @@
 export const PROJECT = {
-  eyebrow: "Digital twin reboisasi",
+  eyebrow: "Digital Twin",
   title: "Astra Versa",
   headline: "Reboisasi presisi dengan drone",
   tagline: "Menabur benih dengan presisi drone, dipantau langsung dari lahan.",

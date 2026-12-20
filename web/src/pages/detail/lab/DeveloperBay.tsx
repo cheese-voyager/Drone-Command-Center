@@ -195,7 +195,7 @@ export function DeveloperBay({
   reducedMotion: boolean;
 }) {
   return (
-    <group position={[5.6, 0, -6.2]}>
+    <group position={[6.0, 0, -8.0]}>
       <mesh castShadow receiveShadow position={[0, 0.9, -0.08]}>
         <boxGeometry args={[4.2, 0.15, 0.72]} />
         <meshStandardMaterial color="#8f9f96" flatShading />
@@ -219,12 +219,11 @@ export function DeveloperBay({
           <meshStandardMaterial color="#566a61" flatShading />
         </mesh>
       ))}
-      <group position={[-0.75, 0, 0.16]}>
-        <Keyboard />
-      </group>
-      <group position={[1.05, 0, 0.16]}>
-        <Keyboard />
-      </group>
+      {[-1.5, -0.5, 0.5, 1.5].map((x) => (
+        <group key={`keyboard-${x}`} position={[x, 0, 0.16]}>
+          <Keyboard />
+        </group>
+      ))}
       {[-0.42, 1.38].map((x) => (
         <mesh key={x} castShadow position={[x, 0.99, 0.34]}>
           <boxGeometry args={[0.08, 0.04, 0.13]} />

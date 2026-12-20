@@ -2,6 +2,9 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { MutableRefObject } from "react";
+import type { LandingThemePreset } from "../theme";
+
+type DroneLight = LandingThemePreset["droneLight"];
 
 const OVERVIEW_PATH: [number, number, number][] = [
   [-8.2, 3.2, -5.6],
@@ -29,15 +32,19 @@ const ROTORS: [number, number, number][] = [
 function DroneModel({
   bodyRef,
   rotorRefs,
+  droneLight,
   scale = 1,
   opacity = 1,
 }: {
   bodyRef: React.RefObject<THREE.Group>;
   rotorRefs: React.MutableRefObject<THREE.Group[]>;
+  droneLight: DroneLight;
   scale?: number;
   opacity?: number;
 }) {
   const transparent = opacity < 1;
+  const lightsOn = droneLight.intensity > 0;
+  const spotTarget = useMemo(() => new THREE.Object3D(), []);
   return (
     <group ref={bodyRef} scale={scale}>
       <mesh castShadow rotation={[0, Math.PI / 4, 0]}>
@@ -60,6 +67,44 @@ function DroneModel({
         <boxGeometry args={[0.36, 0.14, 0.05]} />
         <meshStandardMaterial color="#2f9e5e" transparent={transparent} opacity={opacity} />
       </mesh>
+      {[-0.36, 0.36].map((x) => (
+        <mesh key={`headlight-${x}`} position={[x, 0.04, 0.54]}>
+          <sphereGeometry args={[0.075, 8, 6]} />
+          <meshBasicMaterial color={lightsOn ? droneLight.color : "#a9b8ad"} toneMapped={false} />
+        </mesh>
+      ))}
+      {lightsOn && (
+        <>
+          <spotLight
+            position={[0, -0.16, 0.34]}
+            target={spotTarget}
+            angle={0.62}
+            penumbra={0.85}
+            intensity={droneLight.intensity}
+            distance={12}
+            decay={2}
+            color={droneLight.color}
+          />
+          <primitive object={spotTarget} position={[0, -8, 0.34]} />
+          {droneLight.beamOpacity > 0 && (
+            <mesh
+              position={[0, -1.78, 0.34]}
+              userData={{ transitionIgnore: true }}
+            >
+              <coneGeometry args={[1.7, 3.4, 20, 1, true]} />
+              <meshBasicMaterial
+                color={droneLight.color}
+                transparent
+                opacity={droneLight.beamOpacity}
+                depthWrite={false}
+                side={THREE.DoubleSide}
+                blending={THREE.AdditiveBlending}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+        </>
+      )}
       {ROTORS.map((position, index) => (
         <group key={index} position={position}>
           <mesh castShadow>
@@ -88,12 +133,14 @@ export function WorldDrone({
   reducedMotion,
   visible,
   positionRef,
+  droneLight,
 }: {
   world: "overview" | "mission";
   paused: boolean;
   reducedMotion: boolean;
   visible: boolean;
   positionRef?: MutableRefObject<[number, number, number]>;
+  droneLight: DroneLight;
 }) {
   const body = useRef<THREE.Group>(null!);
   const rotors = useRef<THREE.Group[]>([]);
@@ -128,7 +175,7 @@ export function WorldDrone({
     if (positionRef) positionRef.current = [pos.x, pos.y, pos.z];
   });
 
-  return <DroneModel bodyRef={body} rotorRefs={rotors} />;
+  return <DroneModel bodyRef={body} rotorRefs={rotors} droneLight={droneLight} />;
 }
 
 export function TransitionDrone({
@@ -138,6 +185,7 @@ export function TransitionDrone({
   onSwap,
   onDone,
   fromLab = false,
+  droneLight,
 }: {
   progressRef: MutableRefObject<number>;
   from: [number, number, number];
@@ -145,6 +193,7 @@ export function TransitionDrone({
   onSwap: () => void;
   onDone: () => void;
   fromLab?: boolean;
+  droneLight: DroneLight;
 }) {
   const body = useRef<THREE.Group>(null!);
   const rotors = useRef<THREE.Group[]>([]);
@@ -212,6 +261,7 @@ export function TransitionDrone({
     body.current.rotation.y = Math.sin(e * Math.PI) * 0.4;
 
     body.current.traverse((obj) => {
+      if (obj.userData.transitionIgnore) return;
       const m = obj as THREE.Mesh;
       if (m.material && "opacity" in m.material) {
         const mat = m.material as THREE.MeshStandardMaterial;
@@ -241,7 +291,7 @@ export function TransitionDrone({
 
   return (
     <group>
-      <DroneModel bodyRef={body} rotorRefs={rotors} />
+      <DroneModel bodyRef={body} rotorRefs={rotors} droneLight={droneLight} />
       <instancedMesh ref={trail} args={[undefined, undefined, 8]} frustumCulled={false}>
         <sphereGeometry args={[1, 6, 4]} />
         <meshBasicMaterial color="#ffd67a" transparent opacity={0.5} depthWrite={false} toneMapped={false} />

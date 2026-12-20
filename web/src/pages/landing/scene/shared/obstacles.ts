@@ -1,4 +1,4 @@
-type Obstacle = { x: number; z: number; radius: number };
+export type Obstacle = { x: number; z: number; radius: number };
 
 export const OBSTACLES: Obstacle[] = [
   { x: -8.5, z: -5.5, radius: 2.3 },
@@ -15,11 +15,15 @@ export const OBSTACLES: Obstacle[] = [
   { x: 10.5, z: 3.5, radius: 4.4 },
 ];
 
-export function pushOutOfObstacles(x: number, z: number): [number, number] {
+export function pushOutOfObstacles(
+  x: number,
+  z: number,
+  obstacles: readonly Obstacle[] = OBSTACLES,
+): [number, number] {
   let currentX = x;
   let currentZ = z;
   for (let pass = 0; pass < 3; pass += 1) {
-    for (const obstacle of OBSTACLES) {
+    for (const obstacle of obstacles) {
       const minDistance = obstacle.radius + 0.22;
       let dx = currentX - obstacle.x;
       let dz = currentZ - obstacle.z;

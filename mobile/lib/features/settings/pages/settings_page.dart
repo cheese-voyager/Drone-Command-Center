@@ -165,7 +165,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Gunakan IP Wi-Fi komputer backend, bukan localhost. Dashboard akan memuat ulang data otomatis.',
+                'Web/desktop di PC yang sama: http://127.0.0.1:8000. Emulator Android: http://10.0.2.2:8000. HP fisik: pakai IP Wi-Fi PC backend (contoh http://192.168.100.68:8000). Simpan untuk memuat ulang data.',
                 style: DccText.mono(c.textMuted, size: 10),
               ),
             ],

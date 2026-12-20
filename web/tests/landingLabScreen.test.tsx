@@ -13,6 +13,7 @@ describe("landing lab screen", () => {
         canRender3d={false}
         paused={false}
         reducedMotion={false}
+        theme="day"
         copy={id.scene.lab}
       />,
     );
@@ -24,8 +25,8 @@ describe("landing lab screen", () => {
     expect(screen.queryByRole("button", { name: /tutup laboratorium/i })).not.toBeInTheDocument();
   });
 
-  it("memiliki enam teknisi dengan tugas terstruktur", () => {
-    expect(WORKSHOP_TEAM).toHaveLength(6);
+  it("memiliki sepuluh teknisi dengan tugas terstruktur", () => {
+    expect(WORKSHOP_TEAM).toHaveLength(10);
     for (const member of WORKSHOP_TEAM) {
       expect(member.id).toBeTruthy();
       expect(member.division).toBeTruthy();
@@ -33,6 +34,16 @@ describe("landing lab screen", () => {
       expect(member.activeTaskSummary).toBeTruthy();
       expect(member.hardwareHandled.length).toBeGreaterThan(0);
       expect(member.tasks.length).toBeGreaterThanOrEqual(3);
+      expect(member.isOnline).toBe(true);
+      expect(member.onSiteRole?.length).toBeGreaterThan(0);
+      expect(member.contribution).toBeTruthy();
+      expect(member.quote).toBeTruthy();
+      expect(member.quoteBy).toBeTruthy();
+      expect(member.skills?.length).toBeGreaterThan(0);
+      for (const skill of member.skills ?? []) {
+        expect(skill.label).toBeTruthy();
+        expect(skill.icon).toBeTruthy();
+      }
       for (const task of member.tasks) {
         expect(["completed", "in-progress", "upcoming"]).toContain(task.status);
         expect(task.progress).toBeGreaterThanOrEqual(0);
@@ -48,6 +59,8 @@ describe("landing lab screen", () => {
       "design-print": "fabrication",
       "monitor-dev": "developer",
       diagnose: "diagnostic",
+      "research-board": "diagnostic",
+      documentation: "documentation",
     } as const;
 
     for (const member of WORKSHOP_TEAM) {
@@ -55,22 +68,35 @@ describe("landing lab screen", () => {
     }
 
     expect(WORKSHOP_TEAM.filter((member) => member.station === "assembly")).toHaveLength(2);
-    expect(WORKSHOP_TEAM.filter((member) => member.station === "developer")).toHaveLength(2);
-    expect(new Set(WORKSHOP_TEAM.map((member) => member.position.join(","))).size).toBe(6);
+    expect(WORKSHOP_TEAM.filter((member) => member.station === "fabrication")).toHaveLength(1);
+    expect(WORKSHOP_TEAM.filter((member) => member.station === "diagnostic")).toHaveLength(1);
+    expect(WORKSHOP_TEAM.filter((member) => member.station === "developer")).toHaveLength(4);
+    expect(WORKSHOP_TEAM.filter((member) => member.station === "documentation")).toHaveLength(2);
+    expect(WORKSHOP_TEAM.find((member) => member.id === "daniel")?.classCode).toBe("AA");
+    expect(new Set(WORKSHOP_TEAM.map((member) => member.position.join(","))).size).toBe(10);
   });
 
-  it("menampilkan detail teknisi dan menutup lewat tombol", async () => {
+  it("menampilkan detail teknisi dark command center dan menutup lewat tombol", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const member = WORKSHOP_TEAM[0];
+    const member = WORKSHOP_TEAM.find((item) => item.id === "zakhwa") ?? WORKSHOP_TEAM[0];
 
     render(<TechnicianDetailPanel member={member} copy={id.scene.lab.detail} onClose={onClose} />);
 
+    expect(screen.getByRole("dialog", { name: "TEAM MEMBER DETAILS" })).toBeInTheDocument();
     expect(screen.getByTestId("lab-detail")).toHaveTextContent(member.name);
-    expect(screen.getByTestId("lab-detail")).toHaveTextContent(member.workstation);
-    expect(screen.getAllByRole("progressbar")).toHaveLength(member.tasks.length);
+    expect(screen.getByText(/NRP\./)).toBeInTheDocument();
+    expect(screen.getByText(/Cohort/)).toBeInTheDocument();
+    expect(screen.getByText("ON-SITE ROLE")).toBeInTheDocument();
+    expect(screen.getByText("SKILLS")).toBeInTheDocument();
+    expect(screen.getByText("ONLINE")).toBeInTheDocument();
+    expect(screen.queryByText(member.bio)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Instagram" })).toHaveAttribute("href");
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(screen.queryByText("Daftar Tugas")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /kembali/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getAllByRole("button", { name: id.scene.lab.detail.close })[0]);
+    await user.click(screen.getByRole("button", { name: id.scene.lab.detail.close }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

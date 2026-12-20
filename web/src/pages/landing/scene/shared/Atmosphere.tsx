@@ -1,10 +1,11 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import type { LandingThemePreset } from "../theme";
 
 const COUNT = 44;
 
-export function Atmosphere({ paused }: { paused: boolean }) {
+export function Atmosphere({ paused, preset }: { paused: boolean; preset: LandingThemePreset }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const clock = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -46,7 +47,13 @@ export function Atmosphere({ paused }: { paused: boolean }) {
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, COUNT]} frustumCulled={false}>
       <sphereGeometry args={[1, 5, 4]} />
-      <meshBasicMaterial color="#7fc4d4" transparent opacity={0.54} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial
+        color={preset.atmosphereColor}
+        transparent
+        opacity={preset.atmosphereOpacity}
+        depthWrite={false}
+        toneMapped={false}
+      />
     </instancedMesh>
   );
 }

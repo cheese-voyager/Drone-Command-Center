@@ -1,12 +1,11 @@
 ﻿import 'package:drone_command_center/core/config/app_config.dart';
 import 'package:drone_command_center/features/dashboard/providers/dashboard_provider.dart';
 import 'package:drone_command_center/features/shell/app_shell.dart';
-import 'package:drone_command_center/shared/widgets/bottom_dock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('AppShell menampilkan top bar, dock, dan menu sheet', (tester) async {
+  testWidgets('AppShell menampilkan dashboard, sidebar, dan navigasi tab', (tester) async {
     final previousDummy = AppConfig.dummyMode.value;
     AppConfig.dummyMode.value = true;
     final provider = DashboardProvider();
@@ -28,20 +27,20 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Astra Versa'), findsOneWidget);
+    expect(find.text('DroneX'), findsWidgets);
+    expect(find.text('Overview'), findsWidgets);
+    expect(find.byIcon(Icons.map_outlined), findsWidgets);
+
+    // Buka halaman non-dashboard untuk memastikan top bar shared muncul
+    await tester.tap(find.widgetWithText(InkWell, 'Map').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('STOP'), findsOneWidget);
-    expect(find.byType(BottomDock), findsOneWidget);
 
-    await tester.tap(find.text('Menu'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('10 modul'), findsOneWidget);
-    expect(find.text('Setelan'), findsWidgets);
-
-    await tester.tap(find.text('Setelan').last);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sumber data'), findsOneWidget);
+    await tester.tap(find.widgetWithText(InkWell, 'Overview').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Start Mission'), findsOneWidget);
 
     disposeProvider();
     await tester.pumpWidget(const SizedBox());

@@ -1,4 +1,5 @@
 ﻿import { useMemo } from "react";
+import { Instance, Instances } from "@react-three/drei";
 import * as THREE from "three";
 import {
   LAKE_CENTER,
@@ -128,33 +129,51 @@ function Water() {
   );
 }
 
+const RICE_PLOTS = [
+  { x: -15.5, z: 7.2, w: 4.6, d: 2.3 },
+  { x: -10.2, z: 8.6, w: 4.2, d: 2.1 },
+  { x: -15, z: 10.7, w: 5.2, d: 1.9 },
+  { x: -9.2, z: 11.0, w: 4.2, d: 2.0 },
+  { x: -14.8, z: 12.6, w: 4.8, d: 1.8 },
+];
+
+const RICE_ROWS = [-0.75, -0.25, 0.25, 0.75];
+const RICE_COLS = [-1.5, -0.75, 0, 0.75, 1.5];
+
 function RiceTerraces() {
-  const plots = [
-    { x: -15.5, z: 7.2, w: 4.6, d: 2.3 },
-    { x: -10.2, z: 8.6, w: 4.2, d: 2.1 },
-    { x: -15, z: 10.7, w: 5.2, d: 1.9 },
-  ];
+  const plants = useMemo(
+    () =>
+      RICE_PLOTS.flatMap((plot, plotIndex) => {
+        const y = terrainSurfaceHeight(plot.x, plot.z) + 0.045;
+        return RICE_ROWS.flatMap((row, rowIndex) =>
+          RICE_COLS.map((col, colIndex) => ({
+            key: `${plotIndex}-${rowIndex}-${colIndex}`,
+            position: [plot.x + col, y + 0.16, plot.z + row * (plot.d * 0.22)] as [number, number, number],
+            scale: 0.75 + ((rowIndex + colIndex) % 3) * 0.12,
+          })),
+        );
+      }),
+    [],
+  );
+
   return (
     <group>
-      {plots.map((plot, plotIndex) => {
+      {RICE_PLOTS.map((plot, plotIndex) => {
         const y = terrainSurfaceHeight(plot.x, plot.z) + 0.045;
         return (
-          <group key={`rice-${plotIndex}`}>
-            <mesh receiveShadow position={[plot.x, y, plot.z]} scale={[plot.w / 2, 1, plot.d / 2]}>
-              <cylinderGeometry args={[1, 1, 0.07, 32]} />
-              <meshStandardMaterial color={plotIndex % 2 === 0 ? "#77aa54" : "#8db75c"} roughness={0.92} />
-            </mesh>
-            {[-0.75, -0.25, 0.25, 0.75].map((row, rowIndex) =>
-              [-1.5, -0.75, 0, 0.75, 1.5].map((col, colIndex) => (
-                <mesh key={`rice-plant-${rowIndex}-${colIndex}`} castShadow position={[plot.x + col, y + 0.16, plot.z + row * (plot.d * 0.22)]} scale={[1, 0.75 + ((rowIndex + colIndex) % 3) * 0.12, 1]}>
-                  <coneGeometry args={[0.07, 0.34, 5]} />
-                  <meshStandardMaterial color={(rowIndex + colIndex) % 2 === 0 ? "#5f9f4f" : "#78b85d"} flatShading />
-                </mesh>
-              )),
-            )}
-          </group>
+          <mesh key={`rice-${plotIndex}`} receiveShadow position={[plot.x, y, plot.z]} scale={[plot.w / 2, 1, plot.d / 2]}>
+            <cylinderGeometry args={[1, 1, 0.07, 32]} />
+            <meshStandardMaterial color={plotIndex % 2 === 0 ? "#77aa54" : "#8db75c"} roughness={0.92} />
+          </mesh>
         );
       })}
+      <Instances limit={plants.length} castShadow receiveShadow>
+        <coneGeometry args={[0.07, 0.34, 5]} />
+        <meshStandardMaterial color="#69a956" flatShading />
+        {plants.map((plant) => (
+          <Instance key={plant.key} position={plant.position} scale={plant.scale} />
+        ))}
+      </Instances>
     </group>
   );
 }

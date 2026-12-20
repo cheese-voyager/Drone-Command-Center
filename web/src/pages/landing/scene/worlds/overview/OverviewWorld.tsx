@@ -7,11 +7,14 @@ import { Trees } from "./Trees";
 import { TwinGrid } from "../../shared/TwinGrid";
 import { Workers } from "../../entities/Workers";
 import { WorldDrone } from "../../entities/Drone";
+import { LightFixtures } from "../../shared/LightFixtures";
+import type { LandingThemePreset } from "../../theme";
 import type { CallTarget, WorkerData } from "../../shared/workersData";
 
 type Props = {
   paused: boolean;
   reducedMotion: boolean;
+  preset: LandingThemePreset;
   workers: WorkerData[];
   selectedWorkerId: string | null;
   hoveredWorkerId: string | null;
@@ -25,6 +28,7 @@ type Props = {
 export function OverviewWorld({
   paused,
   reducedMotion,
+  preset,
   workers,
   selectedWorkerId,
   hoveredWorkerId,
@@ -42,6 +46,7 @@ export function OverviewWorld({
       <Houses />
       <Trees />
       <GroundDetails />
+      <LightFixtures preset={preset} />
       <Workers
         workers={workers}
         paused={paused}
@@ -51,7 +56,14 @@ export function OverviewWorld({
         onHover={onWorkerHover}
         onSelect={onWorkerSelect}
       />
-      <WorldDrone world="overview" paused={paused} reducedMotion={reducedMotion} visible={droneVisible} positionRef={dronePosRef} />
+      <WorldDrone
+        world="overview"
+        paused={paused}
+        reducedMotion={reducedMotion}
+        visible={droneVisible}
+        positionRef={dronePosRef}
+        droneLight={preset.droneLight}
+      />
     </group>
   );
 }

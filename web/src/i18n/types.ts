@@ -64,29 +64,45 @@ export interface LandingDictionary {
     lab: {
       label: string;
       hoverHint: string;
+      detailBadge: string;
       detail: {
         heading: string;
-        status: string;
-        workstation: string;
-        hardware: string;
-        tasks: string;
         close: string;
-        taskStatus: {
-          completed: string;
-          inProgress: string;
-          upcoming: string;
-        };
+        online: string;
+        offline: string;
+        nrp: string;
+        cohort: string;
+        onSiteRole: string;
+        contribution: string;
+        skills: string;
+        motivation: string;
+        socialInstagram: string;
+        socialWhatsapp: string;
+        socialLinkedin: string;
       };
     };
-    control: {
+    contact: {
       label: string;
-      mode: string;
-      note: string;
-    };
-    legend: {
-      label: string;
-      key: string;
-      items: LandingInfoCard[];
+      eyebrow: string;
+      title: string;
+      description: string;
+      ctaWhatsapp: string;
+      socialTitle: string;
+      links: {
+        instagram: string;
+        website: string;
+        github: string;
+        email: string;
+      };
+      locationLabel: string;
+      address: string;
+      hotspots: {
+        server: { label: string; detail: string };
+        workstation: { label: string; detail: string };
+        screen: { label: string; detail: string };
+        lounge: { label: string; detail: string };
+        reception: { label: string; detail: string };
+      };
     };
     guide: {
       label: string;
@@ -96,6 +112,19 @@ export interface LandingDictionary {
     worker: {
       selectedLabel: string;
       closeLabel: string;
+    };
+    hud: {
+      showInfo: string;
+      hideInfo: string;
+      readMore: string;
+      readLess: string;
+      showList: string;
+      hideList: string;
+      teamHint: string;
+      themeLabel: string;
+      themeDay: string;
+      themeSunset: string;
+      themeNight: string;
     };
     sidebar: {
       label: string;
@@ -117,6 +146,8 @@ export interface LandingDictionary {
       pimpinan: LandingWorkerCopy;
       backend: LandingWorkerCopy;
       benih: LandingWorkerCopy;
+      petaniSawah: LandingWorkerCopy;
+      petaniKebun: LandingWorkerCopy;
     };
   };
 }

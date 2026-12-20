@@ -97,6 +97,8 @@ export function GroundDetails() {
         { x: -18.2, z: 10.8, w: 2.0, d: 1.2, r: 0.4, color: "#93b86a" },
         { x: 18.2, z: 10.6, w: 1.8, d: 1.2, r: -0.3, color: "#8db561" },
         { x: -18.0, z: -11.2, w: 2.2, d: 1.2, r: -0.15, color: "#9bc072" },
+        { x: -6.8, z: 7.6, w: 2.0, d: 1.3, r: 0.18, color: "#8fbe63" },
+        { x: 4.2, z: 7.2, w: 1.8, d: 1.2, r: -0.22, color: "#9ac46e" },
       ].filter((patch) => !blocked(patch.x, patch.z)),
     [],
   );

@@ -7,6 +7,7 @@ import { Atmosphere } from "./shared/Atmosphere";
 import { CameraRig } from "./core/CameraRig";
 import { TransitionDrone } from "./entities/Drone";
 import { SkyBackdrop } from "./shared/SkyBackdrop";
+import { LANDING_THEMES, type LandingTheme, type LandingThemePreset } from "./theme";
 
 const OVERVIEW_START: [number, number, number] = [-8.2, 3.2, -5.6];
 const MISSION_START: [number, number, number] = [-6, 2.8, -3];
@@ -28,6 +29,7 @@ type SceneProps = {
   onTransitionEnd: () => void;
   paused: boolean;
   reducedMotion: boolean;
+  theme: LandingTheme;
   cameraDesired: LandingCameraRef;
   workers: WorkerData[];
   selectedWorkerId: string | null;
@@ -37,24 +39,24 @@ type SceneProps = {
   onWorkerSelect: (worker: WorkerData, position: [number, number]) => void;
 };
 
-export function SceneLighting() {
+export function SceneLighting({ preset }: { preset: LandingThemePreset }) {
   return (
     <>
-      <ambientLight intensity={0.95} color="#fff6e3" />
-      <hemisphereLight args={["#bfe7ff", "#4f7f52", 0.85]} />
+      <ambientLight intensity={preset.ambient.intensity} color={preset.ambient.color} />
+      <hemisphereLight args={[preset.hemi.sky, preset.hemi.ground, preset.hemi.intensity]} />
       <directionalLight
         castShadow
-        position={[12, 18, 10]}
-        intensity={1.6}
-        color="#fff3d6"
+        position={preset.sun.position}
+        intensity={preset.sun.intensity}
+        color={preset.sun.color}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-18}
         shadow-camera-right={18}
         shadow-camera-top={18}
         shadow-camera-bottom={-18}
       />
-      <directionalLight position={[-12, 10, -10]} intensity={0.55} color="#bcdcf0" />
-      <directionalLight position={[-8, 6, 14]} intensity={0.3} color="#f6a35c" />
+      <directionalLight position={preset.fill.position} intensity={preset.fill.intensity} color={preset.fill.color} />
+      <directionalLight position={preset.accent.position} intensity={preset.accent.intensity} color={preset.accent.color} />
     </>
   );
 }
@@ -96,6 +98,7 @@ export function Scene({
   onTransitionEnd,
   paused,
   reducedMotion,
+  theme,
   cameraDesired,
   workers,
   selectedWorkerId,
@@ -104,6 +107,7 @@ export function Scene({
   onWorkerHover,
   onWorkerSelect,
 }: SceneProps) {
+  const preset = LANDING_THEMES[theme];
   const target = useRef<readonly [number, number]>(cameraTargetForWorld(activeWorld));
   target.current = cameraTargetForWorld(activeWorld);
   const overviewPos = useRef<[number, number, number]>(OVERVIEW_START);
@@ -114,10 +118,10 @@ export function Scene({
 
   return (
     <>
-      <color attach="background" args={["#d8ebf3"]} />
-      <fog attach="fog" args={["#e5f1d6", 42, 110]} />
-      <SceneLighting />
-      <SkyBackdrop paused={paused} reducedMotion={reducedMotion} />
+      <color attach="background" args={[preset.background]} />
+      <fog attach="fog" args={[preset.fogColor, preset.fogNear, preset.fogFar]} />
+      <SceneLighting preset={preset} />
+      <SkyBackdrop paused={paused} reducedMotion={reducedMotion} preset={preset} />
       <CameraRig desired={cameraDesired} target={target} reducedMotion={reducedMotion} />
       <TransitionController
         phase={transitionPhase}
@@ -130,6 +134,7 @@ export function Scene({
         <OverviewWorld
           paused={paused}
           reducedMotion={reducedMotion}
+          preset={preset}
           workers={workers}
           selectedWorkerId={selectedWorkerId}
           hoveredWorkerId={hoveredWorkerId}
@@ -141,7 +146,13 @@ export function Scene({
         />
       )}
       {activeWorld === "mission" && (
-        <MissionWorld paused={paused} reducedMotion={reducedMotion} droneVisible={droneVisible} dronePosRef={missionPos} />
+        <MissionWorld
+          paused={paused}
+          reducedMotion={reducedMotion}
+          preset={preset}
+          droneVisible={droneVisible}
+          dronePosRef={missionPos}
+        />
       )}
       {transitionPhase === "flying" && !reducedMotion && (
         <TransitionDrone
@@ -151,9 +162,10 @@ export function Scene({
           fromLab={transitionFromLab}
           onSwap={onTransitionMid}
           onDone={onTransitionEnd}
+          droneLight={preset.droneLight}
         />
       )}
-      <Atmosphere paused={paused} />
+      <Atmosphere paused={paused} preset={preset} />
     </>
   );
 }

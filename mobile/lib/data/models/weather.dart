@@ -9,6 +9,7 @@ class WeatherSlot {
     this.humidity,
     this.rain,
     this.visibility,
+    this.cloudCover,
     this.analysisDate,
   });
 
@@ -21,6 +22,7 @@ class WeatherSlot {
   final double? humidity;
   final double? rain;
   final String? visibility;
+  final double? cloudCover;
   final String? analysisDate;
 
   factory WeatherSlot.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,7 @@ class WeatherSlot {
       humidity: (json['hu'] as num?)?.toDouble(),
       rain: (json['tp'] as num?)?.toDouble(),
       visibility: json['vs_text'] as String?,
+      cloudCover: (json['tcc'] as num?)?.toDouble(),
       analysisDate: json['analysis_date'] as String?,
     );
   }

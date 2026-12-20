@@ -16,7 +16,7 @@ function WallClock({ paused, reducedMotion }: { paused: boolean; reducedMotion: 
   });
 
   return (
-    <group position={[3.6, 4.16, -6.86]}>
+    <group position={[-4.2, 4.16, -8.86]}>
       <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.36, 0.36, 0.06, 24]} />
         <meshStandardMaterial color="#f7f8f2" flatShading />
@@ -73,7 +73,7 @@ function WallFan({ paused, reducedMotion }: { paused: boolean; reducedMotion: bo
   });
 
   return (
-    <group position={[-8.72, 3.12, -6.84]}>
+    <group position={[8.9, 3.12, -8.84]}>
       <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.09, 0.12, 0.16, 10]} />
         <meshStandardMaterial color="#394b43" flatShading />
@@ -120,7 +120,7 @@ function BatteryRack({ paused, reducedMotion }: { paused: boolean; reducedMotion
   });
 
   return (
-    <group position={[-8.55, 0, -3.65]} rotation={[0, Math.PI / 2, 0]}>
+    <group position={[-12.2, 0, -5.6]} rotation={[0, Math.PI / 2, 0]}>
       <mesh castShadow receiveShadow position={[0, 0.72, 0]}>
         <boxGeometry args={[1.2, 1.44, 0.42]} />
         <meshStandardMaterial color="#394b43" flatShading />

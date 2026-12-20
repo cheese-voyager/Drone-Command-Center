@@ -6,12 +6,14 @@ import { useLandingI18n } from "../i18n/useLandingI18n";
 import { useWebGLSupport } from "../hooks/useWebGLSupport";
 import { CommandHud } from "./landing/hud/CommandHud";
 import { LandingLabScreen } from "./landing/LandingLabScreen";
+import { LandingContactScreen } from "./landing/LandingContactScreen";
 import { LayerSidebar } from "./landing/hud/LayerSidebar";
 import { CanvasErrorBoundary } from "./landing/scene/core/CanvasErrorBoundary";
 import { Scene, type LandingWorld, type TransitionPhase } from "./landing/scene/Scene";
 import { SceneFallback } from "./landing/scene/core/SceneFallback";
 import { WORKERS } from "./landing/scene/shared/workersData";
 import type { WorkerData } from "./landing/scene/shared/workersData";
+import { LANDING_THEMES, type LandingTheme } from "./landing/scene/theme";
 import "./landing/landing.css";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -27,6 +29,7 @@ export function LandingPage() {
   const activeModeRef = useRef<CommandMode>("overview");
   const [activeMode, setActiveMode] = useState<CommandMode>("overview");
   const [activeWorld, setActiveWorld] = useState<LandingWorld>("overview");
+  const [theme, setTheme] = useState<LandingTheme>("day");
   const [transitionPhase, setTransitionPhase] = useState<TransitionPhase>("idle");
   const [transitionFrom, setTransitionFrom] = useState<LandingWorld>("overview");
   const [transitionTo, setTransitionTo] = useState<LandingWorld>("overview");
@@ -50,6 +53,9 @@ export function LandingPage() {
       })),
     [copy],
   );
+
+  const themeClass = theme;
+  const stagePreset = LANDING_THEMES[themeClass];
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -152,7 +158,7 @@ export function LandingPage() {
   );
 
   useEffect(() => {
-    if (activeMode !== "assets") return;
+    if (activeMode !== "assets" && activeMode !== "contact") return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -165,8 +171,14 @@ export function LandingPage() {
   const clearWorker = useCallback(() => setSelectedWorker(null), []);
 
   return (
-    <div className={`lp3d lp3d--${activeMode}${introVisible ? " lp3d--intro" : " lp3d--ready"}`}>
-      <div className="lp3d-stage" data-testid="lp3d-stage" role="region" aria-label={t.foundation.sceneLabel}>
+    <div className={`lp3d lp3d--${activeMode} lp3d--${themeClass}${introVisible ? " lp3d--intro" : " lp3d--ready"}`}>
+      <div
+        className="lp3d-stage"
+        data-testid="lp3d-stage"
+        role="region"
+        aria-label={t.foundation.sceneLabel}
+        style={{ background: stagePreset.stageGradient }}
+      >
         {canRender3d ? (
           <CanvasErrorBoundary
             fallback={<SceneFallback label={copy.fallbackAlt} />}
@@ -178,7 +190,7 @@ export function LandingPage() {
             <Canvas
               shadows
               dpr={[1, 2]}
-              frameloop={visible && activeMode !== "assets" ? "always" : "never"}
+              frameloop={visible && activeMode !== "assets" && activeMode !== "contact" ? "always" : "never"}
               orthographic
               camera={{ position: [18, 16, 18], zoom: 34, near: 0.1, far: 200 }}
               gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
@@ -192,8 +204,9 @@ export function LandingPage() {
                 transitionFromLab={transitionFromLab}
                 onTransitionMid={onTransitionMid}
                 onTransitionEnd={onTransitionEnd}
-                paused={reducedMotion || !visible || activeMode === "assets"}
+                paused={reducedMotion || !visible || activeMode === "assets" || activeMode === "contact"}
                 reducedMotion={reducedMotion}
+                theme={themeClass}
                 cameraDesired={cameraApi.desired}
                 workers={workers}
                 selectedWorkerId={selectedWorker?.id ?? null}
@@ -233,7 +246,9 @@ export function LandingPage() {
           copy={copy}
           language={language}
           languageLabel={t.foundation.languageLabel}
+          theme={theme}
           onLanguageChange={setLanguage}
+          onThemeChange={setTheme}
           onClearWorker={clearWorker}
         />
         <LayerSidebar
@@ -251,7 +266,18 @@ export function LandingPage() {
           canRender3d={canRender3d}
           paused={!visible}
           reducedMotion={reducedMotion}
+          theme={themeClass}
           copy={copy.lab}
+        />
+      )}
+
+      {activeMode === "contact" && (
+        <LandingContactScreen
+          canRender3d={canRender3d}
+          paused={!visible}
+          reducedMotion={reducedMotion}
+          theme={themeClass}
+          copy={copy.contact}
         />
       )}
     </div>

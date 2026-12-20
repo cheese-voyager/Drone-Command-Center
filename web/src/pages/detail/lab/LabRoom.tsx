@@ -7,8 +7,8 @@ function CeramicFloor() {
     const result: [number, number, number][] = [];
     const size = 1.18;
     const gap = 0.06;
-    const columns = 16;
-    const rows = 11;
+    const columns = 21;
+    const rows = 14;
     const startX = -((columns - 1) * (size + gap)) / 2;
     const startZ = -((rows - 1) * (size + gap)) / 2;
     for (let row = 0; row < rows; row += 1) {
@@ -25,7 +25,7 @@ function CeramicFloor() {
   return (
     <group>
       <mesh receiveShadow position={[0, -0.12, 0]}>
-        <boxGeometry args={[20, 0.18, 14]} />
+        <boxGeometry args={[26, 0.18, 18]} />
         <meshStandardMaterial color="#dfe6df" roughness={0.86} />
       </mesh>
       <Instances limit={light.length} receiveShadow>
@@ -103,13 +103,13 @@ function ProjectBoard() {
   ];
 
   return (
-    <group position={[0, 3.1, -6.82]}>
+    <group position={[0, 3.1, -8.82]}>
       <mesh castShadow>
-        <boxGeometry args={[6.2, 3, 0.14]} />
+        <boxGeometry args={[7.2, 3, 0.14]} />
         <meshStandardMaterial color="#16211c" flatShading />
       </mesh>
       <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[5.9, 2.72, 0.04]} />
+        <boxGeometry args={[6.9, 2.72, 0.04]} />
         <meshStandardMaterial color="#f7f8f2" />
       </mesh>
       <Text
@@ -167,10 +167,10 @@ function Crates() {
   return (
     <group>
       {[
-        [-8.2, 0.42, 4.6, "#6f7d45"],
-        [-7.1, 0.32, 5.1, "#d9d2b6"],
-        [8.3, 0.46, 4.4, "#6f7d45"],
-        [7.2, 0.34, 5, "#d9d2b6"],
+        [-11.4, 0.42, 5.2, "#6f7d45"],
+        [-10.2, 0.32, 5.7, "#d9d2b6"],
+        [11.4, 0.46, 7, "#6f7d45"],
+        [10.3, 0.34, 7.5, "#d9d2b6"],
       ].map(([x, y, z, color], index) => (
         <group key={index} position={[Number(x), Number(y), Number(z)]} rotation={[0, index * 0.3, 0]}>
           <mesh castShadow receiveShadow>
@@ -191,8 +191,8 @@ function CableReels() {
   return (
     <group>
       {[
-        [-8.6, 0.45, -4.7],
-        [8.6, 0.45, -4.7],
+        [-11.7, 0.45, 2.8],
+        [11.7, 0.45, -6.6],
       ].map(([x, y, z], index) => (
         <group key={index} position={[x, y, z]} rotation={[0, 0, Math.PI / 2]}>
           <mesh castShadow>
@@ -213,7 +213,7 @@ function CableReels() {
 
 function WallShelves() {
   return (
-    <group position={[-6.3, 0, -6.82]}>
+    <group position={[-6.3, 0, -8.82]}>
       {[1.55, 2.45, 3.35].map((y, shelf) => (
         <group key={y}>
           <mesh castShadow receiveShadow position={[0, y, 0]}>
@@ -250,7 +250,7 @@ function WallShelves() {
 function SafetyStation() {
   return (
     <group>
-      <group position={[8.8, 0.72, -6.25]}>
+      <group position={[12.5, 0.72, 7.8]}>
         <mesh castShadow rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.18, 0.18, 0.92, 10]} />
           <meshStandardMaterial color="#c7352d" flatShading />
@@ -260,7 +260,7 @@ function SafetyStation() {
           <meshStandardMaterial color="#16211c" flatShading />
         </mesh>
       </group>
-      <group position={[8.2, 1.4, -6.85]}>
+      <group position={[10.9, 1.4, -8.85]}>
         <mesh castShadow>
           <boxGeometry args={[0.56, 0.72, 0.2]} />
           <meshStandardMaterial color="#f7f8f2" flatShading />
@@ -278,21 +278,21 @@ function SafetyStation() {
           <meshBasicMaterial color="#f7f8f2" />
         </mesh>
       </group>
-      <mesh castShadow position={[7.6, 3.15, -6.84]}>
+      <mesh castShadow position={[10.3, 3.15, -8.84]}>
         <boxGeometry args={[0.62, 0.46, 0.14]} />
         <meshStandardMaterial color="#f7f8f2" flatShading />
       </mesh>
-      <mesh position={[7.6, 3.15, -6.75]}>
+      <mesh position={[10.3, 3.15, -8.75]}>
         <boxGeometry args={[0.12, 0.28, 0.02]} />
         <meshBasicMaterial color="#c7352d" />
       </mesh>
-      <mesh position={[7.6, 3.15, -6.75]}>
+      <mesh position={[10.3, 3.15, -8.75]}>
         <boxGeometry args={[0.28, 0.12, 0.02]} />
         <meshBasicMaterial color="#c7352d" />
       </mesh>
       {[
-        [-8.6, 5.4],
-        [5.4, 5.4],
+        [-11.5, 7.2],
+        [8.8, 7.4],
       ].map(([x, z], index) => (
         <group key={index} position={[x, 0, z]}>
           <mesh castShadow position={[0, 0.34, 0]}>
@@ -311,7 +311,7 @@ function SafetyStation() {
 
 function PartsCart() {
   return (
-    <group position={[-8.05, 0, -0.8]} rotation={[0, 0.25, 0]}>
+    <group position={[-11.6, 0, -1.2]} rotation={[0, 0.25, 0]}>
       {[1.0, 0.62, 0.24].map((y, shelf) => (
         <group key={y}>
           <mesh castShadow receiveShadow position={[0, y, 0]}>
@@ -348,35 +348,35 @@ function PartsCart() {
 function FloorMarkings() {
   return (
     <group position={[0, 0.03, 0]}>
-      {[-6, -3, 0, 3, 6].map((x) => (
-        <mesh key={x} position={[x, 0, 0.55]}>
+      {[-9, -6, -3, 0, 3, 6, 9].map((x) => (
+        <mesh key={x} position={[x, 0, 1]}>
           <boxGeometry args={[1.65, 0.018, 0.12]} />
           <meshStandardMaterial color="#e6a817" flatShading />
         </mesh>
       ))}
       <mesh position={[0, 0, -0.1]}>
-        <boxGeometry args={[16.2, 0.016, 0.08]} />
+        <boxGeometry args={[22.2, 0.016, 0.08]} />
         <meshStandardMaterial color="#c9d3ca" flatShading />
       </mesh>
-      <mesh position={[-7.4, 0, 3.15]} rotation={[0, 0.32, 0]}>
+      <mesh position={[-10.8, 0, 4.2]} rotation={[0, 0.32, 0]}>
         <boxGeometry args={[2.4, 0.018, 0.1]} />
         <meshStandardMaterial color="#e6a817" flatShading />
       </mesh>
-      <mesh position={[7.5, 0, 3.25]} rotation={[0, -0.28, 0]}>
+      <mesh position={[10.8, 0, 6.4]} rotation={[0, -0.28, 0]}>
         <boxGeometry args={[2.1, 0.018, 0.1]} />
         <meshStandardMaterial color="#e6a817" flatShading />
       </mesh>
-      <mesh position={[0, -0.002, 4.9]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[18.2, 1.8]} />
+      <mesh position={[0, -0.002, 6.8]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[22.6, 1.8]} />
         <meshBasicMaterial color="#d8ded6" transparent opacity={0.18} />
       </mesh>
-      {[-4.5, -1.5, 1.5, 4.5].map((x) => (
-        <mesh key={`esd-${x}`} position={[x, 0.001, 4.3]} rotation={[-Math.PI / 2, 0, 0]}>
+      {[-7, -3.5, 0, 3.5, 7].map((x) => (
+        <mesh key={`esd-${x}`} position={[x, 0.001, 5.6]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[1.4, 0.08]} />
           <meshBasicMaterial color="#7f968d" transparent opacity={0.35} />
         </mesh>
       ))}
-      <group position={[3.2, 0, -4.3]}>
+      <group position={[4.5, 0, -4.8]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.62, 0.72, 24]} />
           <meshBasicMaterial color="#e6a817" transparent opacity={0.55} />
@@ -405,8 +405,8 @@ function FloorMarkings() {
 function CeilingPendants() {
   return (
     <group>
-      {[-6, 0, 6].map((x, index) => (
-        <group key={x} position={[x, 0, index === 1 ? 1.2 : -0.8]}>
+      {[-8, 0, 8].map((x, index) => (
+        <group key={x} position={[x, 0, index === 1 ? 1.8 : -1.4]}>
           <mesh position={[0, 5.1, 0]}>
             <cylinderGeometry args={[0.025, 0.025, 2.1, 6]} />
             <meshStandardMaterial color="#394b43" flatShading />
@@ -427,7 +427,7 @@ function CeilingPendants() {
 
 function ToolCabinet() {
   return (
-    <group position={[8.8, 0, -2.2]}>
+    <group position={[11.9, 0, -0.6]}>
       <mesh castShadow position={[0, 0.92, 0]}>
         <boxGeometry args={[1.2, 1.84, 0.62]} />
         <meshStandardMaterial color="#566a61" flatShading />
@@ -456,8 +456,8 @@ function PottedPlants() {
   return (
     <group>
       {[
-        [-9.1, 0, 4.9],
-        [9.2, 0, -3.2],
+        [-12, 0, 7.9],
+        [12, 0, -4.6],
       ].map(([x, y, z], index) => (
         <group key={index} position={[x, y, z]}>
           <mesh castShadow position={[0, 0.28, 0]}>
@@ -480,18 +480,17 @@ function PottedPlants() {
 
 export function LabRoom({ paused, reducedMotion }: { paused: boolean; reducedMotion: boolean }) {
   const pillars: [number, number][] = [
-    [-9.6, -6.6],
-    [9.6, -6.6],
-    [-9.6, 6.6],
-    [9.6, 6.6],
-    [0, -6.6],
+    [-12.6, -8.6],
+    [12.6, -8.6],
+    [-12.6, 8.6],
+    [12.6, 8.6],
   ];
 
   return (
     <group>
       <CeramicFloor />
-      <WindowWall position={[0, 0, -7]} rotation={[0, 0, 0]} width={20} />
-      <WindowWall position={[-10, 0, 0]} rotation={[0, Math.PI / 2, 0]} width={14} />
+      <WindowWall position={[0, 0, -9]} rotation={[0, 0, 0]} width={26} />
+      <WindowWall position={[-13, 0, 0]} rotation={[0, Math.PI / 2, 0]} width={18} />
       {pillars.map(([x, z], index) => (
         <mesh key={index} castShadow receiveShadow position={[x, 2.5, z]}>
           <boxGeometry args={[0.34, 5, 0.34]} />
@@ -507,7 +506,7 @@ export function LabRoom({ paused, reducedMotion }: { paused: boolean; reducedMot
       <FloorMarkings />
       <CeilingPendants />
       <ToolCabinet />
-      <group position={[2.8, 0, -1.0]} rotation={[0, -0.45, 0]}>
+      <group position={[4.5, 0, 0.2]} rotation={[0, -0.45, 0]}>
         <mesh castShadow position={[0, 1.05, 0]}>
           <boxGeometry args={[1.4, 0.9, 0.05]} />
           <meshStandardMaterial color="#f7f8f2" flatShading />

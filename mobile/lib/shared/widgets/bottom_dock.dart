@@ -26,11 +26,11 @@ const kAllNavItems = <NavItemDef>[
 ];
 
 const kDockItems = <NavItemDef>[
-  NavItemDef(id: 'dashboard', label: 'Dashboard', icon: Icons.space_dashboard_rounded),
-  NavItemDef(id: 'map', label: 'Peta', icon: Icons.map_outlined),
-  NavItemDef(id: 'drop', label: 'Drop', icon: Icons.grain_rounded),
-  NavItemDef(id: 'video', label: 'Kamera', icon: Icons.videocam_outlined),
-  NavItemDef(id: 'menu', label: 'Menu', icon: Icons.grid_view_rounded),
+  NavItemDef(id: 'dashboard', label: 'Overview', icon: Icons.grid_view_rounded),
+  NavItemDef(id: 'map', label: 'Map', icon: Icons.map_outlined),
+  NavItemDef(id: 'drop', label: 'Drop', icon: Icons.filter_alt_outlined),
+  NavItemDef(id: 'thruster', label: 'Thruster', icon: Icons.cyclone_rounded),
+  NavItemDef(id: 'battery', label: 'Battery', icon: Icons.battery_charging_full_rounded),
 ];
 
 class BottomDock extends StatelessWidget {
@@ -38,30 +38,37 @@ class BottomDock extends StatelessWidget {
     super.key,
     required this.activeId,
     required this.onSelect,
-    required this.onOpenMenu,
+    this.onOpenMenu,
+    this.light = false,
   });
 
   final String activeId;
   final ValueChanged<String> onSelect;
-  final VoidCallback onOpenMenu;
+  final VoidCallback? onOpenMenu;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.dcc;
     final bottom = MediaQuery.of(context).padding.bottom;
+    final bg = light ? Colors.white.withValues(alpha: 0.92) : const Color(0xFF0A1D15).withValues(alpha: 0.75);
+    final border = light ? const Color(0xFFCBD5E1).withValues(alpha: 0.7) : Colors.white.withValues(alpha: 0.12);
+    final shadow = light ? Colors.black.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.22);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom > 0 ? bottom : 12),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, bottom > 0 ? bottom + 4 : 16),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(32),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            height: 64,
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: c.panel,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: c.border),
-              boxShadow: [BoxShadow(color: c.shadow, blurRadius: 24, offset: const Offset(0, 8))],
+              color: bg,
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: border),
+              boxShadow: [
+                BoxShadow(color: shadow, blurRadius: 18, offset: const Offset(0, 8)),
+              ],
             ),
             child: Row(
               children: [
@@ -69,8 +76,9 @@ class BottomDock extends StatelessWidget {
                   Expanded(
                     child: _DockButton(
                       item: item,
-                      active: item.id == 'menu' ? false : item.id == activeId,
-                      onTap: () => item.id == 'menu' ? onOpenMenu() : onSelect(item.id),
+                      active: item.id == activeId,
+                      onTap: () => onSelect(item.id),
+                      light: light,
                     ),
                   ),
               ],
@@ -83,41 +91,58 @@ class BottomDock extends StatelessWidget {
 }
 
 class _DockButton extends StatelessWidget {
-  const _DockButton({required this.item, required this.active, required this.onTap});
+  const _DockButton({required this.item, required this.active, required this.onTap, required this.light});
   final NavItemDef item;
   final bool active;
   final VoidCallback onTap;
+  final bool light;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.dcc;
-    final fg = active ? c.accent : c.textSecondary;
+    const activeColor = Color(0xFF2DD4BF);
+    const activeLightA = Color(0xFF0EA5E9);
+    const activeLightB = Color(0xFF6366F1);
+    final fg = active ? (light ? activeLightB : activeColor) : (light ? const Color(0xFF64748B) : Colors.white.withValues(alpha: 0.55));
     return Semantics(
       button: true,
       selected: active,
       label: item.label,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: active ? withA(c.accent, 0.12) : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(item.icon, size: 22, color: fg),
-              const SizedBox(height: 4),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: DccText.ui(fg, size: 10, weight: active ? FontWeight.w700 : FontWeight.w500),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(26),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: BoxDecoration(
+              color: active
+                  ? (light ? activeLightA.withValues(alpha: 0.10) : activeColor.withValues(alpha: 0.14))
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(
+                color: active
+                    ? (light ? activeLightB.withValues(alpha: 0.28) : activeColor.withValues(alpha: 0.35))
+                    : Colors.transparent,
               ),
-            ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(item.icon, size: 22, color: fg),
+                const SizedBox(height: 3),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 11,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                    height: 1.1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -11,6 +11,7 @@ type TechnicianProps = {
   paused: boolean;
   reducedMotion: boolean;
   hint: string;
+  detailBadge: string;
   onHover: (id: string | null) => void;
   onSelect: (member: WorkshopMember) => void;
 };
@@ -27,6 +28,10 @@ function staticPose(activity: WorkshopActivity) {
       return { bodyX: 0.04, headX: 0.08, leftArm: -0.58, rightArm: -0.7, rightZ: 0 };
     case "diagnose":
       return { bodyX: 0.1, headX: 0.12, leftArm: -0.55, rightArm: -0.82, rightZ: 0 };
+    case "research-board":
+      return { bodyX: 0.03, headX: 0.05, leftArm: -0.45, rightArm: -0.62, rightZ: 0.06 };
+    case "documentation":
+      return { bodyX: 0.06, headX: 0.14, leftArm: -0.6, rightArm: -0.74, rightZ: 0.04 };
   }
 }
 
@@ -37,6 +42,7 @@ export function Technician({
   paused,
   reducedMotion,
   hint,
+  detailBadge,
   onHover,
   onSelect,
 }: TechnicianProps) {
@@ -45,6 +51,7 @@ export function Technician({
   const rightArm = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const carry = useRef<THREE.Group>(null);
+  const mark = useRef<THREE.Group>(null);
 
   useEffect(() => {
     if (!hovered) return;
@@ -59,6 +66,16 @@ export function Technician({
   useFrame((state, delta) => {
     const pose = staticPose(activity);
     const ease = Math.min(1, delta * 4.5);
+
+    if (mark.current) {
+      if (paused || reducedMotion) {
+        mark.current.position.y = 2.02;
+        mark.current.rotation.y = 0;
+      } else {
+        mark.current.position.y = 2.02 + Math.sin(state.clock.elapsedTime * 2.2 + member.position[0]) * 0.035;
+        mark.current.rotation.y += delta * 0.8;
+      }
+    }
 
     if (paused || reducedMotion) {
       if (body.current) {
@@ -181,18 +198,59 @@ export function Technician({
       return;
     }
 
+    if (activity === "research-board") {
+      const glance = Math.sin(time * 0.55) > 0.72;
+      if (body.current) {
+        body.current.position.x = Math.sin(time * 0.35) * 0.01;
+        body.current.rotation.x = 0.03;
+        body.current.rotation.y = THREE.MathUtils.lerp(body.current.rotation.y, glance ? 0.28 : 0, ease);
+      }
+      if (head.current) {
+        head.current.rotation.x = 0.06;
+        head.current.rotation.y = THREE.MathUtils.lerp(head.current.rotation.y, glance ? 0.52 : Math.sin(time * 0.45) * 0.08, ease);
+      }
+      if (leftArm.current) leftArm.current.rotation.x = -0.45 + Math.sin(time * 0.9) * 0.04;
+      if (rightArm.current) {
+        rightArm.current.rotation.x = glance ? -0.95 : -0.62 + Math.sin(time * 1.2) * 0.05;
+        rightArm.current.rotation.z = glance ? 0.18 : 0.06;
+      }
+      if (carry.current) carry.current.visible = false;
+      return;
+    }
+
+    if (activity === "documentation") {
+      const write = Math.sin(time * 7.4);
+      if (body.current) {
+        body.current.position.x = Math.sin(time * 0.4) * 0.012;
+        body.current.rotation.x = 0.08;
+      }
+      if (head.current) {
+        head.current.rotation.x = 0.14 + Math.sin(time * 0.6) * 0.03;
+        head.current.rotation.y = Math.sin(time * 0.35) * 0.12;
+      }
+      if (leftArm.current) leftArm.current.rotation.x = -0.62 + Math.sin(time * 1.1) * 0.04;
+      if (rightArm.current) {
+        rightArm.current.rotation.x = -0.74 + write * 0.05;
+        rightArm.current.rotation.z = 0.04;
+      }
+      if (carry.current) carry.current.visible = false;
+      return;
+    }
+
     if (body.current) {
       body.current.position.x = Math.sin(time * 0.5) * 0.025;
       body.current.rotation.x = 0.1;
     }
     if (head.current) {
       head.current.rotation.x = 0.12;
-      head.current.rotation.y = Math.sin(time * 0.5) * 0.22;
+      const lookAtAdika = member.id === "diagnostik" && Math.sin(time * 0.48) > 0.78;
+      head.current.rotation.y = THREE.MathUtils.lerp(head.current.rotation.y, lookAtAdika ? -0.42 : Math.sin(time * 0.5) * 0.22, ease);
     }
     if (leftArm.current) leftArm.current.rotation.x = -0.55 + Math.sin(time * 1.2) * 0.03;
     if (rightArm.current) {
-      rightArm.current.rotation.x = -0.82 + Math.sin(time * 2.8) * 0.15;
-      rightArm.current.rotation.z = 0;
+      const respond = member.id === "diagnostik" && Math.sin(time * 0.48) > 0.78;
+      rightArm.current.rotation.x = respond ? -0.95 + Math.sin(time * 2.2) * 0.06 : -0.82 + Math.sin(time * 2.8) * 0.15;
+      rightArm.current.rotation.z = respond ? -0.12 : 0;
     }
     if (carry.current) carry.current.visible = false;
   });
@@ -200,14 +258,38 @@ export function Technician({
   return (
     <group position={[member.position[0], 0, member.position[1]]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-        <ringGeometry args={[hovered || selected ? 0.52 : 0.42, hovered || selected ? 0.66 : 0.5, 24]} />
+        <ringGeometry args={[hovered || selected ? 0.62 : 0.5, hovered || selected ? 0.78 : 0.62, 28]} />
         <meshBasicMaterial
-          color={selected ? "#f26a1b" : hovered ? "#2f9e5e" : "#ffffff"}
+          color={selected ? "#f26a1b" : hovered ? "#2f9e5e" : "#34d399"}
           transparent
-          opacity={hovered || selected ? 0.9 : 0.24}
+          opacity={hovered || selected ? 0.95 : 0.52}
           depthWrite={false}
         />
       </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.062, 0]}>
+        <ringGeometry args={[0.24, 0.3, 24]} />
+        <meshBasicMaterial
+          color={selected ? "#f26a1b" : hovered ? "#2f9e5e" : "#dff7eb"}
+          transparent
+          opacity={hovered || selected ? 0.55 : 0.22}
+          depthWrite={false}
+        />
+      </mesh>
+      <group ref={mark} position={[0, 2.02, 0]} raycast={() => null}>
+        <mesh castShadow rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.14, 0.34, 4]} />
+          <meshStandardMaterial
+            color={selected ? "#f26a1b" : hovered ? "#2f9e5e" : "#45c978"}
+            emissive={selected ? "#f26a1b" : hovered ? "#2f9e5e" : "#1f7a49"}
+            emissiveIntensity={selected || hovered ? 0.9 : 0.55}
+            flatShading
+          />
+        </mesh>
+        <mesh position={[0, 0.22, 0]}>
+          <sphereGeometry args={[0.045, 10, 10]} />
+          <meshBasicMaterial color={selected ? "#ffd2bf" : hovered ? "#bff0d4" : "#9ae8c0"} transparent opacity={selected || hovered ? 0.95 : 0.72} />
+        </mesh>
+      </group>
       <group
         rotation={[0, member.facing, 0]}
         onPointerOver={(event) => {
@@ -275,6 +357,24 @@ export function Technician({
                 </mesh>
               </group>
             )}
+            {activity === "documentation" && (
+              <group position={[0, -0.5, 0.1]} rotation={[0.35, 0, 0]}>
+                <mesh castShadow>
+                  <boxGeometry args={[0.24, 0.03, 0.3]} />
+                  <meshStandardMaterial color="#d9d2b6" flatShading />
+                </mesh>
+                <mesh position={[0, 0.02, 0]}>
+                  <boxGeometry args={[0.2, 0.008, 0.25]} />
+                  <meshStandardMaterial color="#f7f8f2" flatShading />
+                </mesh>
+                {[0.06, 0.02, -0.02, -0.06].map((z) => (
+                  <mesh key={z} position={[0, 0.026, z]}>
+                    <boxGeometry args={[0.13, 0.003, 0.008]} />
+                    <meshBasicMaterial color="#2a7f97" />
+                  </mesh>
+                ))}
+              </group>
+            )}
           </group>
           <group ref={rightArm} position={[0.36, 0.9, 0]}>
             <mesh castShadow position={[0, -0.22, 0]}>
@@ -299,6 +399,12 @@ export function Technician({
                 </mesh>
               </group>
             )}
+            {activity === "documentation" && (
+              <mesh castShadow position={[0, -0.5, 0.08]} rotation={[0.5, 0, 0]}>
+                <cylinderGeometry args={[0.014, 0.014, 0.2, 6]} />
+                <meshStandardMaterial color="#e46b24" flatShading />
+              </mesh>
+            )}
           </group>
           <mesh castShadow position={[0, 0.9, 0.3]}>
             <boxGeometry args={[0.28, 0.2, 0.06]} />
@@ -306,12 +412,33 @@ export function Technician({
           </mesh>
         </group>
       </group>
+            <Html position={[0, 2.48, 0]} center zIndexRange={[8, 4]} style={{ pointerEvents: "auto" }}>
+        <button
+          type="button"
+          className={`lab-marker-badge ${hovered || selected ? "is-active" : ""}`}
+          aria-label={`${detailBadge}: ${member.name}`}
+          onPointerOver={(event) => {
+            event.stopPropagation();
+            onHover(member.id);
+          }}
+          onPointerOut={(event) => {
+            event.stopPropagation();
+            onHover(null);
+          }}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(member);
+          }}
+        >
+          <span className="lab-marker-badge-dot" aria-hidden="true" />
+          <span>{detailBadge}</span>
+        </button>
+      </Html>
       {hovered && (
-        <Html position={[0, 2.05, 0]} center zIndexRange={[8, 4]} style={{ pointerEvents: "none" }}>
-          <div className="lab-tooltip">
+        <Html position={[0, 3.02, 0]} center zIndexRange={[9, 5]} style={{ pointerEvents: "none" }}>
+          <div className="lab-tooltip" role="tooltip">
             <strong>{member.name}</strong>
-            <span>{member.division} Â· {member.role}</span>
-            <small>{member.activeTaskSummary}</small>
+            <span>{member.division} · {member.role}</span>
             <em>{hint}</em>
           </div>
         </Html>

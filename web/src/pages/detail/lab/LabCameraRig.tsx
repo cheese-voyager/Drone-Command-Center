@@ -20,7 +20,7 @@ export function LabCameraRig({
 
   useFrame((_, delta) => {
     if (paused || reducedMotion) {
-      camera.position.set(12, 11, 14);
+      camera.position.set(15, 13, 19);
       currentLook.current.set(0, 0.5, 0);
       camera.lookAt(currentLook.current);
       return;
@@ -28,12 +28,12 @@ export function LabCameraRig({
 
     intro.current = Math.min(1, intro.current + delta / 1.8);
     const progress = THREE.MathUtils.smoothstep(intro.current, 0, 1);
-    const baseX = THREE.MathUtils.lerp(7, 12, progress);
-    const baseY = THREE.MathUtils.lerp(17, 11, progress);
-    const baseZ = THREE.MathUtils.lerp(22, 14, progress);
+    const baseX = THREE.MathUtils.lerp(8, 15, progress);
+    const baseY = THREE.MathUtils.lerp(21, 13, progress);
+    const baseZ = THREE.MathUtils.lerp(30, 19, progress);
 
     if (selected) {
-      desiredPosition.current.set(selected.position[0] + 7, 8.4, selected.position[1] + 9);
+      desiredPosition.current.set(selected.position[0] + 8, 9, selected.position[1] + 10);
       desiredLook.current.set(selected.position[0], 1, selected.position[1]);
     } else {
       desiredPosition.current.set(baseX, baseY, baseZ);

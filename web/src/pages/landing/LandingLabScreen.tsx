@@ -1,6 +1,7 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import type { WorkshopMember } from "../../data/workshopTeam";
 import type { LandingDictionary } from "../../i18n/types";
+import type { LandingTheme } from "./scene/theme";
 import { CanvasErrorBoundary } from "./scene/core/CanvasErrorBoundary";
 import { LabScene } from "../detail/lab/LabScene";
 import { TechnicianDetailPanel } from "../detail/lab/TechnicianDetailPanel";
@@ -10,10 +11,17 @@ type LandingLabScreenProps = {
   canRender3d: boolean;
   paused: boolean;
   reducedMotion: boolean;
+  theme: LandingTheme;
   copy: LandingDictionary["scene"]["lab"];
 };
 
-export function LandingLabScreen({ canRender3d, paused, reducedMotion, copy }: LandingLabScreenProps) {
+export function LandingLabScreen({
+  canRender3d,
+  paused,
+  reducedMotion,
+  theme,
+  copy,
+}: LandingLabScreenProps) {
   const [selected, setSelected] = useState<WorkshopMember | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [canvasFailed, setCanvasFailed] = useState(false);
@@ -44,7 +52,9 @@ export function LandingLabScreen({ canRender3d, paused, reducedMotion, copy }: L
             hoveredId={hoveredId}
             paused={paused}
             reducedMotion={reducedMotion}
+            theme={theme}
             hint={copy.hoverHint}
+            detailBadge={copy.detailBadge}
             onHover={setHoveredId}
             onSelect={setSelected}
           />
@@ -53,8 +63,12 @@ export function LandingLabScreen({ canRender3d, paused, reducedMotion, copy }: L
         <div className="lab-fallback" data-testid="lab-fallback">{copy.label}</div>
       )}
 
+      {!selected ? <p className="lab-center-hint" aria-hidden="true">{copy.hoverHint}</p> : null}
       {selected && (
-        <TechnicianDetailPanel member={selected} copy={copy.detail} onClose={closeDetail} />
+        <>
+          <button type="button" className="lab-detail-backdrop" aria-label={copy.detail.close} onClick={closeDetail} data-testid="lab-detail-backdrop" />
+          <TechnicianDetailPanel member={selected} copy={copy.detail} onClose={closeDetail} />
+        </>
       )}
     </section>
   );

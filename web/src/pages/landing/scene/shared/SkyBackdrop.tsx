@@ -1,10 +1,23 @@
 ﻿import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import type { LandingThemePreset } from "../theme";
 
 type Cloud = { x: number; y: number; z: number; scale: number; speed: number; phase: number; opacity: number };
 
-function CloudCluster({ cloud, paused, reducedMotion }: { cloud: Cloud; paused: boolean; reducedMotion: boolean }) {
+function CloudCluster({
+  cloud,
+  paused,
+  reducedMotion,
+  tint,
+  opacityScale,
+}: {
+  cloud: Cloud;
+  paused: boolean;
+  reducedMotion: boolean;
+  tint: string;
+  opacityScale: number;
+}) {
   const ref = useRef<THREE.Group>(null);
   const clock = useRef(cloud.phase);
   useFrame((_, delta) => {
@@ -29,14 +42,22 @@ function CloudCluster({ cloud, paused, reducedMotion }: { cloud: Cloud; paused: 
       {puffs.map(([px, py, pz, sx, sy, sz], index) => (
         <mesh key={index} position={[px, py, pz]} scale={[sx, sy, sz]} frustumCulled={false} renderOrder={-10}>
           <sphereGeometry args={[1, 10, 8]} />
-          <meshBasicMaterial color="#ffffff" transparent opacity={cloud.opacity} depthWrite={false} depthTest={false} fog={false} toneMapped={false} />
+          <meshBasicMaterial color={tint} transparent opacity={cloud.opacity * opacityScale} depthWrite={false} depthTest={false} fog={false} toneMapped={false} />
         </mesh>
       ))}
     </group>
   );
 }
 
-export function SkyBackdrop({ paused, reducedMotion }: { paused: boolean; reducedMotion: boolean }) {
+export function SkyBackdrop({
+  paused,
+  reducedMotion,
+  preset,
+}: {
+  paused: boolean;
+  reducedMotion: boolean;
+  preset: LandingThemePreset;
+}) {
   const { camera } = useThree();
   const group = useRef<THREE.Group>(null);
 
@@ -60,7 +81,14 @@ export function SkyBackdrop({ paused, reducedMotion }: { paused: boolean; reduce
   return (
     <group ref={group} raycast={() => null}>
       {clouds.map((cloud, index) => (
-        <CloudCluster key={`cloud-${index}`} cloud={cloud} paused={paused} reducedMotion={reducedMotion} />
+        <CloudCluster
+          key={`cloud-${index}`}
+          cloud={cloud}
+          paused={paused}
+          reducedMotion={reducedMotion}
+          tint={preset.skyCloudTint}
+          opacityScale={preset.skyCloudOpacity}
+        />
       ))}
     </group>
   );

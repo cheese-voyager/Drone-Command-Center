@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/dashboard/providers/dashboard_provider.dart';
-import 'features/shell/app_shell.dart';
+import 'features/preflight/pages/preflight_page.dart';
 
 class DccApp extends StatefulWidget {
   const DccApp({super.key, this.provider});
@@ -32,7 +32,7 @@ class _DccAppState extends State<DccApp> {
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),
         themeMode: mode,
-        home: AppShell(themeMode: _themeMode, provider: widget.provider),
+        home: PreflightPage(themeMode: _themeMode, provider: widget.provider),
       ),
     );
   }
