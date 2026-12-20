@@ -2,13 +2,15 @@ import { useEffect } from "react";
 import { fetchStatus } from "../api/client";
 import { useBackendUrl } from "./useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
+import { useSettingsStore } from "../store/settingsStore";
 
 export function useStatusSnapshot() {
   const backendUrl = useBackendUrl();
+  const dummyMode = useSettingsStore((state) => state.dummyMode);
 
   useEffect(() => {
     let active = true;
-    if (useDroneStore.getState().status) return;
+    if (dummyMode || useDroneStore.getState().status) return;
 
     void fetchStatus(backendUrl.apiUrl)
       .then((status) => {
@@ -21,5 +23,5 @@ export function useStatusSnapshot() {
     return () => {
       active = false;
     };
-  }, [backendUrl.apiUrl]);
+  }, [backendUrl.apiUrl, dummyMode]);
 }

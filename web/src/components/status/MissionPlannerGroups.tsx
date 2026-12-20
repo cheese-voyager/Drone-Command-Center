@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { DetailBar } from "./DetailPrimitives";
+import { DetailBar } from "./DetailBar";
 import { Card } from "../ui/Card";
 import { useDroneStore } from "../../store/droneStore";
 import { GPS_FIX_NAMES } from "../../utils/constants";
@@ -141,7 +141,9 @@ export function MissionPlannerGroups() {
   const linkMargin = rssi !== null && noise !== null ? rssi - noise : rssi;
   const linkTone: Tone = linkMargin === null ? "error" : linkMargin < 10 ? "error" : linkMargin < 20 ? "warn" : "ok";
 
-  const healthTone: Tone = failsafe.length > 0 || health.prearm_ok === false || health.ekf_ok === false ? "error" : "ok";
+  // Sehat hanya bila Pixhawk benar-benar melaporkannya; data yang tidak ada bukan tanda sehat.
+  const healthKnown = health.prearm_ok === true && health.ekf_ok === true;
+  const healthTone: Tone = failsafe.length > 0 || health.prearm_ok === false || health.ekf_ok === false ? "error" : healthKnown ? "ok" : "";
   const healthLabel =
     failsafe.length > 0
       ? "Failsafe aktif"
@@ -149,7 +151,9 @@ export function MissionPlannerGroups() {
         ? "PreArm belum siap"
         : health.ekf_ok === false
           ? "EKF tidak ok"
-          : "Sistem sehat";
+          : healthKnown
+            ? "Sistem sehat"
+            : "Belum diketahui";
 
   const cells = asArray(power.cell_voltages_v)
     .map((value) => num(value, 2, " V"))
@@ -236,8 +240,10 @@ export function MissionPlannerGroups() {
                     {item}
                   </span>
                 ))
-              ) : (
+              ) : Array.isArray(health.failsafe) ? (
                 <span className="mp-ok">Tidak ada failsafe aktif</span>
+              ) : (
+                <span>Status failsafe belum diketahui</span>
               )}
             </div>
           </Section>

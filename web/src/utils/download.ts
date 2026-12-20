@@ -1,6 +1,7 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+import { useSettingsStore } from "../store/settingsStore";
 
 export type Cell = string | number | null;
 export interface SheetSpec {
@@ -33,6 +34,13 @@ export interface PdfReport {
   footnote?: string;
 }
 
+export type ExportFormat = "pdf" | "excel" | "csv" | "json";
+
+/** Sumber data laporan. Data simulasi ditandai di nama dan isi setiap berkas agar tidak tertukar dengan data nyata. */
+export const isSimulated = () => useSettingsStore.getState().dummyMode;
+const sourceName = (simulated: boolean) => (simulated ? "SIMULASI, bukan data drone" : "Telemetri drone");
+const tagged = (filename: string, simulated: boolean) => (simulated ? `SIMULASI-${filename}` : filename);
+
 type PdfWithTable = jsPDF & { lastAutoTable?: { finalY: number } };
 
 export function fileStamp(date = new Date()): string {
@@ -51,9 +59,10 @@ export function downloadBlob(blob: Blob, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-export function downloadWorkbook(sheets: SheetSpec[], filename: string): void {
+export function downloadWorkbook(sheets: SheetSpec[], filename: string, simulated = isSimulated()): void {
   const workbook = XLSX.utils.book_new();
-  for (const sheet of sheets) {
+  const info: SheetSpec = { name: "Info", rows: [["Metadata", "Nilai"], ["Aplikasi", "Drone Command Center"], ["Dibuat", new Date().toISOString()], ["Sumber data", sourceName(simulated)]] };
+  for (const sheet of [...sheets, info]) {
     const ws = XLSX.utils.aoa_to_sheet(sheet.rows);
     const widths = sheet.rows[0]?.map((_, index) => {
       const longest = sheet.rows.reduce((max, row) => {
@@ -68,8 +77,24 @@ export function downloadWorkbook(sheets: SheetSpec[], filename: string): void {
   const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" }) as ArrayBuffer;
   downloadBlob(
     new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    filename,
+    tagged(filename, simulated),
   );
+}
+
+/** CSV dengan BOM agar Excel membaca UTF-8. Baris pertama adalah kepala kolom; kolom Sumber menandai tiap baris. */
+export function downloadCsv(rows: Cell[][], filename: string, simulated = isSimulated()): void {
+  const source = simulated ? "simulasi" : "drone";
+  const sheet = XLSX.utils.aoa_to_sheet(rows.map((row, i) => [...row, i === 0 ? "Sumber" : source]));
+  downloadBlob(new Blob([`\uFEFF${XLSX.utils.sheet_to_csv(sheet)}`], { type: "text/csv;charset=utf-8" }), tagged(filename, simulated));
+}
+
+export function downloadJson(title: string, data: Record<string, unknown>, filename: string, simulated = isSimulated()): void {
+  const body = {
+    schema_version: 1,
+    metadata: { title, app: "Drone Command Center", exported_at: new Date().toISOString(), simulated, source: sourceName(simulated) },
+    ...data,
+  };
+  downloadBlob(new Blob([JSON.stringify(body, null, 2)], { type: "application/json" }), tagged(filename, simulated));
 }
 
 function drawLineChart(doc: jsPDF, chart: Extract<PdfChart, { type: "line" }>, x: number, y: number, w: number, h: number): void {
@@ -193,7 +218,7 @@ function drawPathChart(doc: jsPDF, chart: Extract<PdfChart, { type: "path" }>, x
   doc.text(`${minLat.toFixed(5)}, ${minLon.toFixed(5)}`, x + 1, y + h - 1);
 }
 
-export function downloadPdf(report: PdfReport, filename: string): void {
+export function downloadPdf(report: PdfReport, filename: string, simulated = isSimulated()): void {
   const doc = new jsPDF({ unit: "mm", format: "a4" }) as PdfWithTable;
   const margin = 14;
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -212,7 +237,7 @@ export function downloadPdf(report: PdfReport, filename: string): void {
     doc.text(report.subtitle, margin, y);
     y += 5;
   }
-  doc.text(`Dibuat: ${new Date().toLocaleString("id-ID")}`, margin, y);
+  doc.text(`Dibuat: ${new Date().toLocaleString("id-ID")}. Sumber data: ${sourceName(simulated)}`, margin, y);
   y += 7;
 
   if (report.summary && report.summary.length > 0) {
@@ -287,5 +312,5 @@ export function downloadPdf(report: PdfReport, filename: string): void {
     doc.text(`Halaman ${page} / ${pages}`, pageWidth - margin, doc.internal.pageSize.getHeight() - 7, { align: "right" });
   }
 
-  doc.save(filename);
+  doc.save(tagged(filename, simulated));
 }

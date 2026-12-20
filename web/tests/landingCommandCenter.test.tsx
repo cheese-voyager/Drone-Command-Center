@@ -40,7 +40,7 @@ describe("landing command center", () => {
     expect(screen.queryByRole("img", { name: "Pemandu Astra Versa" })).not.toBeInTheDocument();
     expect(screen.queryByText(/^LIVE/)).not.toBeInTheDocument();
     expect(screen.queryByText("Baterai")).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Masuk Dashboard" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Masuk Dashboard" })).toHaveAttribute("href", "/preflight");
   });
 
   it("mengubah mode landing lewat sidebar", async () => {
@@ -66,7 +66,7 @@ describe("landing command center", () => {
     expect(screen.getByTestId("route-path")).toHaveTextContent("/");
     expect(screen.getByTestId("lp3d-lab-screen")).toBeInTheDocument();
     expect(screen.getByTestId("lab-fallback")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Masuk Dashboard" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Masuk Dashboard" })).toHaveAttribute("href", "/preflight");
     expect(screen.getAllByTestId("lp3d-stage")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: /tutup laboratorium/i })).not.toBeInTheDocument();
 
@@ -115,6 +115,6 @@ describe("landing command center", () => {
     expect(screen.queryByText("Battery")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Team" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Assets" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Dashboard" })).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByRole("link", { name: "Open Dashboard" })).toHaveAttribute("href", "/preflight");
   });
 });

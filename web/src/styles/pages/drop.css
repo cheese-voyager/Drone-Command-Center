@@ -1,67 +1,3 @@
-/* ==========================================================================
-   Drop benih: bangku kerja tiga lajur. Kesiapan di kiri, rotary chamber di
-   tengah sebagai visual teknis, pengaturan dan zona eksekusi di kanan.
-   Tombol drop berdiri sendiri di zona eksekusi, terpisah dari tombol simpan.
-   ========================================================================== */
-.av-app .dc {
-  display: grid;
-  gap: var(--av-sp-6);
-  max-width: 1560px;
-  margin: 0 auto;
-  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
-  color: var(--av-text);
-}
-
-.av-app .dc-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--av-sp-5);
-  padding-bottom: var(--av-sp-4);
-  border-bottom: 1px solid var(--av-line);
-}
-
-.av-app .dc-head__title {
-  display: grid;
-  gap: var(--av-sp-1);
-  margin-right: auto;
-}
-
-.av-app .dc-head__title p,
-.av-app .dc-head__title h1 {
-  margin: 0;
-}
-
-.av-app .dc-bench {
-  display: grid;
-  grid-template-columns: minmax(240px, 3fr) minmax(0, 6fr) minmax(280px, 3.4fr);
-  gap: var(--av-sp-7);
-  align-items: stretch;
-}
-
-.av-app .dc-colhead,
-.av-app .dc-stage__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--av-sp-3);
-}
-
-.av-app .dc-colhead h2,
-.av-app .dc-stage__head h2,
-.av-app .dc-control > h2,
-.av-app .dc-exec h2,
-.av-app .dc-last h2 {
-  margin: 0;
-}
-
-/* ---------- Kesiapan ---------- */
-.av-app .dc-ready {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-4);
-}
-
 .av-app .dc-ready__count {
   font: 700 var(--av-fs-heading) / 1 var(--av-font-display);
 }
@@ -74,15 +10,15 @@
 }
 
 .av-app .dc-checks li {
-  display: grid;
-  gap: 2px;
-  padding: var(--av-sp-3) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--av-sp-3);
+  padding: var(--av-sp-2) 0;
   border-bottom: 1px solid var(--av-line);
 }
 
-.av-app .dc-checks .av-caption {
-  padding-left: calc(8px + var(--av-sp-2));
-}
 
 .av-app .dc-last {
   display: grid;
@@ -118,24 +54,6 @@
 }
 
 /* ---------- Panggung rotary chamber ---------- */
-/* Genangan cahaya yang sama dengan Overview supaya model terasa satu keluarga. */
-.av-app .dc-stage {
-  display: grid;
-  grid-template-rows: auto minmax(360px, 1fr) auto;
-  gap: var(--av-sp-3);
-  min-width: 0;
-  padding: var(--av-sp-4) var(--av-sp-5) var(--av-sp-5);
-  border-radius: var(--av-r-lg);
-  background: radial-gradient(ellipse 65% 60% at 50% 48%, var(--av-surface-raised) 0%, var(--av-surface) 60%, var(--av-bg) 100%);
-}
-
-/* Tepi lembut: geometri yang diredam terpotong di tepi canvas; mask menghilangkan garis potongnya. */
-.av-app .dc-stage__model {
-  min-height: 360px;
-  -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
-}
-
 .av-app .dc-stage[data-state="offline"] .dc-stage__model {
   filter: grayscale(1);
   opacity: 0.55;
@@ -163,23 +81,6 @@
   font-size: var(--av-fs-display);
 }
 
-/* ---------- Pengaturan dan eksekusi ---------- */
-.av-app .dc-control {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-4);
-}
-
-/* Zona eksekusi: satu-satunya permukaan cekung di halaman, memisahkan aksi berbahaya dari pengaturan. */
-.av-app .dc-exec {
-  display: grid;
-  gap: var(--av-sp-3);
-  margin-top: var(--av-sp-4);
-  padding: var(--av-sp-5);
-  border-radius: var(--av-r-lg);
-  background: var(--av-surface-sunken);
-}
-
 .av-app .dc-exec__status .av-status {
   white-space: normal;
 }
@@ -189,44 +90,113 @@
   min-width: 180px;
 }
 
-/* ---------- Tablet dan seluler ---------- */
-@media (max-width: 1199px) {
-  .av-app .dc-bench {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "stage stage"
-      "ready control";
-  }
-
-  .av-app .dc-stage { grid-area: stage; }
-  .av-app .dc-ready { grid-area: ready; }
-  .av-app .dc-control { grid-area: control; }
+.av-app .dc-last h3 {
+  margin: 0;
+  font: 600 var(--av-fs-body) / 1.3 var(--av-font-display);
 }
 
-@media (max-width: 760px) {
-  .av-app .dc {
-    padding: 0 0 var(--av-sp-7);
-  }
+/* ---------- Komposisi: kesiapan, rotary chamber, eksekusi + pengaturan ---------- */
+.av-app .dc-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+  gap: var(--av-sp-4);
+}
 
+.av-app .dc-control {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--av-sp-4);
+  min-width: 0;
+}
+
+/* Eksekusi: satu-satunya permukaan cekung, memisahkan aksi berbahaya dari pengaturan. */
+.av-app .dc-exec {
+  background: var(--av-surface-sunken);
+}
+
+.av-app .dc-stage {
+  grid-template-rows: auto minmax(280px, 1fr) auto;
+}
+
+/* Kanvas mengikuti kartu (contain); tepinya dilembutkan karena geometri yang diredam terpotong di tepi kanvas. */
+.av-app .dc-stage__model {
+  contain: size;
+  -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
+}
+
+@media (max-width: 1150px) {
   .av-app .dc-bench {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "stage"
-      "control"
-      "ready";
-    gap: var(--av-sp-6);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .av-app .dc-stage {
-    grid-template-rows: auto minmax(280px, 1fr) auto;
-    padding: var(--av-sp-3);
+    order: -1;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .av-app .dc-bench {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .av-app .dc-stage__model {
-    min-height: 280px;
+  .av-app .dc-control {
+    order: -1;
   }
 
   .av-app .dc-seed {
     gap: var(--av-sp-5);
+  }
+}
+
+/* Mode satu layar: kesiapan dan kontrol setinggi halaman di kedua sisi; chamber, sebaran, dan titik drop di tengah.
+   display: contents menyatukan kartu dari dua pembungkus ke satu grid. */
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app .dc {
+    grid-template:
+      "head  head  head   head" auto
+      "ready stage sum    control" auto
+      "ready stage spread control" minmax(0, 1fr)
+      "ready table table  control" auto / minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr) minmax(0, 3fr);
+  }
+
+  .av-app :is(.dc-bench, .dc > .av-history) { display: contents; }
+  .av-app .dc > .av-pagehead { grid-area: head; }
+  .av-app .dc-ready { grid-area: ready; }
+  .av-app .dc-checks li { align-content: center; min-height: 5.4dvh; }
+  .av-app .dc-stage { grid-area: stage; grid-template-rows: auto minmax(80px, 1fr) auto; }
+  .av-app .dc-control { grid-area: control; gap: var(--av-gap); }
+  .av-app .av-history__sum { grid-area: sum; }
+  .av-app .av-history__spread { grid-area: spread; grid-template-rows: auto minmax(60px, 1fr); }
+  .av-app .av-history__table { grid-area: table; }
+
+  .av-app .av-history__spread .barchart {
+    gap: 4px;
+  }
+
+  .av-app .dc-stage .av-card__head {
+    flex-wrap: nowrap;
+  }
+
+  .av-app .dc-stage__foot {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    align-items: center;
+    gap: var(--av-sp-4);
+    padding-top: var(--av-card-gap);
+  }
+
+  .av-app :is(.dc-seed, .dc-seed > div:first-child) dd {
+    font-size: 16px;
+  }
+
+  .av-app .dc-seed {
+    justify-content: space-between;
+    gap: var(--av-sp-3);
+  }
+
+  .av-app .dc-last {
+    gap: var(--av-card-gap);
+    padding-top: var(--av-card-gap);
   }
 }

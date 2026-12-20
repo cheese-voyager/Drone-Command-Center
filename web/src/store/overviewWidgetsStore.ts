@@ -26,7 +26,7 @@ export const WIDGET_META: Record<WidgetId, WidgetMeta> = {
   system: { title: "Status sistem", sizes: ["s", "m"], locked: true },
   motors: { title: "Output motor", sizes: ["s", "m", "l"] },
   attitude: { title: "Attitude IMU", sizes: ["s"] },
-  weather: { title: "Cuaca", sizes: ["m", "l"] },
+  weather: { title: "Cuaca", sizes: ["s", "m", "l"] },
   trend: { title: "Tren ketinggian", sizes: ["m", "l"] },
   drops: { title: "Drop terakhir", sizes: ["s", "m"] },
 };
@@ -34,20 +34,20 @@ export const WIDGET_META: Record<WidgetId, WidgetMeta> = {
 export const SIZE_LABEL: Record<WidgetSize, string> = { s: "Kecil", m: "Sedang", l: "Lebar" };
 
 /**
- * Grid 12 kolom, setiap baris penuh: drone + peta (6 + 6), penerbangan + status + benih (6 + 3 + 3),
- * daya + cuaca (6 + 6), motor + drop + attitude (6 + 3 + 3). Tren menunggu ditambahkan.
+ * Di bawah KPI: drone + peta (42% + 58%), baris empat kartu, baris tiga kartu, lalu cuaca selebar halaman.
+ * Cuaca berukuran lebar supaya baris ketiga tetap berisi tiga kartu; tren ditambahkan lewat Atur widget.
  */
 export const DEFAULT_LAYOUT: WidgetSlot[] = [
   { id: "drone", size: "m", visible: true },
   { id: "map", size: "m", visible: true },
-  { id: "flight", size: "m", visible: true },
+  { id: "flight", size: "s", visible: true },
   { id: "system", size: "s", visible: true },
   { id: "seed", size: "s", visible: true },
-  { id: "power", size: "m", visible: true },
-  { id: "weather", size: "m", visible: true },
-  { id: "motors", size: "m", visible: true },
-  { id: "drops", size: "s", visible: true },
+  { id: "power", size: "s", visible: true },
   { id: "attitude", size: "s", visible: true },
+  { id: "motors", size: "s", visible: true },
+  { id: "drops", size: "s", visible: true },
+  { id: "weather", size: "l", visible: true },
   { id: "trend", size: "m", visible: false },
 ];
 
@@ -77,6 +77,10 @@ export function sanitizeLayout(raw: unknown): WidgetSlot[] {
   for (const slot of DEFAULT_LAYOUT) if (!seen.has(slot.id)) slots.push({ ...slot });
   return slots;
 }
+
+/** Simpanan v6 yang tidak pernah diubah pengguna: sama dengan default v6 (cuaca kecil). */
+const isUntouchedV6 = (layout: unknown) =>
+  JSON.stringify(sanitizeLayout(layout)) === JSON.stringify(DEFAULT_LAYOUT.map((slot) => (slot.id === "weather" ? { ...slot, size: "s" } : slot)));
 
 /** Pindahkan widget ke posisi ke-n di antara widget yang tampil; widget tersembunyi menjaga posisinya. */
 export function moveWidget(layout: WidgetSlot[], id: WidgetId, toVisibleIndex: number): WidgetSlot[] {
@@ -115,10 +119,13 @@ export const useOverviewWidgets = create<OverviewWidgetsState>()(
     }),
     {
       name: "overview-widgets",
-      // v3: peta dan drone 3D kembali menjadi widget. Susunan lama (bottom sheet, panel di atas scene) tidak
-      // memuat keduanya, jadi diganti default; pilihan tombol Atur widget tetap dibawa.
-      version: 3,
-      migrate: (persisted, version) => (version < 3 ? { ...(persisted as object), layout: DEFAULT_LAYOUT } : persisted) as OverviewWidgetsState,
+      // v7: cuaca pindah ke barisnya sendiri. Susunan v6 hasil aturan pengguna dipertahankan; yang masih default
+      // (dan semua sebelum v6) diganti default baru. Pilihan tombol Atur widget tetap dibawa.
+      version: 7,
+      migrate: (persisted, version) => {
+        const saved = persisted as Partial<OverviewWidgetsState>;
+        return (version < 6 || isUntouchedV6(saved.layout) ? { ...saved, layout: DEFAULT_LAYOUT } : saved) as OverviewWidgetsState;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ layout: state.layout, customizable: state.customizable }),
       merge: (persisted, current) => {

@@ -8,6 +8,8 @@ import { useFlightLogStore, type FlightLogSession } from "../src/store/flightLog
 import { useDroneStore } from "../src/store/droneStore";
 import type { DropRecord } from "../src/types";
 
+// jsdom tidak punya ResizeObserver dan tata letak untuk Leaflet.
+vi.mock("../src/components/map/DroneMap", () => ({ DroneMap: () => null }));
 vi.mock("../src/hooks/useDropHistory", () => ({ useDropHistory: () => useDroneStore.getState().drops }));
 
 const HOUR = 3_600_000;

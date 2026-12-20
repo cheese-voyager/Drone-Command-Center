@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDroneStore } from "../../store/droneStore";
+import { useSettingsStore } from "../../store/settingsStore";
 import { StatusIndicator } from "../av/StatusIndicator";
 import { ShellIcon } from "./shellIcons";
+import { useDismiss } from "./useDismiss";
 import { armState, linkRows, summarizeLinks, type LinkSnapshot } from "./linkHealth";
 
 export function useLinkSnapshot(): LinkSnapshot {
@@ -15,7 +17,8 @@ export function useLinkSnapshot(): LinkSnapshot {
   const armed = useDroneStore((s) => s.status?.armed ?? false);
   const stale = useDroneStore((s) => s.stale);
   const lastStatusAt = useDroneStore((s) => s.lastStatusAt);
-  return { error, connecting, client, backendOnline, hasStatus, pixhawk, armed, stale, lastStatusAt };
+  const simulated = useSettingsStore((s) => s.dummyMode);
+  return { error, connecting, client, backendOnline, hasStatus, pixhawk, armed, stale, lastStatusAt, simulated };
 }
 
 export function ArmChip() {
@@ -46,23 +49,9 @@ export function LinkStatus() {
     if (!open) return;
     setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    const onPointer = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("pointerdown", onPointer);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("pointerdown", onPointer);
-    };
+    return () => window.clearInterval(timer);
   }, [open]);
+  useDismiss(open, () => setOpen(false), rootRef, buttonRef);
 
   return (
     <div className="av-linkstatus" ref={rootRef}>
@@ -91,7 +80,7 @@ export function LinkStatus() {
           ))}
         </dl>
         {error ? <p className="av-field__error">{error}</p> : null}
-        <Link className="av-btn av-btn--secondary av-btn--sm" to="/detail/status" onClick={() => setOpen(false)}>
+        <Link className="av-btn av-btn--secondary av-btn--sm" to="/status" onClick={() => setOpen(false)}>
           Buka status lengkap
         </Link>
       </div>

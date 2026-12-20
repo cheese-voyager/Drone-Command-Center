@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DropRecord, TelemetrySample } from "../src/types";
-import { flightPathFromHistory, pathDistanceKm, sampledPoints, summarizeFlight } from "../src/utils/flight";
+import { filterByDate, flightPathFromHistory, pathDistanceKm, sampledPoints, summarizeFlight } from "../src/utils/flight";
 import { dropBuckets, dropBucketsByDay, dropBucketsByHour, summarizeDrops } from "../src/utils/dropStats";
 
 function sample(overrides: Partial<TelemetrySample> = {}): TelemetrySample {
@@ -111,5 +111,18 @@ describe("flight helpers", () => {
       { label: "01/01", value: 2 },
       { label: "02/01", value: 1 },
     ]);
+  });
+});
+
+describe("filterByDate", () => {
+  const at = (text: string) => ({ startedAt: new Date(text).getTime() });
+  const sessions = [at("2026-12-18T00:00:00"), at("2026-12-19T12:00:00"), at("2026-12-20T23:59:30")];
+
+  it("inklusif di kedua ujung, batas kosong terbuka", () => {
+    expect(filterByDate(sessions, "", "")).toHaveLength(3);
+    expect(filterByDate(sessions, "2026-12-18", "2026-12-18")).toEqual([sessions[0]]);
+    expect(filterByDate(sessions, "2026-12-19", "")).toEqual(sessions.slice(1));
+    expect(filterByDate(sessions, "", "2026-12-20")).toHaveLength(3);
+    expect(filterByDate(sessions, "2026-12-21", "")).toEqual([]);
   });
 });

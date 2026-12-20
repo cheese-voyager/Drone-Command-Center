@@ -84,6 +84,19 @@ export function windText(slot: BmkgSlot | null | undefined): string {
   return dir ? `${slot.ws} km/jam dari ${dir}` : `${slot.ws} km/jam`;
 }
 
+/**
+ * Batas operasi per slot. Angin dari aturan Mobile (waspada > 18, maksimum 28 km/jam), lebih ketat dari
+ * aturan Web lama (20 / 30). Hujan dan jarak pandang tetap aturan Web (docs/web-design.md) karena sudah
+ * lebih ketat dari Mobile (hujan 0,5 / 2 mm, jarak pandang 4 / 2 km).
+ */
+export const FLIGHT_LIMITS = {
+  windWarnKmh: 18,
+  windMaxKmh: 28,
+  rainMaxMm: 2,
+  visWarnM: 5000,
+  visMinM: 2000,
+} as const;
+
 /** Penilaian ringkas kelayakan terbang untuk satu slot. */
 export function assessSlot(slot: BmkgSlot | null | undefined): FlightRisk {
   const reasons: string[] = [];
@@ -96,18 +109,24 @@ export function assessSlot(slot: BmkgSlot | null | undefined): FlightRisk {
     }
   };
 
+  // Seperti Mobile: tanpa angin atau hujan, kondisi tidak boleh dinilai aman.
+  if (slot.ws == null || slot.tp == null) {
+    bump("warn");
+    reasons.push("Data angin atau hujan belum lengkap");
+  }
+
   if (slot.ws !== null && slot.ws !== undefined) {
-    if (slot.ws >= 30) {
+    if (slot.ws > FLIGHT_LIMITS.windMaxKmh) {
       bump("bad");
       reasons.push(`Angin kencang ${slot.ws} km/jam`);
-    } else if (slot.ws >= 20) {
+    } else if (slot.ws > FLIGHT_LIMITS.windWarnKmh) {
       bump("warn");
       reasons.push(`Angin ${slot.ws} km/jam`);
     }
   }
 
   if (slot.tp !== null && slot.tp !== undefined && slot.tp > 0) {
-    if (slot.tp >= 2) {
+    if (slot.tp >= FLIGHT_LIMITS.rainMaxMm) {
       bump("bad");
       reasons.push(`Hujan ${slot.tp} mm`);
     } else {
@@ -122,10 +141,10 @@ export function assessSlot(slot: BmkgSlot | null | undefined): FlightRisk {
   }
 
   if (slot.vs !== null && slot.vs !== undefined && slot.vs > 0) {
-    if (slot.vs < 2000) {
+    if (slot.vs < FLIGHT_LIMITS.visMinM) {
       bump("bad");
       reasons.push(`Jarak pandang rendah (${slot.vs_text ?? `${slot.vs} m`})`);
-    } else if (slot.vs < 5000) {
+    } else if (slot.vs < FLIGHT_LIMITS.visWarnM) {
       bump("warn");
       reasons.push("Jarak pandang terbatas");
     }

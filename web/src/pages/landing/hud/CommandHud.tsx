@@ -118,7 +118,7 @@ export function CommandHud({
           </section>
         )}
 
-        <Link className="lp3d-dashboard" to="/dashboard" aria-label={copy.dashboard.label}>
+        <Link className="lp3d-dashboard" to="/preflight" aria-label={copy.dashboard.label}>
           {copy.dashboard.label}
         </Link>
       </div>

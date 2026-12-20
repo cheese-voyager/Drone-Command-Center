@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { CommandBrief } from "../src/pages/overview/CommandBrief";
+import { OverviewAlert, StatusStrip } from "../src/pages/overview/StatusStrip";
 import { useDroneStore } from "../src/store/droneStore";
 import type { LinkSnapshot } from "../src/components/layout/linkHealth";
 import type { DroneStatus } from "../src/types";
@@ -118,11 +118,20 @@ describe("ringkasan Overview", () => {
     useDroneStore.setState({ status: null, client: null, backendOnline: false, stale: false, error: null, connecting: false, lastStatusAt: 0 });
   });
 
+  it("baris peringatan: kosong saat normal, galat koneksi didahulukan", () => {
+    useDroneStore.setState({ status: healthy, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
+    const { container } = render(<OverviewAlert />);
+    expect(container).toBeEmptyDOMElement();
+    act(() => useDroneStore.setState({ status: { ...healthy, battery: battery(20) }, error: "timeout" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Koneksi ke backend gagal: timeout");
+  });
+
   it("menampilkan kondisi keseluruhan dan tindakan baterai rendah", () => {
     useDroneStore.setState({ status: { ...healthy, battery: battery(20) }, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
     render(
       <MemoryRouter>
-        <CommandBrief />
+        <OverviewAlert />
+        <StatusStrip />
       </MemoryRouter>,
     );
     expect(screen.getByText("Tindakan segera diperlukan")).toBeInTheDocument();

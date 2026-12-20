@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { EmergencyStopButton } from "../thruster/EmergencyStopButton";
 import { useSettingsStore } from "../../store/settingsStore";
 import logo from "../../assets/icons/Logo.png";
+import { MainNav } from "./MainNav";
 import { NAV_ITEMS } from "./navigation";
 import { ArmChip, LinkStatus } from "./LinkStatus";
 import { ShellIcon } from "./shellIcons";
@@ -42,23 +43,7 @@ function LandingLink({ withLabel = false, onNavigate }: { withLabel?: boolean; o
   );
 }
 
-function MainNav() {
-  return (
-    <nav className="av-mainnav" aria-label="Navigasi utama">
-      <ul>
-        {NAV_ITEMS.map((item) => (
-          <li key={item.to}>
-            <NavLink to={item.to} className="av-mainnav__link">
-              {item.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-/** Drawer navigasi untuk layar kecil. Stop darurat dan status tetap di header, bukan di sini. */
+/** Drawer navigasi untuk tablet dan seluler. Stop darurat dan status tetap di header, bukan di sini. */
 function MobileMenu() {
   const [open, setOpen] = useState(false);
   const { pathname, search } = useLocation();
@@ -119,16 +104,10 @@ export function AppHeader() {
         <span className="av-brand__name">Astra Versa</span>
       </Link>
       <MainNav />
-      <div className="av-header__status">
-        <Clock />
-        <LinkStatus />
-      </div>
-      <div className="av-header__arm">
-        <ArmChip />
-      </div>
-      <div className="av-header__safety">
-        <EmergencyStopButton />
-      </div>
+      <Clock />
+      <LinkStatus />
+      <ArmChip />
+      <EmergencyStopButton />
       <div className="av-header__utility">
         <ThemeButton />
         <LandingLink />

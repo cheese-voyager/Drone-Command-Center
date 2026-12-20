@@ -5,10 +5,12 @@ import { SiteMarker } from "../components/map/SiteMarker";
 import { DropMarkers } from "../components/map/DropMarkers";
 import { FlightPath } from "../components/map/FlightPath";
 import { WeatherMarker } from "../components/map/WeatherMarker";
+import { DropPointTable, RouteTable } from "../components/map/RouteTables";
+import { ExportButtons } from "../components/ui/ExportButtons";
 import { LineChart } from "../components/charts/LineChart";
-import { DetailLink } from "../components/detail/DetailLink";
+import { CardHead } from "../components/av/CardHead";
 import { Insight } from "../components/av/Insight";
-import { Readout } from "../components/av/Readout";
+import { MetricGrid } from "../components/av/MetricGrid";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { WeatherBrief } from "../components/weather/WeatherBrief";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
@@ -17,7 +19,7 @@ import { useDropHistory } from "../hooks/useDropHistory";
 import { useWeather } from "../hooks/useWeather";
 import { useDroneStore } from "../store/droneStore";
 import { DEFAULT_MAP_CENTER, GPS_FIX_NAMES } from "../utils/constants";
-import { exportFlightExcel, exportFlightPdf } from "../utils/reports";
+import { exportFlight } from "../utils/reports";
 import { flightPathFromHistory, summarizeFlight } from "../utils/flight";
 import { fmtClock, fmtCoord, fmtDuration, fmtNumber } from "../utils/format";
 import { compassFromDeg } from "../utils/weather";
@@ -30,13 +32,15 @@ export function MapPage() {
   const history = useDroneStore((state) => state.history);
   const drops = useDropHistory(lastDrop);
   const snapshot = useLinkSnapshot();
-  const [showCharts, setShowCharts] = useState(false);
+  const [showCharts, setShowCharts] = useState(true);
+  const [table, setTable] = useState<"route" | "drops" | null>("drops");
   const [showWeather, setShowWeather] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
 
   const points = useMemo(() => flightPathFromHistory(history), [history]);
   const summary = useMemo(() => summarizeFlight(points, history, drops), [points, history, drops]);
+  const mission = interpretMission(summary.distance_km, summary.duration_s, drops.length);
   const labels = useMemo(
     () => points.map((point) => new Date(point.time).toLocaleTimeString("id-ID", { hour12: false })),
     [points],
@@ -66,13 +70,16 @@ export function MapPage() {
   };
 
   return (
-    <div className="geo">
-      <div className="geo-stage" ref={shellRef} data-charts={showCharts || undefined}>
-        <header className="geo-bar">
-          <div className="geo-bar__title">
-            <h1 className="av-title">Peta misi</h1>
-            <span className="av-caption av-num">{center ? fmtCoord(center.lat, center.lon) : "GPS belum tersedia"}</span>
-          </div>
+    <div className="av-page geo">
+      <header className="av-pagehead">
+        <div className="av-pagehead__title">
+          <h1 className="av-heading">Peta misi</h1>
+        </div>
+        <ExportButtons onExport={(format) => exportFlight[format](history, drops)} disabled={!canExport} />
+      </header>
+
+      <section className="av-card geo-stage" ref={shellRef} aria-labelledby="geo-map-title">
+        <CardHead id="geo-map-title" title="Posisi dan jalur" sub={center ? fmtCoord(center.lat, center.lon) : "GPS belum tersedia"}>
           <div className="geo-bar__actions" role="toolbar" aria-label="Kontrol peta">
             <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={showWeather} onClick={() => setShowWeather((value) => !value)}>
               Cuaca
@@ -80,19 +87,14 @@ export function MapPage() {
             <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={showCharts} onClick={() => setShowCharts((value) => !value)}>
               Grafik
             </button>
+            <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={table !== null} onClick={() => setTable(table ? null : "route")}>
+              Tabel rute
+            </button>
             <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={toggleFullscreen}>
               {fullscreen ? "Keluar layar penuh" : "Layar penuh"}
             </button>
-            <span className="geo-bar__sep" aria-hidden />
-            <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => exportFlightPdf(history, drops)} disabled={!canExport}>
-              Ekspor PDF
-            </button>
-            <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => exportFlightExcel(history, drops)} disabled={!canExport}>
-              Ekspor Excel
-            </button>
-            <DetailLink to="/detail/peta" label="Buka detail peta" />
           </div>
-        </header>
+        </CardHead>
 
         <div className="geo-map">
           <DroneMap center={mapCenter} zoom={17} className="geo-mapview" showScale>
@@ -129,98 +131,89 @@ export function MapPage() {
             ) : null}
           </ul>
         </div>
-
-        {showCharts ? (
-          <section className="geo-charts" aria-labelledby="geo-charts-title">
-            <header className="geo-charts__head">
-              <h2 id="geo-charts-title" className="av-label">
-                Profil jalur
-              </h2>
-              <span className="av-caption av-num">
-                {fmtDuration(summary.duration_s)} · maks {summary.max_alt === null ? "-" : `${fmtNumber(summary.max_alt, 0)} m`}
-              </span>
-            </header>
-            <div className="geo-charts__grid">
-              <LineChart series={[{ label: "Ketinggian", color: "var(--av-chart-1)", values: points.map((point) => point.alt) }]} labels={labels} height={112} format={(value) => `${value.toFixed(0)} m`} />
-              <LineChart series={[{ label: "Kecepatan", color: "var(--av-chart-2)", values: points.map((point) => point.speed) }]} labels={labels} height={112} format={(value) => `${value.toFixed(1)} m/s`} />
-            </div>
-          </section>
-        ) : null}
-      </div>
+      </section>
 
       <aside className="geo-panel" aria-label="Status drone dan misi">
-        <section className="geo-section" aria-labelledby="geo-drone-title">
-          <header className="geo-section__head">
-            <h2 id="geo-drone-title" className="av-label">
-              Drone
-            </h2>
+        <section className="av-card geo-drone" aria-labelledby="geo-drone-title">
+          <CardHead id="geo-drone-title" title="Drone">
             <StatusIndicator tone={arm.tone} label={arm.label} />
-          </header>
+          </CardHead>
           <p className="geo-mode">{drone ? drone.mode ?? "Mode tidak diketahui" : "Telemetri tidak tersedia"}</p>
-          <div className="geo-readouts">
-            <Readout label="Ketinggian" value={drone?.alt} unit="m" />
-            <Readout label="Kecepatan" value={drone?.speed} unit="m/s" />
-            <Readout label="Heading" value={drone?.yaw} unit="°" digits={0} sub={compassFromDeg(drone?.yaw) ?? undefined} />
-            <Readout
-              label="GPS"
-              value={fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`}
-              tone={fix === null ? undefined : fix >= 3 ? "ok" : "warn"}
-              sub={drone?.satellites != null ? `${Math.round(drone.satellites)} satelit` : undefined}
-            />
-          </div>
           <Insight insight={interpretGps(fix, drone?.satellites)} compact />
+          <MetricGrid
+            columns="repeat(auto-fit, minmax(76px, 1fr))"
+            items={[
+              { label: "Ketinggian", value: drone?.alt, unit: "m" },
+              { label: "Kecepatan", value: drone?.speed, unit: "m/s" },
+              { label: "Heading", value: drone?.yaw == null ? null : `${fmtNumber(drone.yaw, 0)}°`, unit: compassFromDeg(drone?.yaw) ?? undefined },
+              {
+                label: "GPS",
+                value: fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`,
+                tone: fix !== null && fix >= 3 ? "ok" : "warn",
+                sub: drone?.satellites != null ? `${Math.round(drone.satellites)} satelit` : undefined,
+              },
+            ]}
+          />
         </section>
 
-        <section className="geo-section" aria-labelledby="geo-mission-title">
-          <header className="geo-section__head">
-            <h2 id="geo-mission-title" className="av-label">
-              Misi tercatat
-            </h2>
-            <span className="av-caption">telemetri browser</span>
-          </header>
-          <dl className="geo-pairs">
-            <div>
-              <dt>Jarak</dt>
-              <dd className="av-num">{fmtNumber(summary.distance_km, 2)} km</dd>
-            </div>
-            <div>
-              <dt>Durasi</dt>
-              <dd className="av-num">{fmtDuration(summary.duration_s)}</dd>
-            </div>
-            <div>
-              <dt>Titik jejak</dt>
-              <dd className="av-num">{points.length}</dd>
-            </div>
-            <div>
-              <dt>Maks ketinggian</dt>
-              <dd className="av-num">{summary.max_alt === null ? "-" : `${fmtNumber(summary.max_alt, 0)} m`}</dd>
-            </div>
-            <div>
-              <dt>Titik drop</dt>
-              <dd className="av-num">{drops.length}</dd>
-            </div>
-            <div>
-              <dt>Drop terakhir</dt>
-              <dd className="av-num">{latestDrop ? fmtClock(latestDrop.time) : "-"}</dd>
-            </div>
-          </dl>
-          <Insight insight={interpretMission(summary.distance_km, summary.duration_s, drops.length)} compact />
+        <section className="av-card" aria-labelledby="geo-mission-title">
+          <CardHead id="geo-mission-title" title="Misi tercatat" sub="telemetri browser">
+            <StatusIndicator tone={mission.tone} label={mission.headline} />
+          </CardHead>
+          <MetricGrid
+            items={[
+              { label: "Jarak", value: summary.distance_km, unit: "km", digits: 2 },
+              { label: "Durasi", value: fmtDuration(summary.duration_s) },
+              { label: "Titik jejak", value: points.length, digits: 0 },
+              { label: "Maks alt", value: summary.max_alt, unit: "m", digits: 0 },
+              { label: "Titik drop", value: drops.length, digits: 0 },
+              { label: "Drop terakhir", value: latestDrop ? fmtClock(latestDrop.time) : null },
+            ]}
+          />
+          <p className="av-caption geo-detail">{mission.detail}</p>
         </section>
 
         {showWeather ? (
-          <section className="geo-section" aria-labelledby="geo-wx-title">
-            <header className="geo-section__head">
-              <h2 id="geo-wx-title" className="av-label">
-                Cuaca {center ? "di posisi drone" : "di titik pantau"}
-              </h2>
-              <button type="button" className="av-btn av-btn--ghost av-btn--sm" onClick={weather.reload} disabled={weather.status === "loading"}>
-                {weather.status === "loading" ? "Memuat" : "Muat ulang"}
-              </button>
-            </header>
+          <section className="av-card" aria-labelledby="geo-wx-title">
+            <CardHead id="geo-wx-title" title="Cuaca" sub={center ? "di posisi drone" : "di titik pantau"} />
             <WeatherBrief weather={weather} compact />
           </section>
         ) : null}
       </aside>
+
+      {showCharts || table ? (
+        <div className="geo-below">
+        {showCharts ? (
+          <section className="av-card geo-charts" aria-labelledby="geo-charts-title">
+            <CardHead
+              id="geo-charts-title"
+              title="Profil jalur"
+              sub={`${fmtDuration(summary.duration_s)} · ketinggian maks ${summary.max_alt === null ? "-" : `${fmtNumber(summary.max_alt, 0)} m`}`}
+            />
+            <div className="geo-charts__grid">
+              <LineChart series={[{ label: "Ketinggian", color: "var(--av-chart-1)", values: points.map((point) => point.alt) }]} labels={labels} height="100%" format={(value) => `${value.toFixed(0)} m`} />
+              <LineChart series={[{ label: "Kecepatan", color: "var(--av-chart-2)", values: points.map((point) => point.speed) }]} labels={labels} height="100%" format={(value) => `${value.toFixed(1)} m/s`} />
+            </div>
+          </section>
+        ) : null}
+
+        {table ? (
+          <section className="av-card geo-table" aria-labelledby="geo-table-title">
+            <CardHead id="geo-table-title" title="Informasi rute">
+            <div className="av-segmented" role="group" aria-label="Isi tabel">
+              <button type="button" aria-pressed={table === "route"} onClick={() => setTable("route")}>
+                Rute
+              </button>
+              <button type="button" aria-pressed={table === "drops"} onClick={() => setTable("drops")}>
+                Titik drop
+              </button>
+            </div>
+            </CardHead>
+            {table === "route" ? <RouteTable points={points} size={4} /> : <DropPointTable drops={drops} size={4} />}
+          </section>
+        ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

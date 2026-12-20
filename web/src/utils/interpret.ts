@@ -104,6 +104,7 @@ export function interpretFlight(status: DroneStatus | null | undefined): Insight
 
 /** Tautan komunikasi: ringkasan dengan arti operasional. */
 export function interpretLink(snapshot: LinkSnapshot): Insight {
+  if (snapshot.simulated) return { tone: "info", headline: "Data simulasi", detail: "Angka dibuat di browser. Tidak ada drone, backend, atau broker yang dihubungi." };
   if (snapshot.error) return { tone: "danger", headline: "Koneksi gagal", detail: "Tidak ada kendali dan data. Periksa jaringan, backend, dan broker MQTT; jangan terbang bila tidak terpantau." };
   if (!snapshot.client) return { tone: "offline", headline: "Belum terhubung", detail: "Dashboard belum tersambung ke broker. Periksa alamat backend di Settings." };
   if (!snapshot.backendOnline) return { tone: "warn", headline: "Backend offline", detail: "Perintah (drop, tes motor) tidak bisa dikirim. Periksa Raspberry Pi." };
@@ -120,7 +121,7 @@ export function interpretDropReadiness(status: DroneStatus | null | undefined): 
   const failed = checks.filter((c) => c.ok === false);
   const unknown = checks.filter((c) => c.ok === null);
   if (failed.length > 0) return { tone: "warn", headline: "Drop belum siap", detail: `${failed.map((c) => c.label).join(", ")} belum terpenuhi. Backend akan menolak drop sampai terpenuhi.` };
-  if (unknown.length > 0) return { tone: "warn", headline: "Kesiapan sebagian tidak diketahui", detail: `${unknown.map((c) => c.label).join(", ")} belum ada datanya.` };
+  if (unknown.length > 0) return { tone: "warn", headline: "Cek belum lengkap", detail: `${unknown.map((c) => c.label).join(", ")} belum ada datanya.` };
   return { tone: "ok", headline: "Siap drop", detail: "Pixhawk, GPS, benih, dan baterai memenuhi syarat. Drop bisa dieksekusi." };
 }
 
@@ -129,6 +130,8 @@ const TONE_RANK: Record<Tone, number> = { danger: 3, warn: 2, offline: 1, info: 
 export interface Assessment {
   tone: Tone;
   headline: string;
+  /** Satu baris untuk kartu KPI: temuan yang perlu dilihat, atau keadaan normal. */
+  summary: string;
   /** Tindakan terurut dari yang paling mendesak. */
   actions: string[];
 }
@@ -140,7 +143,7 @@ export interface Assessment {
 export function assessDrone(status: DroneStatus | null | undefined, snapshot: LinkSnapshot): Assessment {
   const link = interpretLink(snapshot);
   if (!status) {
-    return { tone: link.tone === "ok" ? "offline" : link.tone, headline: "Kondisi drone belum diketahui", actions: [link.detail] };
+    return { tone: link.tone === "ok" ? "offline" : link.tone, headline: "Belum diketahui", summary: link.headline, actions: [link.detail] };
   }
   const findings: { area: string; insight: Insight }[] = [
     { area: "Tautan", insight: link },
@@ -155,7 +158,8 @@ export function assessDrone(status: DroneStatus | null | undefined, snapshot: Li
   const headline = worst === "danger" ? "Tindakan segera diperlukan" : worst === "warn" ? "Perlu perhatian" : "Semua sistem normal";
   const actions = problems.slice(0, 3).map((f) => `${f.area}: ${f.insight.headline}. ${f.insight.detail}`);
   if (actions.length === 0) actions.push(status.armed ? "Semua parameter dalam batas aman. Lanjutkan misi." : "Semua parameter dalam batas aman. Drone siap diterbangkan.");
-  return { tone: worst, headline, actions };
+  const summary = problems.length === 0 ? (status.armed ? "Lanjutkan misi" : "Drone siap diterbangkan") : problems.map((f) => f.insight.headline).join(", ");
+  return { tone: worst, headline, summary, actions };
 }
 
 /** Sesi/misi tercatat: kecepatan rata-rata dan kepadatan penebaran. */

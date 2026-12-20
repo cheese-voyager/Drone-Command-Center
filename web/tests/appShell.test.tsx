@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, matchRoutes } from "react-router-dom";
 import { AppLayout } from "../src/components/layout/AppLayout";
-import { DETAIL_HEADERS } from "../src/components/layout/DetailLayout";
 import { NAV_ITEMS, itemForPath } from "../src/components/layout/navigation";
 import { armState, fmtAge, linkRows, summarizeLinks, type LinkSnapshot } from "../src/components/layout/linkHealth";
 import { routes } from "../src/routes";
@@ -75,15 +74,11 @@ describe("routing shell", () => {
   it("setiap tujuan navigasi adalah rute yang ada", () => {
     for (const item of NAV_ITEMS) expect(resolves(item.to), item.to).toBe(true);
     expect(resolves("/home")).toBe(true);
-    expect(resolves("/detail/status")).toBe(true);
+    expect(resolves("/status")).toBe(true);
   });
 
-  it("tautan kembali dan terkait di halaman detail tidak berakhir di 404", () => {
-    for (const [path, header] of Object.entries(DETAIL_HEADERS)) {
-      expect(resolves(path), path).toBe(true);
-      if (header.main) expect(resolves(header.main.to), header.main.to).toBe(true);
-      if (header.related) expect(resolves(header.related.to), header.related.to).toBe(true);
-    }
+  it("bookmark halaman detail lama dialihkan, bukan 404", () => {
+    expect(resolves("/detail/baterai")).toBe(true);
   });
 
   it("setiap rute dashboard punya satu tautan langsung di navbar (tanpa submenu)", () => {
@@ -135,6 +130,22 @@ describe("application shell", () => {
     expect(screen.getByText("Menerima data")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("tautan yang tidak muat disajikan lewat menu Lainnya, tidak ada yang hilang", () => {
+    // Pura-pura delapan tautan muat; sisanya turun ke baris kedua.
+    const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return [...(this.parentElement?.children ?? [])].indexOf(this) >= 8 ? 64 : 0;
+    });
+    renderShell("/weather");
+    const more = screen.getByRole("button", { name: "Halaman lainnya, sekarang Weather" });
+    fireEvent.click(more);
+    const menu = document.getElementById("av-navmore")!;
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(NAV_ITEMS.slice(8).map((item) => item.label));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    expect(more).toHaveFocus();
+    top.mockRestore();
   });
 
   it("drawer seluler memuat semua tautan datar dan bisa ditutup", () => {

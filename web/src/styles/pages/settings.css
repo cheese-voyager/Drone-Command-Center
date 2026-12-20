@@ -1,78 +1,8 @@
-/* ==========================================================================
-   Pengaturan: satu kolom baca. Setiap grup memiliki penjelasan di kiri dan
-   field di kanan, dipisah garis. Tanpa kartu.
-   ========================================================================== */
-.av-app .cfg {
-  display: grid;
-  gap: var(--av-sp-7);
-  max-width: 1080px;
-  margin: 0 auto;
-  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
-  color: var(--av-text);
-}
-
-.av-app .cfg h1,
-.av-app .cfg h2,
-.av-app .cfg p {
-  margin: 0;
-}
-
-.av-app .cfg-head {
-  display: grid;
-  gap: var(--av-sp-1);
-  padding-bottom: var(--av-sp-4);
-  border-bottom: 1px solid var(--av-line);
-}
-
-.av-app .cfg-group {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: var(--av-sp-8);
-  padding-bottom: var(--av-sp-7);
-  border-bottom: 1px solid var(--av-line);
-}
-
-.av-app .cfg-group__intro {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-2);
-}
-
 .av-app .cfg-group__fields {
   display: grid;
   align-content: start;
   gap: var(--av-sp-4);
   min-width: 0;
-}
-
-.av-app .cfg-status,
-.av-app .cfg-info {
-  display: grid;
-  margin: 0;
-}
-
-.av-app .cfg-status > div,
-.av-app .cfg-info > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--av-sp-3);
-  min-height: 36px;
-  border-bottom: 1px solid var(--av-line);
-}
-
-.av-app .cfg-status dt,
-.av-app .cfg-info dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .cfg-status dd,
-.av-app .cfg-info dd {
-  margin: 0;
-  font-weight: 600;
-  text-align: right;
-  overflow-wrap: anywhere;
 }
 
 .av-app .cfg-reconnect {
@@ -104,7 +34,7 @@
 
 .av-app .cfg-widgets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0 var(--av-sp-5);
   margin: 0;
   padding: 0;
@@ -136,80 +66,78 @@
   min-height: 44px;
 }
 
-/* Tombol on/off per data Overview: kotak ikon, aktif ditandai tepi dan wash teal serta teks "Tampil". */
-.av-app .cfg-toggles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--av-sp-3);
+.av-app .cfg p {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-.av-app .cfg-toggle {
+.av-app .cfg-radios > p {
+  width: 100%;
+}
+
+.av-app .cfg-info {
+  display: grid;
+  margin: 0;
+}
+
+.av-app .cfg-info > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  min-height: 36px;
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .cfg-info dt {
+  font-size: var(--av-fs-caption);
+  color: var(--av-text-2);
+}
+
+.av-app .cfg-info dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Komposisi: empat kolom kategori (sumber, sambungan dan tampilan, diagnostik, widget) ---------- */
+.av-app .cfg-col {
   display: grid;
   align-content: start;
-  justify-items: start;
-  gap: var(--av-sp-1);
-  width: 100%;
-  min-height: 132px;
-  padding: var(--av-sp-3);
-  border: 1px solid var(--av-line-strong);
-  border-radius: var(--av-r-md);
-  background: var(--av-surface);
-  color: var(--av-text-2);
-  font: inherit;
-  text-align: left;
-  transition: background var(--av-dur-base) var(--av-ease), border-color var(--av-dur-base) var(--av-ease);
+  gap: var(--av-gap);
+  min-width: 0;
 }
 
-.av-app .cfg-toggle:hover {
-  background: var(--av-hover-wash);
+@media (min-width: 1151px) {
+  .av-app .cfg-col { grid-column: span 3; }
 }
 
-.av-app .cfg-toggle[aria-checked="true"] {
-  border-color: var(--av-secondary);
-  background: var(--av-selected-wash);
-  color: var(--av-text);
+@media (min-width: 761px) and (max-width: 1150px) {
+  .av-app .cfg-col { grid-column: span 6; }
 }
 
-.av-app .cfg-toggle[aria-checked="true"] svg {
-  color: var(--av-secondary);
-}
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app .cfg-group__fields {
+    gap: var(--av-card-gap);
+  }
 
-.av-app .cfg-toggle svg {
-  margin-bottom: var(--av-sp-1);
-}
+  .av-app .cfg-info > div {
+    min-height: 28px;
+  }
 
-.av-app .cfg-toggle__name {
-  font-weight: 700;
-  color: var(--av-text);
-}
-
-.av-app .cfg-toggle__hint {
-  font-size: var(--av-fs-caption);
-  line-height: var(--av-lh-snug);
-}
-
-.av-app .cfg-toggle__state {
-  margin-top: auto;
-  font-size: var(--av-fs-micro);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-@media (max-width: 760px) {
-  .av-app .cfg-toggles {
+  .av-app .cfg-widgets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .av-app .cfg {
-    padding: 0 0 var(--av-sp-7);
+  .av-app .cfg-radios {
+    gap: 0 var(--av-sp-5);
   }
+}
 
-  .av-app .cfg-group {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--av-sp-4);
+/* Mouse: baris pilihan lebih rapat. Layar sentuh tetap 44 px. */
+@media (min-width: 1151px) and (min-height: 600px) and (pointer: fine) {
+  .av-app .cfg-switch,
+  .av-app .cfg-radios label {
+    min-height: 32px;
   }
 }

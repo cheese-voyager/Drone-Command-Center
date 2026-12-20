@@ -96,3 +96,10 @@ export function sampledPoints(points: FlightPathPoint[], limit = 600): FlightPat
   if (sampled[sampled.length - 1] !== last) sampled.push(last);
   return sampled;
 }
+
+/** Sesi yang dimulai pada rentang tanggal lokal (YYYY-MM-DD dari input date, inklusif). Batas kosong berarti terbuka. */
+export function filterByDate<T extends { startedAt: number }>(sessions: T[], from: string, to: string): T[] {
+  const start = from ? new Date(`${from}T00:00:00`).getTime() : -Infinity;
+  const end = to ? new Date(`${to}T23:59:59.999`).getTime() : Infinity;
+  return sessions.filter((session) => session.startedAt >= start && session.startedAt <= end);
+}

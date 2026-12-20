@@ -72,13 +72,14 @@ describe("halaman tes motor", () => {
     expect(screen.getByText("10%")).toBeInTheDocument();
     expect(screen.getByText("PWM 1100")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Yang dites"), { target: { value: "motor_1" } });
+    fireEvent.change(screen.getByLabelText("Target"), { target: { value: "motor_1" } });
     expect(screen.getByTestId("model")).toHaveAttribute("data-focus", String(MOTOR_ARM[1]));
     const row = screen.getByRole("rowheader", { name: "M1" }).closest("tr")!;
     expect(row).toHaveAttribute("data-active", "true");
 
+    fireEvent.click(screen.getByLabelText(/Baling-baling sudah dilepas/));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Jalankan Tes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Jalankan tes" }));
     });
     expect(send).toHaveBeenCalledWith("thruster-test", { target: "motor_1", thrust_percent: 20, duration_s: 2 });
     expect(screen.getByText(/Diterima backend: Motor 1, 20% selama 2 s\. Pastikan putaran dari output motor/)).toBeInTheDocument();
@@ -89,7 +90,7 @@ describe("halaman tes motor", () => {
     useDroneStore.setState({ status, send: send as never });
     renderPage(<ThrusterTestPage />);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Jalankan Tes" }));
+      fireEvent.click(screen.getByRole("button", { name: "Jalankan tes" }));
     });
     expect(screen.getByText("Ditolak: Tes motor hanya boleh saat drone disarm")).toBeInTheDocument();
   });
@@ -104,8 +105,8 @@ describe("halaman baterai", () => {
     expect(within(measured).getByText("15.62")).toBeInTheDocument();
     expect(within(measured).getByText("2.4")).toBeInTheDocument();
     const computed = screen.getByRole("heading", { name: "Estimasi" }).closest("section")!;
-    expect(within(computed).getByText("1250 mAh")).toBeInTheDocument();
-    expect(within(computed).getByText("5000 mAh")).toBeInTheDocument();
+    expect(within(computed).getByText("Terpakai").nextElementSibling).toHaveTextContent(/^1250 mAh$/);
+    expect(within(computed).getByText("Kapasitas (diisi manual)").nextElementSibling).toHaveTextContent(/^5000 mAh$/);
     expect(screen.getByText("1 jam 47 mnt")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ekspor PDF" })).toBeDisabled();

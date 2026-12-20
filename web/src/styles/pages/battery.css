@@ -1,58 +1,5 @@
-/* ==========================================================================
-   Baterai: instrumen daya. Persentase raksasa di kiri (dua baris), data
-   terukur dan data hitungan dipisah di tengah, form ganti baterai di kanan,
-   grafik riwayat melebar penuh di kaki.
-   ========================================================================== */
-.av-app .bt {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(280px, 4fr);
-  grid-template-areas:
-    "head head head"
-    "alert alert alert"
-    "hero mid form"
-    "history history history";
-  column-gap: var(--av-sp-8);
-  row-gap: var(--av-sp-6);
-  max-width: 1560px;
-  margin: 0 auto;
-  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-8);
-  color: var(--av-text);
-}
-
-.av-app .bt h2 {
-  margin: 0;
-}
-
-.av-app .bt-head {
-  grid-area: head;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--av-sp-4);
-  padding-bottom: var(--av-sp-4);
-  border-bottom: 1px solid var(--av-line);
-}
-
-.av-app .bt-head__title {
-  display: grid;
-  gap: var(--av-sp-1);
-}
-
-.av-app .bt-head__title p,
-.av-app .bt-head__title h1 {
-  margin: 0;
-}
-
-.av-app .bt-head__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--av-sp-2);
-}
-
 /* Tanpa peringatan, baris alert tidak memakan ruang. */
 .av-app .bt-alert {
-  grid-area: alert;
   margin: 0;
   padding: var(--av-sp-3) var(--av-sp-4);
   border: 1px solid var(--av-danger);
@@ -65,21 +12,6 @@
   font-size: var(--av-fs-body);
 }
 
-.av-app .bt:not(:has(.bt-alert)) {
-  grid-template-areas:
-    "head head head"
-    "hero mid form"
-    "history history history";
-}
-
-/* ---------- Persentase ---------- */
-.av-app .bt-hero {
-  grid-area: hero;
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-4);
-}
-
 .av-app .bt-percent {
   display: flex;
   align-items: baseline;
@@ -88,7 +20,7 @@
 }
 
 .av-app .bt-percent .av-num {
-  font: 700 clamp(96px, 11vw, 168px) / 0.85 var(--av-font-display);
+  font: 700 clamp(72px, 7vw, 120px) / 0.85 var(--av-font-display);
   letter-spacing: -0.06em;
 }
 
@@ -132,39 +64,13 @@
 .av-app .bt-flight {
   display: grid;
   gap: var(--av-sp-1);
-  margin: var(--av-sp-2) 0 0;
+  margin: 0;
   padding-top: var(--av-sp-4);
   border-top: 1px solid var(--av-line);
 }
 
 .av-app .bt-flight__value {
   font: 700 var(--av-fs-display) / 1.1 var(--av-font-display);
-}
-
-/* ---------- Terukur dan dihitung ---------- */
-.av-app .bt-group {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-3);
-}
-
-.av-app .bt-mid {
-  grid-area: mid;
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-6);
-}
-
-.av-app .bt-computed {
-  padding-top: var(--av-sp-5);
-  border-top: 1px solid var(--av-line);
-}
-
-.av-app .bt-group__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--av-sp-3);
 }
 
 .av-app .bt-readings {
@@ -207,99 +113,109 @@
   color: var(--av-text-2);
 }
 
-.av-app .bt-pairs {
+/* ---------- Komposisi: kesehatan, angka daya, form; lalu grafik besar dan riwayat ringkas ---------- */
+.av-app .bt-mid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--av-sp-3) var(--av-sp-5);
-  margin: 0;
-}
-
-.av-app .bt-pairs dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .bt-pairs dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* ---------- Form ---------- */
-.av-app .bt-form {
-  grid-area: form;
-  display: grid;
-  align-content: start;
+  grid-template-rows: auto 1fr;
   gap: var(--av-sp-4);
-  padding: var(--av-sp-5);
-  border-radius: var(--av-r-lg);
-  background: var(--av-surface);
-  border: 1px solid var(--av-line);
 }
 
-/* ---------- Riwayat ---------- */
+/* Kapasitas melebar di atas, tegangan dan arus berdampingan di bawahnya. */
 .av-app .bt-history {
-  grid-area: history;
-  display: grid;
-  gap: var(--av-sp-4);
-  padding-top: var(--av-sp-5);
-  border-top: 1px solid var(--av-line);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .av-app .bt-charts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--av-sp-7);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(190px, 1fr) minmax(170px, 1fr);
+  gap: var(--av-sp-4) var(--av-sp-6);
 }
 
-@media (max-width: 1199px) {
-  .av-app .bt,
-  .av-app .bt:not(:has(.bt-alert)) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "head head"
-      "alert alert"
-      "hero mid"
-      "form form"
-      "history history";
-  }
+.av-app .bt-charts > :first-child {
+  grid-column: 1 / -1;
+}
 
-  .av-app .bt:not(:has(.bt-alert)) {
-    grid-template-areas:
-      "head head"
-      "hero mid"
-      "form form"
-      "history history";
-  }
+/* Empat kolom pendek muat di kartu sempit: tabel ini tidak perlu ditumpuk. */
+.av-app .bt-recent .av-tablewrap__scroll {
+  container: none;
+}
 
-  .av-app .bt-charts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--av-sp-5);
-  }
+@media (min-width: 1151px) {
+  .av-app :is(.bt-hero, .bt-mid, .bt-recent) { grid-column: span 4; }
+  .av-app .bt-form { grid-column: span 4; }
+  .av-app .bt-history { grid-column: span 8; }
+}
+
+@media (min-width: 761px) and (max-width: 1150px) {
+  .av-app :is(.bt-hero, .bt-mid) { grid-column: span 6; }
 }
 
 @media (max-width: 760px) {
-  .av-app .bt,
-  .av-app .bt:not(:has(.bt-alert)) {
+  .av-app .bt-charts {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0 0 var(--av-sp-7);
+    grid-template-rows: none;
+    grid-auto-rows: 180px;
   }
+}
 
+/* Mode satu layar: kesehatan dan form di kiri; angka daya, grafik, dan riwayat di kanan. */
+@media (min-width: 1151px) and (min-height: 600px) {
   .av-app .bt {
-    grid-template-areas:
-      "head"
-      "alert"
-      "hero"
-      "mid"
-      "form"
-      "history";
+    grid-template:
+      "head head head" auto
+      "hero mid  mid" auto
+      "hero hist recent" minmax(0, 1fr)
+      "form hist recent" auto / minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
   }
 
-  .av-app .bt:not(:has(.bt-alert)) {
-    grid-template-areas:
-      "head"
-      "hero"
-      "mid"
-      "form"
-      "history";
+  .av-app .bt:has(.bt-alert) {
+    grid-template:
+      "head  head  head" auto
+      "alert alert alert" auto
+      "hero  mid   mid" auto
+      "hero  hist  recent" minmax(0, 1fr)
+      "form  hist  recent" auto / minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  .av-app .bt > .av-pagehead { grid-area: head; }
+  .av-app .bt-alert { grid-area: alert; padding-block: var(--av-sp-1); }
+  .av-app .bt-hero { grid-area: hero; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .av-app .bt-mid { grid-area: mid; grid-template: none / repeat(2, minmax(0, 1fr)); gap: var(--av-gap); }
+  .av-app .bt-form { grid-area: form; }
+  .av-app .bt-history { grid-area: hist; }
+  .av-app .bt-recent { grid-area: recent; }
+
+  /* Persentase dan estimasi terbang berdampingan di atas bar kapasitas. */
+  .av-app .bt-hero > * { grid-column: 1 / -1; }
+  .av-app .bt-hero > .bt-percent { grid-column: 1; }
+  .av-app .bt-hero > .bt-flight { grid-area: 2 / 2; align-self: end; padding: 0; border: 0; }
+  .av-app .bt-percent .av-num { font-size: 60px; }
+  .av-app .bt-flight__value { font-size: var(--av-fs-heading); }
+
+  .av-app .bt-readings dd.av-num { font-size: 32px; }
+
+  .av-app .bt-charts {
+    grid-template-rows: repeat(2, minmax(100px, 1fr));
+    gap: var(--av-card-gap) var(--av-sp-5);
+  }
+
+  .av-app .bt-recent .av-table :is(th, td) {
+    padding-inline: var(--av-sp-1);
+  }
+}
+
+/* Layar pendek dengan peringatan: instruksinya sudah ada di baris peringatan, jadi kartu kesehatan diringkas. */
+@media (min-width: 1151px) and (min-height: 600px) and (max-height: 739px) {
+  .av-app .bt:has(.bt-alert) .bt-hero .av-insight__detail {
+    display: none;
+  }
+
+  .av-app .bt:has(.bt-alert) .bt-percent .av-num {
+    font-size: 42px;
+  }
+
+  .av-app .bt:has(.bt-alert) .bt-charts {
+    grid-template-rows: repeat(2, minmax(80px, 1fr));
   }
 }

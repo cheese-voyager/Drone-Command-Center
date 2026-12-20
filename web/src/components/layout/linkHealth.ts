@@ -11,6 +11,8 @@ export interface LinkSnapshot {
   armed: boolean;
   stale: boolean;
   lastStatusAt: number;
+  /** Sumber data adalah simulasi: tidak ada tautan nyata yang boleh diklaim normal. */
+  simulated?: boolean;
 }
 
 export interface LinkRow {
@@ -35,6 +37,7 @@ export function fmtAge(lastStatusAt: number, now: number): string {
 
 /** Satu ringkasan untuk header. Urutan mengikuti tingkat keparahan. */
 export function summarizeLinks(s: LinkSnapshot): Summary {
+  if (s.simulated) return { tone: "info", label: "Simulasi" };
   if (s.error) return { tone: "danger", label: "Koneksi gagal" };
   if (!s.client && s.connecting) return { tone: "info", label: "Menghubungkan" };
   if (!s.client) return { tone: "offline", label: "Tidak terhubung" };
@@ -70,7 +73,8 @@ export function linkRows(s: LinkSnapshot, now: number): LinkRow[] {
     ? { key: "telemetry", label: "Telemetri", tone: "offline", value: "Belum ada data" }
     : { key: "telemetry", label: "Telemetri", tone: s.stale ? "warn" : "ok", value: `${s.stale ? "Basi" : "Segar"}, ${age}` };
 
-  return [mqtt, backend, pixhawk, telemetry];
+  const rows = [mqtt, backend, pixhawk, telemetry];
+  return s.simulated ? rows.map((row) => ({ ...row, tone: "info", value: "Simulasi" })) : rows;
 }
 
 /** Status arm. Tanpa telemetri tidak boleh ditampilkan sebagai DISARMED. */

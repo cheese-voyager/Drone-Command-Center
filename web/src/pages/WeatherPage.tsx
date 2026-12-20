@@ -1,11 +1,13 @@
 import { Link } from "react-router-dom";
-import { DetailLink } from "../components/detail/DetailLink";
+import { CardHead } from "../components/av/CardHead";
+import { Kpi } from "../components/av/Kpi";
 import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
+import { usePager } from "../components/ui/Pager";
 import { useWeather } from "../hooks/useWeather";
 import type { BmkgSlot } from "../api/bmkg";
 import { distanceKm } from "../utils/geo";
 import { fmtCoord, fmtNumber } from "../utils/format";
-import { assessSlot, fmtAnalysis, fmtSlotClock, fmtSlotDay, pickCurrentSlot, upcomingSlots, windText, type RiskLevel } from "../utils/weather";
+import { FLIGHT_LIMITS, assessSlot, fmtAnalysis, fmtSlotClock, fmtSlotDay, pickCurrentSlot, upcomingSlots, windText, type RiskLevel } from "../utils/weather";
 import { SOURCE_LABEL, useWeatherLocation } from "./weather/useWeatherLocation";
 import "../styles/pages/weather.css";
 
@@ -15,20 +17,32 @@ const RISK: Record<RiskLevel, { tone: Tone; label: string }> = {
   bad: { tone: "danger", label: "Buruk" },
 };
 
-/** Arah angin: panah menunjuk ke arah angin bertiup (wd_deg BMKG adalah arah datang). */
-function WindRose({ slot }: { slot: BmkgSlot }) {
-  const deg = slot.wd_deg;
+const RADAR_MAX_KMH = 40;
+const radarR = (kmh: number) => (Math.min(kmh, RADAR_MAX_KMH) / RADAR_MAX_KMH) * 60;
+
+/**
+ * Radar angin: titik berada di arah datang angin (wd_deg BMKG), jaraknya dari pusat adalah kecepatan.
+ * Dua lingkaran dalam adalah batas waspada dan maksimum, jadi titik di luar lingkaran luar berarti jangan terbang.
+ */
+function WindRadar({ slot }: { slot: BmkgSlot }) {
+  const { wd_deg: deg, ws } = slot;
+  const tone = ws === null ? undefined : ws > FLIGHT_LIMITS.windMaxKmh ? "danger" : ws > FLIGHT_LIMITS.windWarnKmh ? "warn" : "ok";
   return (
-    <svg className="we-rose" viewBox="0 0 96 96" width="96" height="96" aria-hidden>
-      <circle cx="48" cy="48" r="44" />
-      {[0, 90, 180, 270].map((a) => (
-        <line key={a} x1="48" y1="6" x2="48" y2="13" transform={`rotate(${a} 48 48)`} />
-      ))}
-      <text x="48" y="25" textAnchor="middle">U</text>
-      <text x="76" y="52" textAnchor="middle">T</text>
-      <text x="48" y="80" textAnchor="middle">S</text>
-      <text x="20" y="52" textAnchor="middle">B</text>
-      {deg !== null ? <path className="we-rose__arrow" d="M48 22 L54 52 L48 47 L42 52 Z" transform={`rotate(${deg + 180} 48 48)`} /> : null}
+    <svg className="we-rose" data-tone={tone} viewBox="0 0 160 160" width="148" height="148" role="img" aria-label={`Radar angin: ${windText(slot)}, maksimum ${FLIGHT_LIMITS.windMaxKmh} km/jam`}>
+      <circle cx="80" cy="80" r={radarR(RADAR_MAX_KMH)} />
+      <circle cx="80" cy="80" r={radarR(FLIGHT_LIMITS.windWarnKmh)} className="we-rose__warn" />
+      <circle cx="80" cy="80" r={radarR(FLIGHT_LIMITS.windMaxKmh)} className="we-rose__max" />
+      <path d="M80 20v120M20 80h120" className="we-rose__axis" />
+      <text x="80" y="14" textAnchor="middle">U</text>
+      <text x="152" y="84" textAnchor="middle">T</text>
+      <text x="80" y="156" textAnchor="middle">S</text>
+      <text x="8" y="84" textAnchor="middle">B</text>
+      {deg !== null && ws !== null ? (
+        <g transform={`rotate(${deg} 80 80)`} className="we-rose__wind">
+          <line x1="80" y1="80" x2="80" y2={80 - radarR(ws)} />
+          <circle cx="80" cy={80 - radarR(ws)} r="5" />
+        </g>
+      ) : null}
     </svg>
   );
 }
@@ -41,22 +55,22 @@ export function WeatherPage() {
   const place = weather.location;
   const loading = weather.status === "loading";
   const next = upcomingSlots(weather.slots, 8);
+  const { rows: slotRows, pager } = usePager(weather.slots, 5,"slot prakiraan");
   const distance = place && lat !== null && lon !== null ? distanceKm(lat, lon, place.lat, place.lon) : null;
 
   return (
-    <div className="we">
-      <header className="we-head">
-        <div className="we-head__title">
+    <div className="av-page we">
+      <header className="av-pagehead">
+        <div className="av-pagehead__title">
           <h1 className="av-heading">Cuaca</h1>
         </div>
-        <div className="we-head__actions">
+        <div className="av-pagehead__actions">
           <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={weather.reload} disabled={loading || lat === null || lon === null}>
             {loading ? "Memuat" : "Muat ulang"}
           </button>
           <Link className="av-btn av-btn--ghost av-btn--sm" to="/settings">
             Atur lokasi
           </Link>
-          <DetailLink to="/detail/cuaca" label="Buka detail cuaca" />
         </div>
       </header>
 
@@ -77,11 +91,9 @@ export function WeatherPage() {
         <p className="av-empty">{lat === null ? "Koordinat belum tersedia" : loading || weather.status === "idle" ? "Memuat prakiraan" : "Prakiraan tidak tersedia"}</p>
       ) : (
         <>
-          <section className="we-hero" aria-labelledby="we-now-title">
-            <h2 id="we-now-title" className="av-sr-only">
-              Kondisi saat ini
-            </h2>
-            <div className="we-now">
+          <div className="we-hero">
+            <section className="av-card we-now" aria-labelledby="we-now-title">
+              <CardHead id="we-now-title" title="Kondisi saat ini" sub={`${fmtSlotDay(current)} ${fmtSlotClock(current)} WIB`} />
               <p className="we-place">
                 <b>
                   {place.desa}, {place.kecamatan}
@@ -101,61 +113,56 @@ export function WeatherPage() {
               </p>
               <p className="we-desc">
                 <span className="av-title">{current.weather_desc ?? "-"}</span>
-                <span className="av-caption">
-                  {fmtSlotClock(current)} WIB · {fmtSlotDay(current)}
-                </span>
               </p>
-            </div>
+            </section>
 
-            <div className="we-risk" data-tone={risk ? RISK[risk.level].tone : undefined}>
-              <span className="av-label">Penilaian terbang</span>
+            <section className="av-card we-risk" aria-labelledby="we-risk-title" data-tone={risk ? RISK[risk.level].tone : undefined}>
+              <CardHead id="we-risk-title" title="Penilaian terbang" sub="kondisi sekarang terhadap batas operasi" />
               {risk ? (
                 <>
                   <StatusIndicator tone={RISK[risk.level].tone} label={risk.level === "ok" ? "Aman untuk terbang" : risk.level === "warn" ? "Perlu waspada" : "Tidak disarankan terbang"} />
                   {risk.reasons.length > 0 ? <p>{risk.reasons.join(", ")}.</p> : <p className="av-caption">Tidak ada faktor risiko.</p>}
                 </>
               ) : null}
-            </div>
+              <dl className="we-limits" aria-label="Batas operasi">
+                <div>
+                  <dt>Angin</dt>
+                  <dd>waspada &gt; {FLIGHT_LIMITS.windWarnKmh}, maks {FLIGHT_LIMITS.windMaxKmh} km/jam</dd>
+                </div>
+                <div>
+                  <dt>Hujan</dt>
+                  <dd>di bawah {FLIGHT_LIMITS.rainMaxMm} mm</dd>
+                </div>
+                <div>
+                  <dt>Jarak pandang</dt>
+                  <dd>min {FLIGHT_LIMITS.visMinM / 1000} km</dd>
+                </div>
+              </dl>
+            </section>
 
-            <div className="we-wind">
-              <span className="av-label">Angin</span>
+            <section className="av-card we-wind" aria-labelledby="we-wind-title">
+              <CardHead id="we-wind-title" title="Radar angin" sub={`lingkaran merah: batas ${FLIGHT_LIMITS.windMaxKmh} km/jam`} />
               <div className="we-wind__body">
-                <WindRose slot={current} />
+                <WindRadar slot={current} />
                 <p>
                   <span className="we-wind__speed av-num">{current.ws ?? "-"}</span>
                   <span className="av-caption"> km/jam</span>
                   <span className="we-wind__dir">{windText(current)}</span>
                 </p>
               </div>
-            </div>
+            </section>
+          </div>
 
-            <dl className="we-metrics">
-              <div>
-                <dt>Kelembapan</dt>
-                <dd className="av-num">{current.hu !== null ? `${current.hu}%` : "-"}</dd>
-              </div>
-              <div>
-                <dt>Curah hujan</dt>
-                <dd className="av-num">{current.tp !== null ? `${current.tp} mm` : "-"}</dd>
-              </div>
-              <div>
-                <dt>Jarak pandang</dt>
-                <dd>{current.vs_text ?? "-"}</dd>
-              </div>
-              <div>
-                <dt>Tutupan awan</dt>
-                <dd className="av-num">{current.tcc !== null ? `${current.tcc}%` : "-"}</dd>
-              </div>
-            </dl>
+          <section className="av-kpis" aria-label="Kondisi pendukung">
+            <Kpi icon="drop" label="Kelembapan" value={current.hu !== null ? String(current.hu) : null} unit="%" />
+            <Kpi icon="cloud" label="Curah hujan" value={current.tp !== null ? String(current.tp) : null} unit="mm" note={`batas di bawah ${FLIGHT_LIMITS.rainMaxMm} mm`} />
+            <Kpi icon="eye" label="Jarak pandang" value={current.vs_text ?? null} note={`minimum ${FLIGHT_LIMITS.visMinM / 1000} km`} />
+            <Kpi icon="cloud" label="Tutupan awan" value={current.tcc !== null ? String(current.tcc) : null} unit="%" />
           </section>
 
           {next.length > 0 ? (
-            <section className="we-section we-next" aria-labelledby="we-next-title">
-              <header className="we-section__head">
-                <h2 id="we-next-title" className="av-label">
-                  Berikutnya
-                </h2>
-              </header>
+            <section className="av-card we-section we-next" aria-labelledby="we-next-title">
+              <CardHead id="we-next-title" title="Prakiraan berikutnya" sub="per 3 jam" />
               <ol className="we-timeline">
                 {next.map((slot, index) => {
                   const r = RISK[assessSlot(slot).level];
@@ -179,13 +186,8 @@ export function WeatherPage() {
         </>
       )}
 
-      <section className="we-section we-all" aria-labelledby="we-all-title">
-        <header className="we-section__head">
-          <h2 id="we-all-title" className="av-label">
-            Semua slot prakiraan
-          </h2>
-          <span className="av-caption">{weather.slots.length} slot</span>
-        </header>
+      <section className="av-card we-section we-all" aria-labelledby="we-all-title">
+        <CardHead id="we-all-title" title="Semua slot prakiraan" sub={`${weather.slots.length} slot`} />
         {weather.slots.length === 0 ? (
           <p className="av-empty">{loading ? "Memuat prakiraan" : "Prakiraan tidak tersedia"}</p>
         ) : (
@@ -205,19 +207,19 @@ export function WeatherPage() {
                 </tr>
               </thead>
               <tbody>
-                {weather.slots.map((slot, index) => {
+                {slotRows.map((slot, index) => {
                   const r = RISK[assessSlot(slot).level];
                   return (
                     <tr key={slot.datetime ?? slot.local_datetime ?? index}>
-                      <td>{fmtSlotDay(slot)}</td>
-                      <td className="av-num">{fmtSlotClock(slot)}</td>
-                      <td>{slot.weather_desc ?? "-"}</td>
-                      <td className="av-num">{slot.t !== null ? `${slot.t}°C` : "-"}</td>
-                      <td>{windText(slot)}</td>
-                      <td className="av-num">{slot.hu !== null ? `${slot.hu}%` : "-"}</td>
-                      <td className="av-num">{slot.tp !== null ? `${slot.tp} mm` : "-"}</td>
-                      <td>{slot.vs_text ?? "-"}</td>
-                      <td>
+                      <td data-label="Hari">{fmtSlotDay(slot)}</td>
+                      <td data-label="Jam" className="av-num">{fmtSlotClock(slot)}</td>
+                      <td data-label="Kondisi">{slot.weather_desc ?? "-"}</td>
+                      <td data-label="Suhu" className="av-num">{slot.t !== null ? `${slot.t}°C` : "-"}</td>
+                      <td data-label="Angin">{windText(slot)}</td>
+                      <td data-label="Lembap" className="av-num">{slot.hu !== null ? `${slot.hu}%` : "-"}</td>
+                      <td data-label="Hujan" className="av-num">{slot.tp !== null ? `${slot.tp} mm` : "-"}</td>
+                      <td data-label="Pandang">{slot.vs_text ?? "-"}</td>
+                      <td data-label="Status">
                         <StatusIndicator tone={r.tone} label={r.label} />
                       </td>
                     </tr>
@@ -227,7 +229,10 @@ export function WeatherPage() {
             </table>
           </div>
         )}
-        {current ? <p className="av-caption">Sumber: BMKG (cuaca.bmkg.go.id) · rilis {fmtAnalysis(current.analysis_date)}</p> : null}
+        <div className="av-tablewrap__head">
+          {current ? <p className="av-caption">Sumber: BMKG (cuaca.bmkg.go.id) · rilis {fmtAnalysis(current.analysis_date)}</p> : null}
+          {pager}
+        </div>
       </section>
     </div>
   );

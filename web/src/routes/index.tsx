@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout";
-import { DetailLayout } from "../components/layout/DetailLayout";
 import { BatteryPage } from "../pages/BatteryPage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { DropControlPage } from "../pages/DropControlPage";
@@ -9,24 +8,13 @@ import { FlightHistoryPage } from "../pages/FlightHistoryPage";
 import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { MapPage } from "../pages/MapPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+import { PreflightPage } from "../pages/PreflightPage";
 import { SeedPage } from "../pages/SeedPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { ThrusterTestPage } from "../pages/ThrusterTestPage";
 import { VideoPage } from "../pages/VideoPage";
 import { WeatherPage } from "../pages/WeatherPage";
-import {
-  BatteryDetailPage,
-  DropDetailPage,
-  FlightDetailPage,
-  MapDetailPage,
-  SeedDetailPage,
-  StatusDetailPage,
-  ThrusterDetailPage,
-  VideoDetailPage,
-  WeatherDetailPage,
-} from "../pages/detail/DetailPages";
-// Terakhir: aturan satu layar dan interpretasi menimpa CSS tiap halaman.
-import "../styles/onescreen.css";
+import { StatusPage } from "../pages/StatusPage";
 
 const LandingPage = lazy(() => import("../pages/LandingPage").then((module) => ({ default: module.LandingPage })));
 
@@ -43,6 +31,7 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
+      { path: "preflight", element: <PreflightPage /> },
       { path: "dashboard", element: <DashboardPage /> },
       { path: "map", element: <MapPage /> },
       { path: "drop", element: <DropControlPage /> },
@@ -55,23 +44,10 @@ export const routes: RouteObject[] = [
       { path: "video", element: <VideoPage /> },
       { path: "weather", element: <WeatherPage /> },
       { path: "settings", element: <SettingsPage /> },
+      { path: "status", element: <StatusPage /> },
+      // Halaman detail lama sudah dilebur ke halaman utama; bookmark lama tidak berakhir di 404.
+      { path: "detail/*", element: <Navigate to="/dashboard" replace /> },
       { path: "*", element: <NotFoundPage /> },
-    ],
-  },
-  {
-    path: "/detail",
-    element: <DetailLayout />,
-    children: [
-      { index: true, element: <Navigate to="/detail/status" replace /> },
-      { path: "status", element: <StatusDetailPage /> },
-      { path: "peta", element: <MapDetailPage /> },
-      { path: "drop", element: <DropDetailPage /> },
-      { path: "thruster", element: <ThrusterDetailPage /> },
-      { path: "baterai", element: <BatteryDetailPage /> },
-      { path: "benih", element: <SeedDetailPage /> },
-      { path: "video", element: <VideoDetailPage /> },
-      { path: "cuaca", element: <WeatherDetailPage /> },
-      { path: "penerbangan", element: <FlightDetailPage /> },
     ],
   },
 ];

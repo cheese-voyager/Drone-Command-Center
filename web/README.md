@@ -8,7 +8,12 @@ React + TypeScript + Vite dashboard untuk backend `drone penebar benih`.
 - Kontrol: drop benih, tes thruster/motor, stop darurat.
 - Peta: posisi drone, jejak terbang, titik drop.
 - Cuaca BMKG di sekitar posisi drone (suhu, angin, kelembapan, hujan) + atribusi "Sumber: BMKG".
-- Riwayat drop + unduh CSV.
+- Preflight (`/preflight`): checklist wajib, lalu geser untuk membuka kunci drop. Tidak mengirim perintah takeoff.
+- Drop dengan menahan tombol 1,5 detik.
+- Mode simulasi (Settings > Sumber data): telemetri, drop, dan kamera buatan tanpa koneksi ke drone.
+- Ekspor PDF, Excel, CSV, dan JSON untuk penerbangan, riwayat drop, dan riwayat terbang.
+
+Keselarasan dengan aplikasi Mobile dan fitur yang menunggu backend: `../docs/web-mobile-alignment.md`.
 
 Komunikasi memakai MQTT (WebSocket port 9001 via broker Mosquitto) + REST untuk data sekali ambil. Detail desain: `../docs/web-design.md`.
 

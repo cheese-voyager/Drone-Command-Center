@@ -3,12 +3,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { SettingsPage } from "../src/pages/SettingsPage";
 import { WeatherPage } from "../src/pages/WeatherPage";
-import { ThrusterDetailPage } from "../src/pages/detail/ThrusterDetail";
-import { StatusDetailPage } from "../src/pages/detail/StatusDetail";
 import { useDroneStore } from "../src/store/droneStore";
 import { useSettingsStore } from "../src/store/settingsStore";
 import type { BmkgSlot } from "../src/api/bmkg";
-import type { DroneStatus } from "../src/types";
 
 const slot: BmkgSlot = {
   datetime: "2099-01-01T00:00:00Z",
@@ -78,23 +75,6 @@ describe("cuaca", () => {
     expect(screen.getAllByText(/8 km\/jam dari/).length).toBeGreaterThan(0);
     expect(screen.getByText("Aman untuk terbang")).toBeInTheDocument();
     expect(screen.getByText(/Sumber: BMKG/)).toBeInTheDocument();
-    expect(screen.getByText(/Lokasi default: ITENAS Bandung/)).toBeInTheDocument();
-  });
-});
-
-describe("detail", () => {
-  it("thruster tanpa telemetri tidak menyatakan tes diizinkan", () => {
-    render(<ThrusterDetailPage />);
-    expect(screen.getByText("TIDAK DIKETAHUI")).toBeInTheDocument();
-    expect(screen.queryByText("DIIZINKAN")).not.toBeInTheDocument();
-  });
-
-  it("status tidak lagi memberi label Phase pada nilai GPS fix", () => {
-    useDroneStore.setState({
-      status: { connected: true, mode: "LOITER", armed: false, gps_fix: 3, satellites: 10, lat: -6.9, lon: 107.6, battery: { remaining_percent: 70, avg_current: 1 }, motors: [] } as unknown as DroneStatus,
-    });
-    render(<StatusDetailPage />);
-    expect(screen.queryByText("Phase")).not.toBeInTheDocument();
-    expect(screen.getByText("GPS fix")).toBeInTheDocument();
+    expect(screen.getByText(/^Lokasi default ITENAS Bandung/)).toBeInTheDocument();
   });
 });

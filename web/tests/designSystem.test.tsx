@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Readout } from "../src/components/av/Readout";
+import { MetricGrid } from "../src/components/av/MetricGrid";
+import { Meter } from "../src/components/av/Meter";
 import { StatusIndicator } from "../src/components/av/StatusIndicator";
 
 const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -62,18 +63,24 @@ describe("design system dashboard", () => {
     }
   });
 
-  it("readout tanpa telemetri tidak menampilkan angka atau satuan", () => {
-    render(<Readout label="Baterai" value={null} unit="%" />);
-    const value = screen.getByText("-");
-    expect(value).toHaveTextContent(/^-$/);
-    expect(value.closest(".av-readout")).toHaveAttribute("data-empty", "true");
-    expect(screen.queryByText("%")).not.toBeInTheDocument();
+  it.each([null, undefined, Number.NaN])("grid angka tanpa telemetri (%s) tidak menampilkan angka atau satuan", (value) => {
+    render(<MetricGrid items={[{ label: "Baterai", value, unit: "%", tone: "ok" }]} />);
+    const cell = screen.getByRole("definition");
+    expect(cell).toHaveTextContent(/^-$/);
+    expect(cell.parentElement).toHaveAttribute("data-empty", "true");
+    expect(cell.parentElement).not.toHaveAttribute("data-tone");
   });
 
-  it("readout memformat angka dan satuan", () => {
-    render(<Readout label="Ketinggian" value={12.345} unit="m" digits={1} />);
-    expect(screen.getByText("12.3")).toBeInTheDocument();
-    expect(screen.getByText("m")).toBeInTheDocument();
+  it("grid angka memformat angka dan satuan", () => {
+    render(<MetricGrid items={[{ label: "Ketinggian", value: 12.345, unit: "m" }]} />);
+    expect(screen.getByRole("definition")).toHaveTextContent("12.3 m");
+  });
+
+  it("meter kosong tanpa data dan dibatasi 0 sampai 100", () => {
+    const { container, rerender } = render(<Meter value={null} />);
+    expect(container.querySelector(".av-meter > span")).toBeNull();
+    rerender(<Meter value={140} tone="ok" />);
+    expect(container.querySelector(".av-meter > span")).toHaveStyle({ width: "100%" });
   });
 
   it("status selalu memiliki teks, bukan warna saja", () => {

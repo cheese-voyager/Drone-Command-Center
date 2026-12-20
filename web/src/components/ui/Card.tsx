@@ -7,18 +7,20 @@ interface CardProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
 }
 
-/** Panel terbuka design system: judul label, garis atas, tanpa kotak. Nama tetap Card agar pemakai lama tidak berubah. */
+/** Kartu design system tanpa id judul. Nama tetap Card agar pemakai lama tidak berubah. */
 export function Card({ title, meta, actions, children, className = "", ...rest }: CardProps) {
   return (
-    <section className={`av-panel ${className}`.trim()} {...rest}>
+    <section className={`av-card ${className}`.trim()} {...rest}>
       {title || actions || meta ? (
-        <header className="av-panel__head">
-          <h2 className="av-panel__title av-label">{title}</h2>
-          {meta ? <span className="av-panel__meta av-caption">{meta}</span> : null}
+        <header className="av-card__head">
+          <div className="av-card__titles">
+            <h2>{title}</h2>
+            {meta ? <p className="av-caption">{meta}</p> : null}
+          </div>
           {actions}
         </header>
       ) : null}
-      <div className="av-panel__body">{children}</div>
+      {children}
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { useSettingsStore } from "../store/settingsStore";
+import { DEFAULT_API_URL, useSettingsStore } from "../store/settingsStore";
 
 export interface BackendUrl {
   apiUrl: string;
@@ -23,7 +23,7 @@ export function useBackendUrl(): BackendUrl {
   const setBrokerHost = useSettingsStore((state) => state.setBrokerHost);
 
   const trimmedApiUrl = (apiUrl ?? "").trim();
-  const resolvedApiUrl = trimmedApiUrl === "" ? "http://localhost:8000" : trimmedApiUrl;
+  const resolvedApiUrl = trimmedApiUrl === "" ? DEFAULT_API_URL : trimmedApiUrl;
 
   return {
     apiUrl: resolvedApiUrl,

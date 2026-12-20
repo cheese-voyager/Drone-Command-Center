@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useDroneStore } from "../store/droneStore";
 import { EmergencyStopButton } from "../components/thruster/EmergencyStopButton";
 import { ThrusterTestForm, type TestCommandEvent } from "../components/thruster/ThrusterTestForm";
-import { DetailLink } from "../components/detail/DetailLink";
 import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
+import { CardHead } from "../components/av/CardHead";
 import { Insight } from "../components/av/Insight";
 import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
@@ -71,15 +71,14 @@ export function ThrusterTestPage() {
   });
 
   return (
-    <div className="tm">
-      <header className="tm-head">
-        <div className="tm-head__title">
+    <div className="av-page tm">
+      <header className="av-pagehead">
+        <div className="av-pagehead__title">
           <h1 className="av-heading">Tes motor dan thruster</h1>
         </div>
-        <DetailLink to="/detail/thruster" label="Buka detail thruster dan motor" />
       </header>
 
-      <section className="tm-safety" aria-labelledby="tm-safety-title">
+      <section className="av-card tm-safety" aria-labelledby="tm-safety-title">
         <h2 id="tm-safety-title" className="av-sr-only">
           Status keselamatan
         </h2>
@@ -101,13 +100,8 @@ export function ThrusterTestPage() {
         </div>
       </section>
 
-      <section className="tm-model" aria-labelledby="tm-model-title">
-        <header className="tm-model__head">
-          <h2 id="tm-model-title" className="av-label">
-            Tata letak motor, tampak atas
-          </h2>
-          <span className="av-caption">Depan (lengan merah) di atas</span>
-        </header>
+      <section className="av-card tm-model" aria-labelledby="tm-model-title">
+        <CardHead id="tm-model-title" title="Tata letak motor, tampak atas" sub="Depan (lengan merah) di atas" />
         <div className="tm-model__view">
           <LazyDroneViewer
             mode="motors"
@@ -123,10 +117,8 @@ export function ThrusterTestPage() {
         )}
       </section>
 
-      <section className="tm-control" aria-labelledby="tm-control-title">
-        <h2 id="tm-control-title" className="av-label">
-          Uji aktuator
-        </h2>
+      <section className="av-card tm-control" aria-labelledby="tm-control-title">
+        <CardHead id="tm-control-title" title="Uji aktuator" />
         <ThrusterTestForm onTargetChange={setTarget} onCommand={setCommand} />
         <div className="tm-command" aria-live="polite">
           <CommandStatus command={command} />
@@ -134,13 +126,8 @@ export function ThrusterTestPage() {
         {error ? <p className="av-field__error">{error}</p> : null}
       </section>
 
-      <section className="tm-output" aria-labelledby="tm-output-title">
-        <header className="tm-model__head">
-          <h2 id="tm-output-title" className="av-label">
-            Output motor aktual
-          </h2>
-          <span className="av-caption">Sumber: Pixhawk</span>
-        </header>
+      <section className="av-card tm-output" aria-labelledby="tm-output-title">
+        <CardHead id="tm-output-title" title="Output motor aktual" sub="Sumber: Pixhawk" />
         {motors && motors.length > 0 ? (
           <table className="av-table tm-table">
             <thead>

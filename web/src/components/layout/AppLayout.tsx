@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import { AppHeader } from "./AppHeader";
+import { SimulationBanner } from "./SimulationBanner";
 
 /**
  * Shell dashboard. Header dan navigasi datar tidak menentukan isi halaman:
@@ -12,6 +13,7 @@ export function AppLayout() {
         Lewati ke konten
       </a>
       <AppHeader />
+      <SimulationBanner />
       <main id="av-main" className="app-content app-main av-main" tabIndex={-1}>
         <Outlet />
       </main>

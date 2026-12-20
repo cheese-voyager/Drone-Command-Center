@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { createDroneClient, type DroneClient, type DroneStatus } from "../api/droneMqtt";
+import { createDummyClient } from "../api/dummyDrone";
 import { useDroneStore } from "../store/droneStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { useBackendUrl } from "./useBackendUrl";
 import type { DropRecord } from "../types";
 
@@ -34,18 +36,35 @@ export function useDroneStatus(): UseDroneStatusResult {
   const setLastDrop = useDroneStore((state) => state.setLastDrop);
   const setError = useDroneStore((state) => state.setError);
 
+  const resetSession = useDroneStore((state) => state.resetSession);
+
   const backendUrl = useBackendUrl();
-  const clientRef = useRef<DroneClient | null>(null);
-  const closedRef = useRef(true);
-  const retryRef = useRef<number | null>(null);
+  const dummyMode = useSettingsStore((state) => state.dummyMode);
 
   useEffect(() => {
-    closedRef.current = false;
-    setConnecting(true);
-    setError(null);
+    // Lokal per effect: pesan atau koneksi yang terlambat dari sumber lama tidak boleh masuk ke sumber baru.
+    let closed = false;
+    let active: DroneClient | null = null;
+    let retry: number | undefined;
+    resetSession();
+
+    const attach = (c: DroneClient) => {
+      active = c;
+      setClient(c);
+      setConnecting(false);
+      setError(null);
+      c.onStatus((next) => {
+        if (!closed) setStatus(next);
+      });
+      c.onOnline((online) => {
+        if (!closed) setBackendOnline(online);
+      });
+      c.onDrop((drop) => {
+        if (!closed) setLastDrop(drop);
+      });
+    };
 
     const connect = async () => {
-      if (closedRef.current) return;
       try {
         const c = await createDroneClient({
           apiUrl: backendUrl.apiUrl,
@@ -53,37 +72,22 @@ export function useDroneStatus(): UseDroneStatusResult {
           password: backendUrl.password || undefined,
           brokerHost: backendUrl.brokerHost || undefined,
         });
-        if (closedRef.current) {
+        if (closed) {
           c.close();
           return;
         }
-        clientRef.current = c;
-        setClient(c);
-        setConnecting(false);
-        setError(null);
-        c.onStatus((next) => {
-          setStatus(next);
-        });
-        c.onOnline((online) => {
-          setBackendOnline(online);
-        });
-        c.onDrop((drop) => {
-          setLastDrop(drop);
-        });
+        attach(c);
       } catch (err) {
-        if (closedRef.current) return;
-        clientRef.current = null;
+        if (closed) return;
         setClient(null);
         setConnecting(false);
         setError(err instanceof Error ? err.message : String(err));
-        retryRef.current = window.setTimeout(() => {
-          retryRef.current = null;
-          void connect();
-        }, RETRY_DELAY_MS);
+        retry = window.setTimeout(() => void connect(), RETRY_DELAY_MS);
       }
     };
 
-    void connect();
+    if (dummyMode) attach(createDummyClient());
+    else void connect();
 
     const timer = setInterval(() => {
       const nextNow = Date.now();
@@ -94,18 +98,14 @@ export function useDroneStatus(): UseDroneStatusResult {
       }
     }, 1000);
     return () => {
-      closedRef.current = true;
+      closed = true;
       clearInterval(timer);
-      if (retryRef.current !== null) {
-        window.clearTimeout(retryRef.current);
-        retryRef.current = null;
-      }
-      void clientRef.current?.close();
-      clientRef.current = null;
+      window.clearTimeout(retry);
+      active?.close();
       setClient(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [dummyMode]);
 
   return {
     client,

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { CardHead } from "../components/av/CardHead";
 import { Insight } from "../components/av/Insight";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
@@ -10,6 +11,7 @@ import { useSettingsStore } from "../store/settingsStore";
 import { WIDGET_META, useOverviewWidgets } from "../store/overviewWidgetsStore";
 import { useState } from "react";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
+import { getInitialLanguage, persistLanguage } from "../i18n";
 import { isValidCoord } from "../utils/geo";
 import { interpretLink } from "../utils/interpret";
 import "../styles/pages/settings.css";
@@ -35,13 +37,8 @@ function OverviewWidgetSettings() {
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <section className="cfg-group" aria-labelledby="cfg-widgets">
-      <div className="cfg-group__intro">
-        <h2 id="cfg-widgets" className="av-title">
-          Widget Overview
-        </h2>
-        <p className="av-caption">Urutan dan ukuran diatur di Overview.</p>
-      </div>
+    <section className="av-card cfg-group" aria-labelledby="cfg-widgets">
+      <CardHead id="cfg-widgets" title="Widget Overview" sub="Urutan dan ukuran diatur di Overview." />
       <div className="cfg-group__fields">
         <label className="cfg-switch" htmlFor="setting-widgets-custom">
           <input id="setting-widgets-custom" type="checkbox" checked={customizable} onChange={(e) => setCustomizable(e.target.checked)} />
@@ -111,6 +108,11 @@ export function SettingsPage() {
   const setWeatherLon = useSettingsStore((state) => state.setWeatherLon);
   const theme = useSettingsStore((state) => state.theme);
   const setTheme = useSettingsStore((state) => state.setTheme);
+  const [language, setLanguage] = useState(() => getInitialLanguage());
+  const dummyMode = useSettingsStore((state) => state.dummyMode);
+  const setDummyMode = useSettingsStore((state) => state.setDummyMode);
+  // Masuk simulasi memutus Stop darurat dari drone, jadi ditolak selama drone nyata ARMED.
+  const realArmed = useDroneStore((state) => !dummyMode && !state.stale && state.status?.armed === true);
 
   const { hash } = useLocation();
   useEffect(() => {
@@ -126,20 +128,30 @@ export function SettingsPage() {
   const apiError = urlError(rawApiUrl);
 
   return (
-    <div className="cfg">
-      <header className="cfg-head">
+    <div className="av-page cfg">
+      <header className="av-pagehead">
         <h1 className="av-heading">Pengaturan</h1>
         <p className="av-caption">Tersimpan otomatis di browser ini. Password MQTT tidak disimpan.</p>
       </header>
 
       <div className="cfg-col">
-        <section className="cfg-group" aria-labelledby="cfg-backend">
-          <div className="cfg-group__intro">
-            <h2 id="cfg-backend" className="av-title">
-              Koneksi backend
-            </h2>
-            <p className="av-caption">FastAPI di Raspberry Pi: REST, kamera, GET /mqtt.</p>
+        <section className="av-card cfg-group" aria-labelledby="cfg-source">
+          <CardHead id="cfg-source" title="Sumber data" sub="Mati lagi setelah halaman dimuat ulang." />
+          <div className="cfg-group__fields">
+            <label className="cfg-switch" htmlFor="setting-dummy">
+              <input id="setting-dummy" type="checkbox" checked={dummyMode} disabled={realArmed} onChange={(e) => setDummyMode(e.target.checked)} />
+              <span>
+                <b>Mode simulasi</b>
+                <span className="av-caption">
+                  {realArmed ? "Terkunci selama drone ARMED, karena simulasi memutus Stop darurat dari drone." : "Telemetri, drop, dan kamera buatan. Koneksi ke drone diputus dan data di layar dikosongkan."}
+                </span>
+              </span>
+            </label>
           </div>
+        </section>
+
+        <section className="av-card cfg-group" aria-labelledby="cfg-backend">
+          <CardHead id="cfg-backend" title="Koneksi backend" sub="FastAPI di Raspberry Pi: REST, kamera, GET /mqtt." />
           <div className="cfg-group__fields">
             <div className="av-field">
               <label className="av-field__label" htmlFor="setting-api">
@@ -150,30 +162,11 @@ export function SettingsPage() {
                 {apiError || `Kosong berarti memakai ${apiUrl}.`}
               </span>
             </div>
-            <dl className="cfg-status">
-              {rows
-                .filter((row) => row.key === "backend" || row.key === "telemetry")
-                .map((row) => (
-                  <div key={row.key}>
-                    <dt>{row.label}</dt>
-                    <dd>
-                      <StatusIndicator tone={row.tone} label={row.value} />
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-            <Insight insight={interpretLink(snapshot)} />
           </div>
         </section>
 
-
-        <section className="cfg-group" aria-labelledby="cfg-weather">
-          <div className="cfg-group__intro">
-            <h2 id="cfg-weather" className="av-title">
-              Lokasi cuaca BMKG
-            </h2>
-            <p className="av-caption">Default: GPS drone, lalu ITENAS Bandung.</p>
-          </div>
+        <section className="av-card cfg-group" aria-labelledby="cfg-weather">
+          <CardHead id="cfg-weather" title="Lokasi cuaca BMKG" sub="Default: GPS drone, lalu ITENAS Bandung." />
           <div className="cfg-group__fields">
             <label className="cfg-switch" htmlFor="setting-weather-manual">
               <input id="setting-weather-manual" type="checkbox" checked={weatherUseManual} onChange={(e) => setWeatherUseManual(e.target.checked)} />
@@ -201,13 +194,8 @@ export function SettingsPage() {
       </div>
 
       <div className="cfg-col">
-        <section className="cfg-group" aria-labelledby="cfg-mqtt">
-          <div className="cfg-group__intro">
-            <h2 id="cfg-mqtt" className="av-title">
-              MQTT
-            </h2>
-            <p className="av-caption">Broker Mosquitto. Berlaku setelah muat ulang.</p>
-          </div>
+        <section className="av-card cfg-group" aria-labelledby="cfg-mqtt">
+          <CardHead id="cfg-mqtt" title="MQTT" sub="Broker Mosquitto. Berlaku setelah muat ulang." />
           <div className="cfg-group__fields">
             <div className="av-form__row">
               <div className="av-field">
@@ -240,14 +228,57 @@ export function SettingsPage() {
                 Muat ulang dan sambungkan
               </button>
             </div>
+          </div>
+        </section>
 
+        <section className="av-card cfg-group" aria-labelledby="cfg-display">
+          <CardHead id="cfg-display" title="Tampilan dan bahasa" />
+          <div className="cfg-group__fields">
+            <fieldset className="cfg-radios">
+              <legend className="av-field__label">Tema</legend>
+              <label>
+                <input type="radio" name="setting-theme" checked={theme === "light"} onChange={() => setTheme("light")} /> Terang
+              </label>
+              <label>
+                <input type="radio" name="setting-theme" checked={theme === "dark"} onChange={() => setTheme("dark")} /> Gelap
+              </label>
+            </fieldset>
+            <fieldset className="cfg-radios">
+              <legend className="av-field__label">Bahasa landing page</legend>
+              {(["id", "en"] as const).map((code) => (
+                <label key={code}>
+                  <input
+                    type="radio"
+                    name="setting-language"
+                    checked={language === code}
+                    onChange={() => {
+                      persistLanguage(code);
+                      setLanguage(code);
+                    }}
+                  />{" "}
+                  {code === "id" ? "Indonesia" : "English"}
+                </label>
+              ))}
+              <p className="av-field__hint">Dashboard hanya tersedia dalam bahasa Indonesia.</p>
+            </fieldset>
+          </div>
+        </section>
+      </div>
+
+      <div className="cfg-col">
+        <section className="av-card cfg-group" aria-labelledby="cfg-diag">
+          <CardHead id="cfg-diag" title="Diagnostik koneksi" sub="dibaca langsung dari tautan yang aktif" />
+          <div className="cfg-group__fields">
+            <Insight insight={interpretLink(snapshot)} />
             <dl className="cfg-info">
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <StatusIndicator tone={rows[0].tone} label={rows[0].value} />
-                </dd>
-              </div>
+              {rows.map((row) => (
+                <div key={row.key}>
+                  <dt>{row.label}</dt>
+                  <dd>
+                    <StatusIndicator tone={row.tone} label={row.value} />
+                  </dd>
+                </div>
+              ))}
               <div>
                 <dt>Broker</dt>
                 <dd className="av-num">{client ? `${client.info.host}:${client.info.port}` : "-"}</dd>
@@ -279,25 +310,6 @@ export function SettingsPage() {
 
       <div className="cfg-col">
         <OverviewWidgetSettings />
-
-        <section className="cfg-group" aria-labelledby="cfg-display">
-          <div className="cfg-group__intro">
-            <h2 id="cfg-display" className="av-title">
-              Tampilan
-            </h2>
-          </div>
-          <div className="cfg-group__fields">
-            <fieldset className="cfg-radios">
-              <legend className="av-field__label">Tema</legend>
-              <label>
-                <input type="radio" name="setting-theme" checked={theme === "light"} onChange={() => setTheme("light")} /> Terang
-              </label>
-              <label>
-                <input type="radio" name="setting-theme" checked={theme === "dark"} onChange={() => setTheme("dark")} /> Gelap
-              </label>
-            </fieldset>
-          </div>
-        </section>
       </div>
     </div>
   );

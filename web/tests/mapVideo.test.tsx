@@ -31,7 +31,7 @@ describe("halaman peta", () => {
     expect(screen.queryByTestId("drone-marker")).not.toBeInTheDocument();
     expect(screen.getByText("Telemetri tidak tersedia")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ekspor PDF" })).toBeDisabled();
-    expect(screen.getByRole("link", { name: "Buka detail peta" })).toHaveAttribute("href", "/detail/peta");
+    expect(screen.queryByRole("link", { name: /detail/i })).not.toBeInTheDocument();
   });
 
   it("dengan GPS: drone digambar dan koordinat asli ditampilkan", () => {
@@ -49,8 +49,10 @@ describe("halaman peta", () => {
     expect(screen.getByTestId("wx-marker")).toBeInTheDocument();
     fireEvent.click(weather);
     expect(screen.queryByTestId("wx-marker")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Grafik" }));
+    // Profil jalur tampil sejak awal dan bisa disembunyikan.
     expect(screen.getByRole("heading", { name: "Profil jalur" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Grafik" }));
+    expect(screen.queryByRole("heading", { name: "Profil jalur" })).not.toBeInTheDocument();
   });
 });
 

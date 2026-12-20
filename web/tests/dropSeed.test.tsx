@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DropControlPage } from "../src/pages/DropControlPage";
+import { HOLD_MS } from "../src/components/drop/DropButton";
 import { SeedPage } from "../src/pages/SeedPage";
 import { dropReadiness } from "../src/components/drop/readiness";
 import { CommandError } from "../src/api/droneMqtt";
@@ -23,8 +24,20 @@ const status = {
 } as DroneStatus;
 
 beforeEach(() => {
-  useDroneStore.setState({ status: null, history: [], error: null, backendOnline: true, client: null, lastDrop: null });
+  useDroneStore.setState({ status: null, history: [], error: null, backendOnline: true, client: null, lastDrop: null, stale: false, preflightDone: true });
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** Menahan tombol drop selama ms (timer palsu harus aktif). */
+async function holdDrop(ms = HOLD_MS) {
+  const button = screen.getByRole("button", { name: "Tahan untuk drop" });
+  fireEvent.pointerDown(button, { button: 0 });
+  await act(async () => vi.advanceTimersByTimeAsync(ms));
+  fireEvent.pointerUp(button);
+}
 
 const renderPage = (page: JSX.Element) => render(<MemoryRouter>{page}</MemoryRouter>);
 
@@ -40,16 +53,15 @@ describe("kesiapan drop", () => {
 });
 
 describe("halaman drop benih", () => {
-  it("sukses hanya setelah balasan backend, dengan dialog konfirmasi", async () => {
+  it("sukses hanya setelah balasan backend, setelah tombol ditahan", async () => {
+    vi.useFakeTimers();
     let resolve: (value: unknown) => void = () => undefined;
     const send = vi.fn(() => new Promise((r) => (resolve = r)));
     useDroneStore.setState({ status, send: send as never });
     renderPage(<DropControlPage />);
 
     expect(screen.getByText("Belum ada pengiriman.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Drop sekarang" }));
-    expect(send).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Jalankan drop" }));
+    await holdDrop();
     expect(send).toHaveBeenCalledWith("drop");
     expect(screen.getByText("Menunggu balasan backend")).toBeInTheDocument();
     expect(screen.queryByText(/Dikonfirmasi backend/)).not.toBeInTheDocument();
@@ -59,13 +71,11 @@ describe("halaman drop benih", () => {
   });
 
   it("penolakan backend ditampilkan dengan teks yang terbaca", async () => {
+    vi.useFakeTimers();
     const send = vi.fn(() => Promise.reject(new CommandError("not_enough_seeds", "x")));
     useDroneStore.setState({ status, send: send as never });
     renderPage(<DropControlPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Drop sekarang" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Jalankan drop" }));
-    });
+    await holdDrop();
     expect(screen.getByText("Ditolak: Benih tidak cukup, isi dulu benihnya")).toBeInTheDocument();
   });
 
@@ -88,7 +98,7 @@ describe("halaman benih", () => {
     expect(screen.getByText("28")).toBeInTheDocument();
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("70%")).toBeInTheDocument();
+    expect(screen.getByText("Sisa").nextElementSibling).toHaveTextContent(/^70%$/);
     expect(screen.getByText(/bukan sensor magazine/)).toBeInTheDocument();
     expect(screen.getByText(/bukan posisi benih/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Muat benih" })).toBeInTheDocument();

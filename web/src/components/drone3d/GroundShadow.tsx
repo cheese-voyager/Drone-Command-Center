@@ -26,12 +26,16 @@ function drawShadow(): CanvasTexture {
 
   for (const side of [-1, 1]) {
     const cx = toPx(footX * side);
-    const strip = ctx.createLinearGradient(cx - 14, 0, cx + 14, 0);
-    strip.addColorStop(0, "rgba(22,43,35,0)");
-    strip.addColorStop(0.5, "rgba(22,43,35,0.42)");
+    // Elips memudar ke semua arah: ujung skid tidak berakhir dengan garis potong.
+    const strip = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    strip.addColorStop(0, "rgba(22,43,35,0.42)");
     strip.addColorStop(1, "rgba(22,43,35,0)");
+    ctx.save();
+    ctx.translate(cx, PX / 2);
+    ctx.scale(16, Math.min(PX / 2, toPx(halfSkid) - PX / 2 + 8));
     ctx.fillStyle = strip;
-    ctx.fillRect(cx - 14, toPx(-halfSkid), 28, toPx(halfSkid) - toPx(-halfSkid));
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
   }
 
   const drum = ctx.createRadialGradient(PX / 2, PX / 2, 0, PX / 2, PX / 2, PX * 0.16);

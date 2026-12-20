@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useBackendUrl } from "../../hooks/useBackendUrl";
+import { useSettingsStore } from "../../store/settingsStore";
+import { DummyFeed } from "./DummyFeed";
 
-export type StreamState = "connecting" | "live" | "failed";
+export type StreamState = "connecting" | "live" | "failed" | "simulated";
+
+/** Kamera sesuai mode sistem: stream backend, atau feed simulasi tanpa membuka /video. */
+export function LiveVideo({ onStateChange }: { onStateChange?: (state: StreamState) => void }) {
+  const dummyMode = useSettingsStore((s) => s.dummyMode);
+  useEffect(() => {
+    if (dummyMode) onStateChange?.("simulated");
+  }, [dummyMode, onStateChange]);
+  return dummyMode ? <DummyFeed /> : <CameraStream onStateChange={onStateChange} />;
+}
 
 /**
  * Stream MJPEG dari GET {API}/video. "live" hanya setelah frame pertama benar-benar
  * diterima (naturalWidth > 0); event load pada multipart MJPEG tidak konsisten antar browser.
  */
-export function LiveVideo({ onStateChange }: { onStateChange?: (state: StreamState) => void }) {
+function CameraStream({ onStateChange }: { onStateChange?: (state: StreamState) => void }) {
   const url = useBackendUrl();
   const [state, setState] = useState<StreamState>("connecting");
   const [attempt, setAttempt] = useState(0);

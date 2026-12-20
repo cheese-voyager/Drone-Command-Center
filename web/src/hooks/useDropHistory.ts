@@ -18,7 +18,8 @@ export function useDropHistory(lastDrop: DropRecord | null) {
     resetDrops();
     useDroneStore.setState({ dropsStatus: "loading" });
     let cancelled = false;
-    fetchDrops(backendUrl.apiUrl)
+    const load = client.simulatedDrops ? Promise.resolve(client.simulatedDrops()) : fetchDrops(backendUrl.apiUrl);
+    load
       .then((old) => {
         if (!cancelled) {
           useDroneStore.setState({ drops: old, dropsStatus: "ok" });

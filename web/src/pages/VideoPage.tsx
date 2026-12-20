@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LiveVideo, type StreamState } from "../components/video/LiveVideo";
-import { DetailLink } from "../components/detail/DetailLink";
+import { CardHead } from "../components/av/CardHead";
 import { Insight } from "../components/av/Insight";
-import { Readout } from "../components/av/Readout";
-import { StatusIndicator, type Tone } from "../components/av/StatusIndicator";
+import { MetricGrid, StatusList } from "../components/av/MetricGrid";
+import type { Tone } from "../components/av/StatusIndicator";
 import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { armState } from "../components/layout/linkHealth";
 import { useBackendUrl } from "../hooks/useBackendUrl";
@@ -18,6 +18,7 @@ const STREAM: Record<StreamState, { tone: Tone; label: string }> = {
   connecting: { tone: "info", label: "Menyambungkan" },
   live: { tone: "ok", label: "Menerima gambar" },
   failed: { tone: "danger", label: "Stream gagal dibuka" },
+  simulated: { tone: "warn", label: "Feed simulasi" },
 };
 
 export function VideoPage() {
@@ -50,11 +51,25 @@ export function VideoPage() {
   };
 
   return (
-    <div className="vp">
+    <div className="av-page vp">
+      <header className="av-pagehead">
+        <div className="av-pagehead__title">
+          <h1 className="av-heading">Kamera</h1>
+        </div>
+        <div className="av-pagehead__actions" role="toolbar" aria-label="Kontrol kamera">
+          <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={overlay} onClick={() => setOverlay((value) => !value)}>
+            Overlay telemetri
+          </button>
+          <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={toggleFullscreen}>
+            {fullscreen ? "Keluar layar penuh" : "Layar penuh"}
+          </button>
+        </div>
+      </header>
+
       <section className="vp-stage" ref={stageRef} aria-label="Pratinjau kamera">
         <LiveVideo onStateChange={onStreamState} />
 
-        {overlay && stream === "live" ? (
+        {overlay && (stream === "live" || stream === "simulated") ? (
           <dl className="vp-hud" aria-label="Telemetri di atas video">
             <div>
               <dt>ALT</dt>
@@ -76,53 +91,35 @@ export function VideoPage() {
         ) : null}
       </section>
 
-      <div className="vp-bar" role="toolbar" aria-label="Kontrol kamera">
-        <button type="button" className="av-btn av-btn--ghost av-btn--sm" aria-pressed={overlay} onClick={() => setOverlay((value) => !value)}>
-          Overlay telemetri
-        </button>
-        <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={toggleFullscreen}>
-          {fullscreen ? "Keluar layar penuh" : "Layar penuh"}
-        </button>
-      </div>
+      <div className="vp-rail">
+        <section className="av-card" aria-labelledby="vp-status-title">
+          <CardHead id="vp-status-title" title="Status kamera" />
+          <StatusList
+            rows={[
+              { label: "Stream", value: STREAM[stream].label, tone: STREAM[stream].tone, title: `${apiUrl.replace(/\/$/, "")}/video` },
+              { label: "Arm", value: arm.label, tone: arm.tone },
+              { label: "Format", value: stream === "simulated" ? "Gambar buatan" : "MJPEG" },
+            ]}
+          />
+        </section>
 
-      <aside className="vp-rail" aria-labelledby="vp-title">
-        <header className="vp-rail__head">
-          <h1 id="vp-title" className="av-title">
-            Kamera
-          </h1>
-          <DetailLink to="/detail/video" label="Buka detail kamera" />
-        </header>
-
-        <dl className="vp-links">
-          <div>
-            <dt>Stream</dt>
-            <dd title={`${apiUrl.replace(/\/$/, "")}/video`}>
-              <StatusIndicator tone={STREAM[stream].tone} label={STREAM[stream].label} />
-            </dd>
-          </div>
-          <div>
-            <dt>Arm</dt>
-            <dd>
-              <StatusIndicator tone={arm.tone} label={arm.label} />
-            </dd>
-          </div>
-          <div>
-            <dt>Format</dt>
-            <dd>MJPEG</dd>
-          </div>
-        </dl>
-
-        <div className="vp-readouts">
-          <Readout label="Mode" value={status ? status.mode ?? "-" : null} />
-          <Readout label="Ketinggian" value={status?.alt} unit="m" />
-          <Readout label="Kecepatan" value={status?.speed} unit="m/s" />
-          <Readout label="Heading" value={status?.yaw} unit="°" digits={0} sub={compassFromDeg(status?.yaw) ?? undefined} />
-          <Readout label="GPS" value={fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`} sub={status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined} />
-          <Readout label="Baterai" value={battery} unit="%" digits={0} />
-        </div>
+        <section className="av-card" aria-labelledby="vp-telemetry-title">
+          <CardHead id="vp-telemetry-title" title="Telemetri" sub="nilai yang sama dengan overlay video" />
+          <MetricGrid
+            columns={2}
+            items={[
+              { label: "Mode", value: status?.mode },
+              { label: "Ketinggian", value: status?.alt, unit: "m" },
+              { label: "Kecepatan", value: status?.speed, unit: "m/s" },
+              { label: "Heading", value: status?.yaw == null ? null : `${fmtNumber(status.yaw, 0)}°`, unit: compassFromDeg(status?.yaw) ?? undefined },
+              { label: "GPS", value: fix === null ? null : GPS_FIX_NAMES[fix] ?? `fix ${fix}`, sub: status?.satellites != null ? `${Math.round(status.satellites)} satelit` : undefined },
+              { label: "Baterai", value: battery, unit: "%", digits: 0 },
+            ]}
+          />
         <Insight insight={interpretBattery(status?.battery)} compact />
         <Insight insight={interpretGps(fix, status?.satellites)} compact />
-      </aside>
+        </section>
+      </div>
     </div>
   );
 }

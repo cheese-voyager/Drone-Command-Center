@@ -1,6 +1,6 @@
 /* ==========================================================================
    ASTRA VERSA dashboard design system.
-   Setiap aturan berada di bawah .av-app (dipasang di AppLayout dan DetailLayout)
+   Setiap aturan berada di bawah .av-app (dipasang di AppLayout)
    supaya landing page (.lp3d) tidak terpengaruh. Jangan menulis selector global
    di file ini. Nilai warna diturunkan dari landing.css dan material scene;
    alasan tiap keputusan ada di docs/dashboard-design-system.md.
@@ -116,23 +116,90 @@
 
   /* Target sentuh */
   --av-control-h: 40px;
+
+  /* Tepi kiri-kanan header dan halaman */
+  --av-page-x: 24px;
+
+  /* Ukuran layout: satu sumber untuk header, jarak kartu, dan kepala kartu */
+  --av-header-h: 56px;
+  --av-page-y: 20px;
+  --av-gap: 16px;
+  --av-card-pad: 16px;
+  --av-card-gap: 16px;
+  --av-card-head: 56px;
+  --av-cell-y: 8px;
+  --av-metric-fs: 17px;
 }
 
-/* ---------- Token: tema gelap (diturunkan dari hijau tua dan tanah landing) ---------- */
+@media (min-width: 1600px) {
+  .av-app {
+    --av-page-x: 32px;
+  }
+}
+
+/* Mode satu layar: kepadatan mengikuti tinggi jendela. Syarat media yang sama dipakai di semua pages/*.css. */
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app {
+    --av-page-y: 8px;
+    --av-gap: 8px;
+    --av-card-pad: 12px;
+    --av-card-gap: 8px;
+    --av-card-head: 34px;
+    --av-cell-y: 4px;
+    --av-metric-fs: 14px;
+  }
+}
+
+@media (min-width: 1151px) and (min-height: 740px) {
+  .av-app {
+    --av-page-y: 10px;
+    --av-gap: 10px;
+    --av-card-gap: 10px;
+    --av-card-head: 36px;
+    --av-cell-y: 6px;
+    --av-metric-fs: 15px;
+  }
+}
+
+@media (min-width: 1400px) and (min-height: 840px) {
+  .av-app {
+    --av-metric-fs: 17px;
+  }
+}
+
+@media (min-width: 1151px) and (min-height: 980px) {
+  .av-app {
+    --av-page-y: 14px;
+    --av-gap: 14px;
+    --av-card-pad: 16px;
+    --av-card-gap: 14px;
+    --av-card-head: 42px;
+    --av-cell-y: 8px;
+    --av-metric-fs: 18px;
+  }
+}
+
+@media (max-width: 760px) {
+  .av-app {
+    --av-page-x: 16px;
+  }
+}
+
+/* ---------- Token: tema gelap (latar charcoal navy, aksi dan teks tetap sage landing) ---------- */
 html[data-theme="dark"] .av-app {
-  --av-bg: #0e1913;
-  --av-surface: #14231b;
-  --av-surface-sunken: #0a130e;
-  --av-surface-raised: #1b2e24;
-  --av-overlay: rgba(4, 10, 7, 0.7);
+  --av-bg: #0d1518;
+  --av-surface: #151f23;
+  --av-surface-sunken: #0a1013;
+  --av-surface-raised: #1c292e;
+  --av-overlay: rgba(4, 8, 10, 0.7);
 
   --av-text: #e4eee6;
   --av-text-2: #a6bbb0;
   --av-text-disabled: #61756b;
   --av-text-inverse: #10201a;
 
-  --av-line: #2a3f33;
-  --av-line-strong: #5a7766;
+  --av-line: #293a40;
+  --av-line-strong: #5c747a;
 
   --av-primary: #cfe5d4;
   --av-primary-hover: #e0efe3;
@@ -165,7 +232,7 @@ html[data-theme="dark"] .av-app {
   --av-chart-2: #f0843f;
   --av-chart-3: #c49a62;
   --av-chart-4: #8cc49a;
-  --av-chart-grid: #22352b;
+  --av-chart-grid: #213036;
 
   --av-focus: #6cbcd1;
 
@@ -179,6 +246,12 @@ html[data-theme="dark"] .av-app {
     --av-dur-fast: 0ms;
     --av-dur-base: 0ms;
     --av-dur-slow: 0ms;
+  }
+}
+
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app {
+    --av-control-h: 36px;
   }
 }
 
@@ -252,13 +325,9 @@ html[data-theme="dark"] .av-app {
   color: var(--av-text-2);
 }
 
-/* Label mikro: suara tipografi landing (Inter tebal, kapital, tracking), dosis dikurangi */
+/* Nama di atas angka atau kontrol; judul kartu memakai .av-card__head. */
 .av-app .av-label {
-  font-family: var(--av-font-body);
-  font-size: var(--av-fs-micro);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font: 500 var(--av-fs-caption) / 1.3 var(--av-font-body);
   color: var(--av-text-2);
 }
 
@@ -267,26 +336,467 @@ html[data-theme="dark"] .av-app {
 }
 
 /* ---------- Struktur ---------- */
-/* Section: wilayah informasi tanpa kotak. Dipisah garis, bukan kartu. */
-.av-app .av-section {
+/* ==========================================================================
+   Halaman dan kartu: satu sistem untuk semua halaman.
+   .av-page  grid 12 kolom; anak langsung selebar penuh kecuali halaman memberinya kolom (pages/*.css).
+   .av-card  permukaan dengan kepala (.av-card__head dari CardHead) dan isi langsung di bawahnya.
+   Kartu tidak pernah menggulir: tinggi baris mengikuti isi, data panjang memakai Pager.
+   ========================================================================== */
+.av-app .av-page {
   display: grid;
-  gap: var(--av-sp-3);
-  padding-top: var(--av-sp-4);
-  border-top: 1px solid var(--av-line);
+  flex: none;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--av-gap);
+  width: 100%;
+  color: var(--av-text);
+}
+
+.av-app :where(.av-page > *) {
+  grid-column: 1 / -1;
   min-width: 0;
 }
 
-.av-app .av-section__head {
+.av-app .av-pagehead {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--av-sp-3);
-  min-width: 0;
+  gap: var(--av-sp-3) var(--av-sp-4);
+  min-height: var(--av-control-h);
 }
 
-.av-app .av-section__title {
+.av-app .av-pagehead__title {
+  display: grid;
+  gap: 2px;
+}
+
+.av-app .av-pagehead :is(h1, p) {
   margin: 0;
 }
+
+.av-app .av-pagehead__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--av-card-gap);
+  min-width: 0;
+  padding: var(--av-card-pad);
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: var(--av-surface);
+  box-shadow: var(--av-shadow-1);
+}
+
+.av-app .av-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-2) var(--av-sp-3);
+  min-height: var(--av-card-head);
+  margin: calc(var(--av-card-pad) * -1) calc(var(--av-card-pad) * -1) 0;
+  padding: var(--av-sp-1) var(--av-card-pad);
+  border-bottom: 1px solid var(--av-line);
+}
+
+.av-app .av-card__titles {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.av-app .av-card__titles :is(h2, p) {
+  margin: 0;
+}
+
+.av-app .av-card__titles h2 {
+  font: 700 var(--av-fs-body-lg) / 1.25 var(--av-font-display);
+}
+
+/* Empat kartu angka utama, selalu sama lebar dan tinggi. */
+.av-app .av-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--av-gap);
+}
+
+.av-app .av-kpis > [role="status"] {
+  display: grid;
+}
+
+.av-app .av-kpi {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-kpi__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-sunken);
+  color: var(--av-text-2);
+}
+
+.av-app .av-kpi[data-tone="ok"] .av-kpi__icon { background: var(--av-ok-soft); color: var(--av-ok-text); }
+.av-app .av-kpi[data-tone="warn"] .av-kpi__icon { background: var(--av-warn-soft); color: var(--av-warn-text); }
+.av-app .av-kpi[data-tone="danger"] .av-kpi__icon { background: var(--av-danger-soft); color: var(--av-danger-text); }
+
+.av-app .av-kpi__main {
+  display: grid;
+  gap: var(--av-sp-1);
+  min-width: 0;
+}
+
+.av-app .av-kpi__main > .av-caption > span {
+  display: block;
+}
+
+.av-app .av-kpi__label {
+  color: var(--av-text-2);
+  font: 500 var(--av-fs-caption) / 1.3 var(--av-font-body);
+}
+
+.av-app .av-kpi__value {
+  margin: 0;
+  font: 700 var(--av-fs-heading) / 1.15 var(--av-font-display);
+  letter-spacing: -0.01em;
+}
+
+.av-app .av-kpi[data-empty] .av-kpi__value,
+.av-app [role="status"] > .av-kpi .av-kpi__value {
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.av-app .av-kpi[data-empty] .av-kpi__value {
+  color: var(--av-text-2);
+}
+
+.av-app .av-kpi__unit {
+  margin-left: var(--av-sp-1);
+  color: var(--av-text-2);
+  font-size: var(--av-fs-body);
+}
+
+.av-app .av-kpi .av-status {
+  white-space: normal;
+}
+
+/* Bar kapasitas di dasar kartu KPI: tidak menambah tinggi, jadi keempat kartu tetap sejajar. */
+.av-app .av-kpi {
+  position: relative;
+}
+
+.av-app .av-kpi > .av-meter {
+  position: absolute;
+  right: var(--av-card-pad);
+  bottom: 0;
+  left: var(--av-card-pad);
+  height: 3px;
+  border-radius: 2px 2px 0 0;
+}
+
+/* ---------- Isi kartu: grid angka, daftar status, dan bar ----------
+   Blok selebar kartu dengan garis halus; barisnya membagi tinggi kartu sama rata (1fr). */
+.av-app .av-metrics,
+.av-app .av-list {
+  display: grid;
+  grid-auto-rows: minmax(min-content, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--av-line);
+  list-style: none;
+}
+
+.av-app .av-metrics {
+  grid-template-columns: var(--av-cols, repeat(3, minmax(0, 1fr)));
+}
+
+.av-app .av-card > :is(.av-metrics, .av-list) {
+  margin-inline: calc(var(--av-card-pad) * -1);
+}
+
+.av-app .av-card > .av-card__head + :is(.av-metrics, .av-list) {
+  margin-top: calc(var(--av-card-gap) * -1);
+  border-top: 0;
+}
+
+.av-app .av-card > :is(.av-metrics, .av-list):last-child {
+  margin-bottom: calc(var(--av-card-pad) * -1);
+}
+
+/* Kartu yang isinya hanya grid atau daftar: isinya mengisi tinggi kartu. */
+.av-app .av-card:has(> .av-card__head + :is(.av-metrics, .av-list):last-child) {
+  grid-template-rows: auto 1fr;
+  align-content: stretch;
+}
+
+.av-app .av-card > :is(.av-metrics, .av-list):not(:last-child) {
+  border-bottom: 1px solid var(--av-line);
+}
+
+/* Garis antarsel digambar di tepi kiri dan atas; yang di tepi luar terpotong overflow grid. */
+.av-app .av-metrics > * {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  padding: var(--av-cell-y) var(--av-sp-2) var(--av-cell-y) var(--av-card-pad);
+  box-shadow: -1px 0 var(--av-line), 0 -1px var(--av-line);
+}
+
+.av-app .av-metrics > [data-wide] {
+  grid-column: span 2;
+}
+
+.av-app :is(.av-metrics, .av-list) dt {
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+  line-height: 1.3;
+}
+
+.av-app :is(.av-metrics, .av-list) dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 600 var(--av-metric-fs) / 1.25 var(--av-font-display);
+}
+
+.av-app .av-metrics > [data-empty] dd { color: var(--av-offline-text); }
+.av-app .av-metrics > [data-tone="ok"] dd { color: var(--av-ok-text); }
+.av-app .av-metrics > [data-tone="warn"] dd { color: var(--av-warn-text); }
+.av-app .av-metrics > [data-tone="danger"] dd { color: var(--av-danger-text); }
+
+.av-app .av-metrics__unit,
+.av-app .av-metrics__sub {
+  color: var(--av-text-2);
+  font: 500 var(--av-fs-caption) / 1.25 var(--av-font-body);
+  letter-spacing: 0;
+}
+
+.av-app .av-metrics__sub {
+  display: block;
+}
+
+.av-app .av-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  padding: calc(var(--av-cell-y) / 2) var(--av-card-pad);
+  box-shadow: 0 -1px var(--av-line);
+}
+
+.av-app .av-list dd {
+  display: flex;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.av-app .av-list dd .av-status {
+  white-space: normal;
+}
+
+.av-app .av-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--av-sp-3);
+}
+
+.av-app .av-progress__value {
+  margin: 0;
+  font: 700 calc(var(--av-metric-fs) + 10px) / 1 var(--av-font-display);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.av-app .av-progress__end {
+  font: 600 var(--av-metric-fs) / 1 var(--av-font-display);
+}
+
+.av-app .av-progress .av-meter {
+  flex: 1;
+  height: 8px;
+}
+
+.av-app .av-meter {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--av-r-pill);
+  background: var(--av-line);
+}
+
+.av-app .av-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--av-secondary);
+  transition: width var(--av-dur-base) var(--av-ease);
+}
+
+.av-app .av-meter[data-tone="ok"] > span { background: var(--av-ok); }
+.av-app .av-meter[data-tone="warn"] > span { background: var(--av-warn); }
+.av-app .av-meter:is([data-tone="danger"], [data-tone="error"]) > span { background: var(--av-danger); }
+
+.av-app .av-cardicon {
+  flex: none;
+}
+
+.av-app .av-card__head > .av-cardicon {
+  color: var(--av-text-2);
+}
+
+.av-app .av-card__head > .av-cardicon + .av-card__titles {
+  margin-right: auto;
+}
+
+@media (max-width: 1150px) {
+  .av-app .av-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .av-app .av-kpi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .av-app .av-kpis {
+    gap: var(--av-sp-3);
+  }
+}
+
+/* ---------- Mode satu layar ----------
+   Halaman mengisi tinggi <main> dan baris grid di pages/*.css membagi sisanya dengan minmax(0, 1fr).
+   flex-shrink 0: bila isi benar-benar tidak muat (zoom teks, pesan galat panjang, widget tambahan)
+   <main> menggulir, jadi tidak ada data atau tombol yang terpotong diam-diam. */
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app .av-main > .av-page {
+    flex: 1 0 auto;
+  }
+
+  .av-app .av-pagehead__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--av-sp-3);
+  }
+
+  .av-app .av-pagehead .av-heading {
+    font-size: 22px;
+  }
+
+  .av-app .av-card__titles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--av-sp-2);
+  }
+
+  .av-app .av-card__titles h2 {
+    font-size: 15px;
+  }
+
+  .av-app .av-kpi {
+    align-items: center;
+    align-content: center;
+    padding-block: 7px;
+  }
+
+  .av-app .av-kpi__icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .av-app .av-kpi__main {
+    gap: 1px;
+  }
+
+  .av-app .av-kpi__value {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .av-app .av-kpi[data-empty] .av-kpi__value,
+  .av-app [role="status"] > .av-kpi .av-kpi__value {
+    font-size: 17px;
+    line-height: 1.42;
+  }
+}
+
+/* Layar pendek: interpretasi ringkas cukup judulnya; arti lengkap ada di halaman terkait dan tooltip. */
+@media (min-width: 1151px) and (min-height: 600px) and (max-height: 979px) {
+  .av-app .av-insight[data-compact] {
+    padding-block: 5px;
+  }
+
+  .av-app .av-insight[data-compact] .av-insight__detail {
+    display: none;
+  }
+}
+
+/* Baris filter di bawah kepala halaman. */
+.av-app .av-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-2) var(--av-sp-3);
+}
+
+.av-app .av-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--av-sp-2);
+}
+
+.av-app .av-filter .av-input {
+  width: 160px;
+}
+
+@media (max-width: 480px) {
+  .av-app .av-filter label {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ---------- Interpretasi kondisi ---------- */
+.av-app .av-insight {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--av-sp-2) var(--av-sp-3);
+  border-radius: var(--av-r-md);
+  background: var(--av-surface-sunken);
+}
+
+.av-app .av-insight[data-tone="warn"] { background: var(--av-warn-soft); }
+.av-app .av-insight[data-tone="danger"] { background: var(--av-danger-soft); }
+
+.av-app .av-insight .av-status {
+  font-weight: 700;
+  white-space: normal;
+}
+
+.av-app .av-insight__detail {
+  margin: 0;
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+  line-height: 1.35;
+}
+
 
 /* Surface: hanya untuk area yang benar-benar terangkat (form, panel kontrol, overlay peta). */
 .av-app .av-surface {
@@ -454,48 +964,6 @@ html[data-theme="dark"] .av-app {
 /* Offline: titik berongga, menandakan tidak ada data, bukan kegagalan. */
 .av-app .av-status[data-tone="offline"] .av-status__dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--av-offline); }
 
-/* ---------- Readout telemetri ---------- */
-.av-app .av-readout {
-  display: grid;
-  gap: var(--av-sp-1);
-  min-width: 0;
-}
-
-.av-app .av-readout__value {
-  display: flex;
-  align-items: baseline;
-  gap: var(--av-sp-1);
-  font-family: var(--av-font-display);
-  font-size: var(--av-fs-title);
-  font-weight: 600;
-  line-height: var(--av-lh-tight);
-  font-variant-numeric: tabular-nums;
-  color: var(--av-text);
-}
-
-.av-app .av-readout--lg .av-readout__value {
-  font-size: var(--av-fs-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.av-app .av-readout__unit {
-  font-family: var(--av-font-body);
-  font-size: var(--av-fs-caption);
-  font-weight: 600;
-  color: var(--av-text-2);
-}
-
-.av-app .av-readout__sub {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .av-readout[data-empty="true"] .av-readout__value { color: var(--av-offline-text); }
-.av-app .av-readout[data-tone="ok"] .av-readout__value { color: var(--av-ok-text); }
-.av-app .av-readout[data-tone="warn"] .av-readout__value { color: var(--av-warn-text); }
-.av-app .av-readout[data-tone="danger"] .av-readout__value { color: var(--av-danger-text); }
-
 /* ---------- Segmen progres: motif timeline landing ---------- */
 .av-app .av-segments {
   display: grid;
@@ -525,6 +993,13 @@ html[data-theme="dark"] .av-app {
   width: 100%;
   height: 100%;
   min-height: 240px;
+}
+
+/* Mode satu layar: tinggi kanvas mengikuti bingkai grid, supaya model tidak terpotong. */
+@media (min-width: 1151px) and (min-height: 600px) {
+  .av-app .av-drone-viewer {
+    min-height: 0;
+  }
 }
 
 .av-app .av-drone-viewer canvas {
@@ -590,9 +1065,9 @@ html[data-theme="dark"] .av-app {
 
 /* ==========================================================================
    Application shell
-   Header satu baris di desktop (brand, navigasi grup, status, keselamatan, utilitas),
-   dua baris di tablet (navigasi turun ke baris kedua), dan di seluler navigasi
-   pindah ke drawer sementara status, ARMED, dan stop darurat tetap di header.
+   Header satu baris (--av-header-h): brand, navigasi, jam, tautan, ARM, stop darurat, utilitas.
+   Tautan yang tidak muat pindah ke menu Lainnya (MainNav.tsx). Di bawah 1100 px navigasi
+   ada di drawer; di seluler status dan ARM turun ke baris kedua.
    ========================================================================== */
 .av-app [hidden] {
   display: none !important;
@@ -636,19 +1111,18 @@ html[data-theme="dark"] .av-app {
   position: relative;
   z-index: 50;
   flex: none;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
-  grid-template-areas: "brand nav status arm safety utility";
+  display: flex;
   align-items: center;
-  gap: var(--av-sp-4);
-  min-height: 60px;
-  padding: var(--av-sp-2) var(--av-sp-5);
+  gap: var(--av-sp-2);
+  height: var(--av-header-h);
+  padding: 0 var(--av-page-x);
   background: var(--av-surface);
   border-bottom: 1px solid var(--av-line);
 }
 
 .av-app .av-brand {
-  grid-area: brand;
+  flex: none;
+  margin-right: var(--av-sp-2);
   display: inline-flex;
   align-items: center;
   gap: var(--av-sp-2);
@@ -664,70 +1138,85 @@ html[data-theme="dark"] .av-app {
 }
 
 .av-app .av-mainnav {
-  grid-area: nav;
+  position: relative;
+  flex: 1;
+  display: flex;
   min-width: 0;
 }
 
+/* Tinggi satu baris: tautan yang tidak muat turun ke baris berikutnya dan disajikan lewat menu Lainnya. */
 .av-app .av-mainnav ul {
+  flex: 0 1 auto;
   display: flex;
-  gap: var(--av-sp-1);
+  flex-wrap: wrap;
+  min-width: 0;
+  height: var(--av-header-h);
   margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
-  overflow-x: auto;
-  scrollbar-width: none;
+}
+
+.av-app .av-mainnav li[data-wrapped] {
+  visibility: hidden;
 }
 
 .av-app .av-mainnav__link {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
-  min-height: 44px;
-  padding: 0 var(--av-sp-3);
-  border-radius: var(--av-r-md);
+  gap: 2px;
+  height: var(--av-header-h);
+  padding: 0 10px;
+  border: 0;
+  background: none;
   color: var(--av-text-2);
-  font-size: var(--av-fs-body);
-  font-weight: 600;
+  font: 600 13px / 1 var(--av-font-body);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--av-dur-fast) var(--av-ease), background-color var(--av-dur-fast) var(--av-ease);
+  transition: color var(--av-dur-fast) var(--av-ease);
 }
 
-.av-app .av-mainnav__link:hover {
-  color: var(--av-text);
-  background: var(--av-hover-wash);
+.av-app .av-mainnav__link:focus-visible {
+  outline-offset: -4px;
 }
 
-/* Grup aktif: garis oranye seperti langkah aktif di timeline landing. */
+.av-app .av-mainnav__link:hover,
 .av-app .av-mainnav__link.active {
   color: var(--av-text);
 }
 
+/* Halaman aktif: garis oranye di tepi bawah header, seperti langkah aktif di timeline landing. */
 .av-app .av-mainnav__link.active::after {
   content: "";
   position: absolute;
-  right: var(--av-sp-3);
-  bottom: 4px;
-  left: var(--av-sp-3);
-  height: 2px;
-  border-radius: 2px;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--av-accent);
 }
 
-.av-app .av-header__status {
-  grid-area: status;
-  display: flex;
-  align-items: center;
-  gap: var(--av-sp-3);
-  min-width: 0;
+.av-app .av-navmore {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  z-index: 60;
+  display: grid;
+  min-width: 200px;
+  padding: var(--av-sp-2);
 }
 
 .av-app .av-clock {
+  flex: none;
   font: 600 var(--av-fs-body) / 1 var(--av-font-display);
   color: var(--av-text-2);
 }
 
 .av-app .av-linkstatus {
+  flex: none;
   position: relative;
 }
 
@@ -788,17 +1277,8 @@ html[data-theme="dark"] .av-app {
   margin: 0;
 }
 
-.av-app .av-header__arm {
-  grid-area: arm;
-}
-
-.av-app .av-header__safety {
-  grid-area: safety;
-  display: flex;
-  align-items: center;
-}
-
 .av-app .av-chip {
+  flex: none;
   display: inline-flex;
   align-items: center;
   min-height: var(--av-control-h);
@@ -822,7 +1302,7 @@ html[data-theme="dark"] .av-app {
 }
 
 .av-app .av-header__utility {
-  grid-area: utility;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--av-sp-1);
@@ -837,48 +1317,21 @@ html[data-theme="dark"] .av-app {
   display: none;
 }
 
-/* Sub-navigasi kontekstual: saudara dalam satu grup, satu klik. */
-.av-app .av-contextnav {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--av-sp-1);
-  min-height: 48px;
-  padding: 0 var(--av-sp-5);
-  overflow-x: auto;
-  border-bottom: 1px solid var(--av-line);
-  background: var(--av-bg);
-  scrollbar-width: none;
-}
-
-.av-app .av-contextnav__group {
-  margin-right: var(--av-sp-3);
-}
-
-.av-app .av-contextnav__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--av-sp-3);
-  border-radius: var(--av-r-md);
-  color: var(--av-text-2);
-  font-size: var(--av-fs-body);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.av-app .av-contextnav__link:hover {
-  color: var(--av-text);
-  background: var(--av-hover-wash);
-}
-
-.av-app .av-contextnav__link.active {
-  color: var(--av-text);
-  background: var(--av-selected-wash);
+/* Shell setinggi layar di semua lebar, satu-satunya tempat 100dvh dipakai. Stop darurat selalu terlihat. */
+.av-app.av-shell {
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .av-app .av-main {
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: var(--av-page-y) var(--av-page-x);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   background: var(--av-bg);
 }
 
@@ -988,106 +1441,61 @@ html[data-theme="dark"] .av-app {
   font-weight: 600;
 }
 
-/* Tablet: navigasi turun ke baris kedua. */
-@media (max-width: 1199px) {
-  .av-app .av-header {
-    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-    grid-template-areas:
-      "brand status arm safety utility"
-      "nav nav nav nav nav";
-    row-gap: 0;
-    padding-bottom: 0;
-  }
-
-  .av-app .av-header__status {
-    justify-self: end;
-  }
-
-  .av-app .av-mainnav ul {
-    margin-left: calc(var(--av-sp-3) * -1);
-  }
-}
-
-/* Seluler: navigasi ke drawer; status gabungan mendapat baris sendiri. */
-@media (max-width: 760px) {
-  .av-app .av-header {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      "brand brand safety utility"
-      "status status arm arm";
-    gap: var(--av-sp-2);
-    padding: var(--av-sp-2) var(--av-sp-3);
-  }
-
-  .av-app .av-mainnav,
-  .av-app .av-clock,
-  .av-app .av-header__utility > .av-iconbtn:not(.av-menubtn) {
+/* Tablet dan seluler: navigasi ke drawer. */
+@media (max-width: 1099px) {
+  .av-app .av-mainnav {
     display: none;
+  }
+
+  .av-app .av-brand {
+    margin-right: auto;
   }
 
   .av-app .av-menubtn {
     display: inline-flex;
   }
+}
 
-  .av-app .av-header__safety {
-    justify-self: end;
+@media (min-width: 1100px) {
+  .av-app .av-drawer,
+  .av-app .av-drawer__backdrop {
+    display: none !important;
+  }
+}
+
+/* Seluler: brand, Stop darurat, menu; lalu status tautan dan ARM berbagi baris kedua. */
+@media (max-width: 760px) {
+  .av-app .av-header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--av-sp-2) var(--av-page-x);
   }
 
-  .av-app .av-header__status,
+  .av-app .av-clock,
+  .av-app .av-header__utility > .av-iconbtn:not(.av-menubtn) {
+    display: none;
+  }
+
   .av-app .av-linkstatus,
-  .av-app .av-linkstatus__button {
-    width: 100%;
+  .av-app .av-header > .av-chip {
+    order: 1;
+    flex: 1 1 0;
   }
 
   .av-app .av-linkstatus__button {
     justify-content: space-between;
-  }
-
-  .av-app .av-linkstatus__panel {
-    left: 0;
-    width: auto;
-  }
-
-  .av-app .av-linkstatus__button,
-  .av-app .av-chip {
+    width: 100%;
     padding: 0 var(--av-sp-2);
   }
 
-  .av-app .av-linkstatus__button .av-status {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .av-app .av-contextnav {
-    padding: 0 var(--av-sp-3);
-  }
-}
-
-@media (max-width: 480px) {
-  .av-app .av-brand__name,
-  .av-app .av-linkstatus__button > svg {
-    display: none;
-  }
-}
-
-@media (max-width: 360px) {
-  .av-app .av-header {
-    grid-template-areas:
-      "brand brand safety utility"
-      "status status status status"
-      "arm arm arm arm";
+  .av-app .av-linkstatus__panel {
+    right: auto;
+    left: 0;
   }
 
   .av-app .av-chip {
-    width: 100%;
-  }
-}
-
-@media (min-width: 761px) {
-  .av-app .av-drawer,
-  .av-app .av-drawer__backdrop {
-    display: none !important;
+    justify-content: center;
+    padding: 0 var(--av-sp-2);
   }
 }
 
@@ -1255,6 +1663,20 @@ html[data-theme="dark"] .av-app {
   box-shadow: var(--av-shadow-2);
 }
 
+/* Tautan inline; :where agar tombol dan navigasi berbentuk <a> tetap memakai warnanya sendiri. */
+.av-app :where(a) {
+  color: var(--av-link);
+}
+
+.av-app .leaflet-container .leaflet-control-attribution {
+  background: var(--av-surface-raised);
+  color: var(--av-text-2);
+}
+
+.av-app .leaflet-container .leaflet-control-attribution a {
+  color: var(--av-link);
+}
+
 .av-app .leaflet-control-scale-line {
   border-color: var(--av-text-2);
   background: var(--av-surface-raised);
@@ -1285,8 +1707,13 @@ html[data-theme="dark"] .av-app {
   font-variant-numeric: tabular-nums;
 }
 
+/* Grafik kosong: garis bantu samar di belakang teks, bukan kotak putus-putus. */
 .av-app .chart-empty {
-  border-color: var(--av-line);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(to bottom, var(--av-chart-grid) 0 1px, transparent 1px 25%);
   color: var(--av-text-2);
   font-size: var(--av-fs-caption);
 }
@@ -1374,7 +1801,7 @@ html[data-theme="dark"] .av-app {
 /* ---------- Form, slider, segmented control ---------- */
 .av-app .av-form {
   display: grid;
-  gap: var(--av-sp-4);
+  gap: var(--av-card-gap);
   align-content: start;
 }
 
@@ -1437,7 +1864,8 @@ html[data-theme="dark"] .av-app {
 /* ---------- Tabel ---------- */
 .av-app .av-tablewrap {
   display: grid;
-  gap: var(--av-sp-3);
+  align-content: start;
+  gap: min(var(--av-sp-3), var(--av-card-gap));
   min-width: 0;
 }
 
@@ -1449,15 +1877,6 @@ html[data-theme="dark"] .av-app {
   gap: var(--av-sp-3);
 }
 
-.av-app .av-tablewrap__actions {
-  display: flex;
-  gap: var(--av-sp-2);
-}
-
-.av-app .av-tablewrap__scroll {
-  max-height: 520px;
-  overflow: auto;
-}
 
 .av-app .av-table {
   width: 100%;
@@ -1466,11 +1885,8 @@ html[data-theme="dark"] .av-app {
 }
 
 .av-app .av-table thead th {
-  position: sticky;
-  top: 0;
-  padding: var(--av-sp-2) var(--av-sp-3);
+  padding: var(--av-cell-y) var(--av-sp-3);
   border-bottom: 1px solid var(--av-line-strong);
-  background: var(--av-bg);
   color: var(--av-text-2);
   font-size: var(--av-fs-caption);
   font-weight: 600;
@@ -1479,47 +1895,96 @@ html[data-theme="dark"] .av-app {
 
 .av-app .av-table td,
 .av-app .av-table tbody th {
-  padding: var(--av-sp-2) var(--av-sp-3);
+  padding: var(--av-cell-y) var(--av-sp-3);
   border-bottom: 1px solid var(--av-line);
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
 }
 
+/* ---------- Tabel: tanpa area gulir; di kartu sempit tiap baris menjadi blok berlabel ---------- */
+.av-app .av-tablewrap__scroll {
+  container: av-table / inline-size;
+}
+
+@container av-table (max-width: 560px) {
+  .av-app .av-table:has([data-label]) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .av-app .av-table:has([data-label]) tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: var(--av-sp-1) var(--av-sp-3);
+    padding: var(--av-sp-2);
+    border-bottom: 1px solid var(--av-line);
+  }
+
+  .av-app .av-table:has([data-label]) tbody :is(td, th) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  /* Penanda baris terpilih pindah dari sel ke satu blok utuh. */
+  .av-app .av-tablewrap__scroll .av-table tbody tr[data-selected] :is(td, th) {
+    background: none;
+    box-shadow: none;
+  }
+
+  .av-app .av-table tbody tr[data-selected] {
+    background: var(--av-selected-wash);
+    box-shadow: inset 2px 0 0 var(--av-accent);
+  }
+
+  .av-app .av-table:has([data-label]) tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .av-app .av-table [data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--av-text-2);
+    font-size: var(--av-fs-caption);
+  }
+}
+
+.av-app .av-pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--av-sp-3);
+}
+
 /* ---------- Riwayat drop ---------- */
 .av-app .av-history {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  gap: var(--av-sp-8);
-  align-items: start;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr) minmax(0, 12fr);
+  gap: var(--av-gap);
 }
 
-.av-app .av-history__side {
-  display: grid;
-  gap: var(--av-sp-6);
+.av-app .av-history__spread {
+  grid-template-rows: auto minmax(150px, 1fr);
 }
 
-.av-app .av-history__figures {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--av-sp-4) var(--av-sp-5);
-  margin: 0;
+@media (max-width: 1150px) {
+  .av-app .av-history {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .av-app .av-history__table {
+    grid-column: 1 / -1;
+  }
 }
 
-.av-app .av-history__figures dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .av-history__figures dd {
-  margin: 0;
-  font: 700 var(--av-fs-heading) / var(--av-lh-snug) var(--av-font-display);
-}
-
-@media (max-width: 1099px) {
+@media (max-width: 760px) {
   .av-app .av-history {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--av-sp-6);
   }
 }
 
@@ -1534,10 +1999,10 @@ html[data-theme="dark"] .av-app {
 /* Label bucket panjang (tanggal dan jam) boleh turun baris agar tidak bertumpuk. */
 .av-app .barchart-label {
   min-width: 0;
-  overflow-wrap: anywhere;
   white-space: normal;
   text-align: center;
   font-size: 10px;
+  letter-spacing: -0.02em;
 }
 
 .av-app .barchart-track {
@@ -1557,78 +2022,6 @@ html[data-theme="dark"] .av-app {
   }
 }
 
-/* ---------- Panel terbuka (Card), metrik, meter (halaman detail) ---------- */
-.av-app .av-panel {
-  display: grid;
-  align-content: start;
-  gap: var(--av-sp-3);
-  min-width: 0;
-  padding-top: var(--av-sp-4);
-  border-top: 1px solid var(--av-line);
-}
-
-.av-app .av-panel__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--av-sp-3);
-}
-
-.av-app .av-panel__title {
-  margin: 0 auto 0 0;
-}
-
-.av-app .av-panel__body {
-  display: grid;
-  gap: var(--av-sp-3);
-  min-width: 0;
-}
-
-.av-app .av-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--av-sp-3) var(--av-sp-5);
-  margin: 0;
-}
-
-.av-app .av-metrics--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.av-app .av-metrics--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-
-.av-app .av-metrics dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .av-metrics dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.av-app .av-metrics .av-metrics__sub {
-  font-size: var(--av-fs-caption);
-  font-weight: 400;
-  color: var(--av-text-2);
-}
-
-.av-app .av-meter {
-  display: block;
-  height: 6px;
-  overflow: hidden;
-  border-radius: var(--av-r-pill);
-  background: var(--av-surface-sunken);
-}
-
-.av-app .av-meter > span {
-  display: block;
-  height: 100%;
-  background: var(--av-secondary);
-}
-
-.av-app .av-meter[data-tone="ok"] > span { background: var(--av-ok); }
-.av-app .av-meter[data-tone="warn"] > span { background: var(--av-warn); }
-.av-app .av-meter[data-tone="error"] > span { background: var(--av-danger); }
-
 .av-app .av-gauge {
   display: grid;
   gap: var(--av-sp-1);
@@ -1637,13 +2030,6 @@ html[data-theme="dark"] .av-app {
 
 .av-app .av-gauge__value {
   font: 700 var(--av-fs-display) / 1 var(--av-font-display);
-}
-
-@media (max-width: 760px) {
-  .av-app .av-metrics,
-  .av-app .av-metrics--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* ---------- Kontrol berpengaman (B5, B6) ---------- */
@@ -1685,4 +2071,100 @@ html[data-theme="dark"] .av-app {
 .av-app .av-estop[data-state="failed"],
 .av-app .av-estop[data-state="unconfirmed"] {
   box-shadow: 0 0 0 3px var(--av-danger-soft);
+}
+
+/* Tahan untuk drop: isian adalah progres 1,5 detik (HOLD_MS di DropButton.tsx). */
+.av-app .av-hold {
+  position: relative;
+  overflow: hidden;
+  min-width: 168px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.av-app .av-hold__label {
+  position: relative;
+}
+
+/* !important: aturan global reduced-motion memotong semua animasi, padahal ini progres aksi, bukan hiasan. */
+.av-app .av-hold__fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: currentColor;
+  transform-origin: left;
+  animation: av-hold-fill 1500ms linear both !important;
+}
+
+/* ---------- Mode simulasi ---------- */
+.av-app .av-simbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-1) var(--av-sp-4);
+  padding: var(--av-sp-1) var(--av-page-x);
+  border-bottom: 1px solid var(--av-warn-edge);
+  background: var(--av-warn-soft);
+  color: var(--av-text);
+  font-size: var(--av-fs-caption);
+}
+
+.av-app .av-simbar .av-btn {
+  margin-left: auto;
+}
+
+.av-app .av-dummyfeed svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.av-app .av-dummyfeed__world {
+  transform-origin: 640px 360px;
+  transition: transform 1s linear;
+}
+
+.av-app .av-dummyfeed line {
+  stroke: #41584b;
+  stroke-width: 2;
+}
+
+.av-app .av-dummyfeed__ground {
+  fill: #1a2a21;
+}
+
+.av-app .av-dummyfeed .av-dummyfeed__horizon {
+  stroke: #a6bbb0;
+  stroke-width: 3;
+}
+
+.av-app .av-dummyfeed__cross {
+  fill: none;
+  stroke: #e4eee6;
+  stroke-width: 3;
+}
+
+.av-app .av-dummyfeed__tag {
+  position: absolute;
+  top: var(--av-sp-4);
+  left: var(--av-sp-4);
+  margin: 0;
+  padding: var(--av-sp-1) var(--av-sp-3);
+  border-radius: var(--av-r-sm);
+  background: #e3b021;
+  color: #1c1600;
+  font: 700 var(--av-fs-caption) / 1.5 var(--av-font-body);
+}
+
+.av-app .av-export {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-1);
+}
+
+.av-app .av-export > .av-caption {
+  margin-right: var(--av-sp-1);
 }

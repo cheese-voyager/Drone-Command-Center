@@ -78,6 +78,13 @@ describe("utils/weather", () => {
 
   it("menilai risiko terbang", () => {
     expect(assessSlot(slot()).level).toBe("ok");
+    // Batas Mobile: tepat di angka batas masih lolos, di atasnya tidak.
+    expect(assessSlot(slot({ ws: 18 })).level).toBe("ok");
+    expect(assessSlot(slot({ ws: 18.1 })).level).toBe("warn");
+    expect(assessSlot(slot({ ws: 28 })).level).toBe("warn");
+    expect(assessSlot(slot({ ws: 28.1 })).level).toBe("bad");
+    expect(assessSlot(slot({ ws: null })).level).toBe("warn");
+    expect(assessSlot(slot({ tp: null })).level).toBe("warn");
     expect(assessSlot(slot({ ws: 22 })).level).toBe("warn");
     expect(assessSlot(slot({ ws: 35 })).level).toBe("bad");
     expect(assessSlot(slot({ tp: 1.5 })).level).toBe("warn");

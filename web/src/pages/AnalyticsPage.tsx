@@ -2,10 +2,13 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart } from "../components/charts/BarChart";
 import { LineChart } from "../components/charts/LineChart";
+import { CardHead } from "../components/av/CardHead";
+import { Kpi } from "../components/av/Kpi";
 import { StatusIndicator } from "../components/av/StatusIndicator";
 import { useDropHistory } from "../hooks/useDropHistory";
 import { useDroneStore } from "../store/droneStore";
 import { useFlightLogStore } from "../store/flightLogStore";
+import { useSettingsStore } from "../store/settingsStore";
 import { fmtDateTime, fmtDuration, fmtNumber } from "../utils/format";
 import { PERIODS, summarizePeriod, type PeriodDays, type SeriesStats } from "./analytics/periodStats";
 import "../styles/pages/analytics.css";
@@ -15,10 +18,10 @@ function StatRow({ label, unit, stats, digits = 1 }: { label: string; unit: stri
   return (
     <tr>
       <th scope="row">{label}</th>
-      <td className="av-num">{fmt(stats.avg)}</td>
-      <td className="av-num">{fmt(stats.min)}</td>
-      <td className="av-num">{fmt(stats.max)}</td>
-      <td className="av-num">{stats.count}</td>
+      <td data-label="Rata-rata" className="av-num">{fmt(stats.avg)}</td>
+      <td data-label="Minimum" className="av-num">{fmt(stats.min)}</td>
+      <td data-label="Maksimum" className="av-num">{fmt(stats.max)}</td>
+      <td data-label="Jumlah data" className="av-num">{stats.count}</td>
     </tr>
   );
 }
@@ -35,15 +38,17 @@ export function AnalyticsPage() {
   const lastDrop = useDroneStore((state) => state.lastDrop);
   const backendOnline = useDroneStore((state) => state.backendOnline);
   const drops = useDropHistory(lastDrop);
-  const flights = useMemo(() => (active ? [active, ...sessions] : sessions), [active, sessions]);
+  const dummyMode = useSettingsStore((state) => state.dummyMode);
+  // Sesi tersimpan selalu nyata; jangan dijumlahkan dengan drop simulasi.
+  const flights = useMemo(() => (dummyMode ? [] : active ? [active, ...sessions] : sessions), [active, sessions, dummyMode]);
   const summary = useMemo(() => summarizePeriod(flights, drops, days), [flights, drops, days]);
   const hasFlightData = summary.sessions > 0;
   const labels = summary.buckets.map((b) => b.label);
 
   return (
-    <div className="an">
-      <header className="an-head">
-        <div className="an-head__title">
+    <div className="av-page an">
+      <header className="av-pagehead">
+        <div className="av-pagehead__title">
           <h1 className="av-heading">Pengolahan data</h1>
         </div>
         <div className="av-segmented" role="group" aria-label="Periode">
@@ -55,48 +60,35 @@ export function AnalyticsPage() {
         </div>
       </header>
 
-      <section className="an-availability" aria-labelledby="an-availability-title">
-        <h2 id="an-availability-title" className="av-sr-only">
-          Ketersediaan data
-        </h2>
-        <StatusIndicator tone="offline" label="Pengolahan historis di backend belum tersedia" />
-        <p>Angka berasal dari titik drop di backend dan sesi terbang di browser ini.</p>
-        <p className="av-caption">
-          Rentang: <span className="av-num">{fmtDateTime(summary.from / 1000)}</span> sampai <span className="av-num">{fmtDateTime(summary.to / 1000)}</span>
-          {" · "}Pembaruan terakhir: <span className="av-num">{summary.lastUpdate === null ? "tidak ada data di periode ini" : fmtDateTime(summary.lastUpdate / 1000)}</span>
-        </p>
+      <section className="av-kpis" aria-label="Ringkasan periode">
+        <Kpi icon="time" label="Total durasi terbang" value={hasFlightData ? fmtDuration(summary.flightSeconds) : null} note="sumber: sesi di browser ini" />
+        <Kpi icon="drop" label="Jumlah penjatuhan" value={String(summary.drops)} note={`sumber: backend${backendOnline ? "" : " (offline, data mungkin belum dimuat)"}`} />
+        <Kpi icon="flights" label="Sesi terbang" value={String(summary.sessions)} note="sumber: browser ini" />
+        <Kpi icon="seed" label="Persentase benih terpakai" value={null} empty="Belum tersedia" note="butuh riwayat muat benih di backend" />
       </section>
 
-      <section className="an-figures" aria-label="Ringkasan periode">
-        <div className="an-figure an-figure--lead">
-          <span className="av-label">Total durasi terbang</span>
-          <span className="an-figure__value av-num">{hasFlightData ? fmtDuration(summary.flightSeconds) : "-"}</span>
-          <span className="av-caption">sumber: sesi di browser ini</span>
-        </div>
-        <div className="an-figure">
-          <span className="av-label">Jumlah penjatuhan</span>
-          <span className="an-figure__value av-num">{summary.drops}</span>
-          <span className="av-caption">sumber: backend{backendOnline ? "" : " (offline, data mungkin belum dimuat)"}</span>
-        </div>
-        <div className="an-figure">
-          <span className="av-label">Sesi terbang</span>
-          <span className="an-figure__value av-num">{summary.sessions}</span>
-          <span className="av-caption">sumber: browser ini</span>
-        </div>
-        <div className="an-figure">
-          <span className="av-label">Persentase benih terpakai</span>
-          <span className="an-figure__value an-figure__value--na">Belum tersedia</span>
-          <span className="av-caption">butuh riwayat muat benih di backend</span>
-        </div>
-      </section>
+      <div className="an-charts">
+        <section className="av-card an-section" aria-labelledby="an-alt-title">
+          <CardHead id="an-alt-title" title={`Ketinggian per ${days === 1 ? "jam" : "hari"}`} sub="rata-rata, minimum, maksimum" />
+          <LineChart
+            series={[
+              { label: "Maksimum", color: "var(--av-chart-2)", values: summary.buckets.map((b) => b.alt.max) },
+              { label: "Rata-rata", color: "var(--av-chart-1)", values: summary.buckets.map((b) => b.alt.avg) },
+              { label: "Minimum", color: "var(--av-chart-3)", values: summary.buckets.map((b) => b.alt.min) },
+            ]}
+            labels={labels}
+            height="100%"
+            format={(v) => `${v.toFixed(0)} m`}
+          />
+        </section>
+        <section className="av-card an-section" aria-labelledby="an-drops-title">
+          <CardHead id="an-drops-title" title={`Penjatuhan per ${days === 1 ? "jam" : "hari"}`} sub="backend" />
+          <BarChart data={summary.buckets.map((b) => ({ label: b.label, value: b.drops, color: "var(--av-chart-3)" }))} height="100%" emptyText="Tidak ada penjatuhan di periode ini" />
+        </section>
+      </div>
 
-      <section className="an-section an-stats" aria-labelledby="an-stats-title">
-        <header className="an-section__head">
-          <h2 id="an-stats-title" className="av-label">
-            Statistik telemetri
-          </h2>
-          <span className="av-caption">sampel sesi di browser ini, tiap 5 detik</span>
-        </header>
+      <section className="av-card an-section an-stats" aria-labelledby="an-stats-title">
+        <CardHead id="an-stats-title" title="Statistik telemetri" sub="sampel sesi di browser ini, tiap 5 detik" />
         {hasFlightData ? (
           <div className="av-tablewrap__scroll">
             <table className="av-table an-table">
@@ -120,42 +112,14 @@ export function AnalyticsPage() {
         )}
       </section>
 
-      <div className="an-charts">
-        <section className="an-section" aria-labelledby="an-alt-title">
-          <header className="an-section__head">
-            <h2 id="an-alt-title" className="av-label">
-              Ketinggian per {days === 1 ? "jam" : "hari"}
-            </h2>
-            <span className="av-caption">rata-rata, minimum, maksimum</span>
-          </header>
-          <LineChart
-            series={[
-              { label: "Maksimum", color: "var(--av-chart-2)", values: summary.buckets.map((b) => b.alt.max) },
-              { label: "Rata-rata", color: "var(--av-chart-1)", values: summary.buckets.map((b) => b.alt.avg) },
-              { label: "Minimum", color: "var(--av-chart-3)", values: summary.buckets.map((b) => b.alt.min) },
-            ]}
-            labels={labels}
-            height={200}
-            format={(v) => `${v.toFixed(0)} m`}
-          />
-        </section>
-        <section className="an-section" aria-labelledby="an-drops-title">
-          <header className="an-section__head">
-            <h2 id="an-drops-title" className="av-label">
-              Penjatuhan per {days === 1 ? "jam" : "hari"}
-            </h2>
-            <span className="av-caption">backend</span>
-          </header>
-          <BarChart data={summary.buckets.map((b) => ({ label: b.label, value: b.drops, color: "var(--av-chart-3)" }))} height={200} emptyText="Tidak ada penjatuhan di periode ini" />
-        </section>
-      </div>
-
-      <section className="an-section an-missingsec" aria-labelledby="an-missing-title">
-        <header className="an-section__head">
-          <h2 id="an-missing-title" className="av-label">
-            Belum tersedia sampai backend menyimpan data historis
-          </h2>
-        </header>
+      <section className="av-card an-section an-missingsec" aria-labelledby="an-missing-title">
+        <CardHead id="an-missing-title" title="Ketersediaan data" sub="Belum tersedia sampai backend menyimpan data historis" />
+        <StatusIndicator tone="offline" label="Pengolahan historis di backend belum tersedia" />
+        <p>Angka berasal dari titik drop di backend dan sesi terbang di browser ini.</p>
+        <p className="av-caption">
+          Rentang: <span className="av-num">{fmtDateTime(summary.from / 1000)}</span> sampai <span className="av-num">{fmtDateTime(summary.to / 1000)}</span>
+          {" · "}Pembaruan terakhir: <span className="av-num">{summary.lastUpdate === null ? "tidak ada data di periode ini" : fmtDateTime(summary.lastUpdate / 1000)}</span>
+        </p>
         <ul className="an-missing">
           <li>
             <b>Persentase benih terpakai per periode</b>

@@ -7,7 +7,8 @@ export interface ChartSeries {
 interface LineChartProps {
   series: ChartSeries[];
   labels?: string[];
-  height?: number;
+  /** Angka = piksel; "100%" = mengisi kartu (induknya harus punya tinggi dari grid). */
+  height?: number | string;
   format?: (value: number) => string;
   fill?: boolean;
 }

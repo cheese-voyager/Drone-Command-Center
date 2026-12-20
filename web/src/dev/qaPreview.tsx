@@ -11,16 +11,17 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createMemoryRouter } from "react-router-dom";
+// Urutan sama dengan main.tsx: gaya bersama sebelum CSS halaman.
+import "leaflet/dist/leaflet.css";
+import "../styles/globals.css";
+import "../styles/layout.css";
+import "../styles/dashboard.css";
 import { ToastProvider } from "../components/ui/Toast";
 import { routes } from "../routes";
 import { useFlightLogStore } from "../store/flightLogStore";
 import { useDroneStore } from "../store/droneStore";
 import { useSettingsStore } from "../store/settingsStore";
 import type { DroneStatus, DropRecord, TelemetrySample } from "../types";
-import "leaflet/dist/leaflet.css";
-import "../styles/globals.css";
-import "../styles/layout.css";
-import "../styles/dashboard.css";
 
 const params = new URLSearchParams(window.location.search);
 const state = params.get("state") ?? "live";

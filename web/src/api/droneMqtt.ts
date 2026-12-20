@@ -89,6 +89,8 @@ export interface DroneClient {
   /** Kirim perintah dan tunggu jawabannya. Reject kalau backend menolak atau tidak menjawab. */
   send<T = unknown>(cmd: CommandName, body?: object, timeoutMs?: number): Promise<T>;
   close(): void;
+  /** Hanya ada pada klien simulasi: riwayat drop buatan, pengganti GET /drops. */
+  simulatedDrops?(): DropRecord[];
 }
 
 export class CommandError extends Error {

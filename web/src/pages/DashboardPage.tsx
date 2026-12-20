@@ -3,20 +3,22 @@ import { Link } from "react-router-dom";
 import { DropButton } from "../components/drop/DropButton";
 import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { useToast } from "../components/ui/Toast";
+import { useDropHistory } from "../hooks/useDropHistory";
 import { useDroneStore } from "../store/droneStore";
 import { useOverviewWidgets } from "../store/overviewWidgetsStore";
-import { CommandBrief } from "./overview/CommandBrief";
+import { OverviewAlert, StatusStrip } from "./overview/StatusStrip";
 import { WidgetGrid } from "./overview/WidgetGrid";
 import "../styles/pages/overview.css";
 
 /**
  * Overview: dashboard widget. Header aplikasi (status tautan, ARMED, Stop darurat) tetap di atas;
- * halaman ini hanya membawa judul, mode terbang, aksi cepat, dan grid widget. Peta dan drone 3D adalah
+ * halaman ini hanya membawa judul, aksi cepat, empat kartu KPI, dan grid widget. Peta dan drone 3D adalah
  * widget seperti yang lain: bisa dipindah, diubah ukuran, dan disembunyikan. Data kosong ditangani di
  * dalam widget masing-masing.
  */
 export function DashboardPage() {
-  const error = useDroneStore((s) => s.error);
+  // Dimuat sekali di sini; widget peta, benih, dan drop membaca hasilnya dari store.
+  useDropHistory(useDroneStore((s) => s.lastDrop));
   const customizable = useOverviewWidgets((s) => s.customizable);
   const resetLayout = useOverviewWidgets((s) => s.reset);
   const [editingRequested, setEditing] = useState(false);
@@ -27,19 +29,18 @@ export function DashboardPage() {
 
   return (
     <div
-      className="ov"
+      className="av-page ov"
       data-editing={editing || undefined}
       onKeyDown={(event) => {
         // Event dari dialog portal ikut menggelembung lewat React; hanya Escape dari dalam halaman yang dihitung.
         if (editing && event.key === "Escape" && event.currentTarget.contains(event.target as Node)) setEditing(false);
       }}
     >
-      <header className="ov-head">
-        <div className="ov-head__title">
+      <header className="av-pagehead ov-head">
+        <div className="av-pagehead__title">
           <h1 className="av-heading">Overview</h1>
         </div>
-        <CommandBrief />
-        <nav className="ov-actions" aria-label="Kontrol cepat">
+        <nav className="av-pagehead__actions ov-actions" aria-label="Kontrol cepat">
           <DropButton />
           <Link className="av-btn av-btn--secondary" to="/drop">
             Atur drop
@@ -47,19 +48,15 @@ export function DashboardPage() {
           <Link className="av-btn av-btn--secondary" to="/thruster">
             Tes motor
           </Link>
+          {customizable && !editing ? (
+            <button type="button" className="av-btn av-btn--ghost" onClick={() => setEditing(true)}>
+              Atur widget
+            </button>
+          ) : null}
         </nav>
-        {customizable && !editing ? (
-          <button type="button" className="av-btn av-btn--ghost ov-head__edit" onClick={() => setEditing(true)}>
-            Atur widget
-          </button>
-        ) : null}
       </header>
 
-      {error ? (
-        <p className="ov-alert" role="alert">
-          Koneksi ke backend gagal: {error}
-        </p>
-      ) : null}
+      <OverviewAlert />
 
       {editing ? (
         // Menempel di atas area gulir supaya Selesai selalu terjangkau selama menyusun.
@@ -77,6 +74,7 @@ export function DashboardPage() {
         </div>
       ) : null}
 
+      <StatusStrip />
       <WidgetGrid editing={editing} />
 
       <ConfirmDialog

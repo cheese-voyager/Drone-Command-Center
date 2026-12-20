@@ -37,6 +37,11 @@ interface DroneStoreState {
   error: string | null;
   connecting: boolean;
   lastStatusAt: number;
+  /** Preflight sudah dilewati di sesi ini. Drop terkunci sampai true; gugur saat sumber data berganti. */
+  preflightDone: boolean;
+  setPreflightDone: () => void;
+  /** Kosongkan semua data drone agar telemetri nyata dan simulasi tidak pernah bercampur. */
+  resetSession: () => void;
   setClient: (client: DroneClient | null) => void;
   setConnecting: (connecting: boolean) => void;
   setBackendOnline: (online: boolean) => void;
@@ -49,18 +54,25 @@ interface DroneStoreState {
   send: <T>(cmd: CommandName, body?: object, timeoutMs?: number) => Promise<T>;
 }
 
-export const useDroneStore = create<DroneStoreState>((set, get) => ({
+const EMPTY_SESSION = {
   client: null,
   status: null,
   history: [],
   drops: [],
-  dropsStatus: "idle",
+  dropsStatus: "idle" as const,
   backendOnline: false,
   stale: false,
   lastDrop: null,
   error: null,
   connecting: true,
   lastStatusAt: 0,
+  preflightDone: false,
+};
+
+export const useDroneStore = create<DroneStoreState>((set, get) => ({
+  ...EMPTY_SESSION,
+  setPreflightDone: () => set({ preflightDone: true }),
+  resetSession: () => set(EMPTY_SESSION),
   setClient: (client) => set({ client }),
   setConnecting: (connecting) => set({ connecting }),
   setBackendOnline: (online) => set({ backendOnline: online }),

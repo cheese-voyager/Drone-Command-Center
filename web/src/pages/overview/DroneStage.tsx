@@ -140,14 +140,36 @@ export function DroneStage({ scene, onScene }: { scene: SceneMode; onScene: (sce
   const reduced = reducedMotion();
   const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
 
+  /**
+   * Bingkai ulang model setelah kanvas seukuran areanya. Kanvas menyusul beberapa frame setelah layout berubah;
+   * reset sebelum itu memakai ukuran lama, jadi model terlempar ke pinggir.
+   */
+  const reframe = () => {
+    let frame = 0;
+    let tries = 0;
+    const step = () => {
+      const canvas = view.current?.querySelector("canvas");
+      const sized = !canvas || (Math.abs(canvas.clientWidth - view.current!.clientWidth) < 2 && Math.abs(canvas.clientHeight - view.current!.clientHeight) < 2);
+      if (api.current && (sized || tries >= 120)) frame = requestAnimationFrame(() => api.current?.reset());
+      else if (tries++ < 120) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  };
+  const cancelReframe = useRef<() => void>(() => undefined);
+
   useEffect(() => {
     // Ukuran kanvas berubah total: bingkai ulang model ke area baru setelah layout selesai.
     const sync = () => {
       setFullscreen(document.fullscreenElement === stage.current);
-      requestAnimationFrame(() => requestAnimationFrame(() => api.current?.reset()));
+      cancelReframe.current();
+      cancelReframe.current = reframe();
     };
     document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
+    return () => {
+      cancelReframe.current();
+      document.removeEventListener("fullscreenchange", sync);
+    };
   }, []);
 
   /*
@@ -186,15 +208,7 @@ export function DroneStage({ scene, onScene }: { scene: SceneMode; onScene: (sce
 
   // Masuk Inspect: bingkai ulang model ke area yang tidak tertutup kontrol (kamera monitor tidak tahu panel).
   useEffect(() => {
-    if (!inspecting) return;
-    let frame = 0;
-    let tries = 0;
-    const frameModel = () => {
-      if (api.current) api.current.reset();
-      else if (tries++ < 120) frame = requestAnimationFrame(frameModel);
-    };
-    frame = requestAnimationFrame(frameModel);
-    return () => cancelAnimationFrame(frame);
+    if (inspecting) return reframe();
   }, [inspecting]);
 
   // Keluar dari Inspect: pilihan dan efek dilepas, layar penuh ditutup, kamera kembali ke tampilan monitor.
@@ -314,15 +328,28 @@ export function DroneStage({ scene, onScene }: { scene: SceneMode; onScene: (sce
       <div ref={toolbar} className="ov-model__tools" role="group" aria-label={inspecting ? "Kontrol inspeksi 3D" : "Model 3D"}>
         {tools}
       </div>
-      {state !== "live" ? (
-        <p className="ov-model__state">
-          {state === "offline" ? (
-            <StatusIndicator tone="offline" label="Tidak ada telemetri. Model tanpa orientasi dan isi benih." />
-          ) : (
-            <StatusIndicator tone="warn" label={`Orientasi terakhir, ${fmtAge(lastStatusAt, now)}`} />
-          )}
-        </p>
-      ) : null}
+      {/* Monitor: baris di bawah model, tidak menutupinya. Inspect: status kembali melayang di bawah toolbar. */}
+      <div className="ov-model__bar">
+        {status && !inspecting ? (
+          <dl className="ov-model__att" aria-label="Orientasi drone">
+            {([["Pitch", status.pitch], ["Roll", status.roll], ["Yaw", status.yaw]] as const).map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd className="av-num">{value === null ? "-" : `${value.toFixed(name === "Yaw" ? 0 : 1)}°`}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {state !== "live" ? (
+          <p className="ov-model__state">
+            {state === "offline" ? (
+              <StatusIndicator tone="offline" label="Tidak ada telemetri" />
+            ) : (
+              <StatusIndicator tone="warn" label={`Orientasi terakhir, ${fmtAge(lastStatusAt, now)}`} />
+            )}
+          </p>
+        ) : null}
+      </div>
       {inspecting ? <ComponentPanel ref={panel} selected={selected} onSelect={select} exploded={exploded} /> : null}
     </div>
   );

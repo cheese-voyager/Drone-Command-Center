@@ -52,3 +52,13 @@ export function dropBlockReason(status: DroneStatus | null): string | null {
   if (unknown.length > 0) return `Kesiapan tidak diketahui: ${unknown.map((c) => c.label.toLowerCase()).join(", ")}.`;
   return null;
 }
+
+export const PREFLIGHT_PENDING = "Preflight belum selesai.";
+
+/** Semua kunci tombol drop dari state store: kesiapan drone, telemetri segar, lalu preflight. */
+export function dropGate(state: { status: DroneStatus | null; stale: boolean; preflightDone: boolean }): string | null {
+  const reason = dropBlockReason(state.status);
+  if (reason) return reason;
+  if (state.stale) return "Telemetri basi: kondisi drone terkini tidak diketahui.";
+  return state.preflightDone ? null : PREFLIGHT_PENDING;
+}

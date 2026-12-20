@@ -1,6 +1,7 @@
+import type { FlightLogSession } from "../store/flightLogStore";
 import type { BatteryStatus, DropRecord, SeedStatus, TelemetrySample } from "../types";
 import { dropBuckets, summarizeDrops } from "./dropStats";
-import { fileStamp, downloadPdf, downloadWorkbook, type Cell, type PdfReport } from "./download";
+import { downloadCsv, downloadJson, downloadPdf, downloadWorkbook, fileStamp, type Cell, type PdfReport } from "./download";
 import { flightPathFromHistory, sampledPoints, summarizeFlight, type FlightSummary } from "./flight";
 import { fmtDateTime, fmtDuration, fmtMinutes, fmtNumber } from "./format";
 
@@ -63,6 +64,26 @@ function pathRows(history: TelemetrySample[]): Cell[][] {
   ];
 }
 
+function telemetryRows(history: TelemetrySample[]): Cell[][] {
+  return [
+    ["Waktu", "Latitude", "Longitude", "Ketinggian (m)", "Kecepatan (m/s)", "Heading (deg)", "Tegangan (V)", "Arus (A)", "Baterai (%)", "GPS fix", "Satelit", "Mode", "Armed", "Sisa benih"],
+    ...history.map((s) => [
+      new Date(s.time).toISOString(),
+      s.lat === null ? null : s.lat.toFixed(6),
+      s.lon === null ? null : s.lon.toFixed(6),
+      ...[s.alt, s.speed, s.yaw, s.voltage, s.current, s.battery].map((value) => (value === null ? null : Number(value.toFixed(2)))),
+      s.gps_fix,
+      s.satellites,
+      s.mode,
+      s.armed ? "ya" : "tidak",
+      s.seed_remaining,
+    ]),
+  ];
+}
+
+const isoDrops = (drops: DropRecord[]) => drops.map((drop) => ({ ...drop, time: new Date(drop.time * 1000).toISOString() }));
+const isoTimes = <T extends { time: number }>(items: T[]) => items.map((item) => ({ ...item, time: new Date(item.time).toISOString() }));
+
 export function exportFlightExcel(history: TelemetrySample[], drops: DropRecord[]): void {
   const points = flightPathFromHistory(history);
   const summary = summarizeFlight(points, history, drops);
@@ -72,6 +93,7 @@ export function exportFlightExcel(history: TelemetrySample[], drops: DropRecord[
     [
       { name: "Ringkasan", rows: [["Parameter", "Nilai"], ...summaryRows(summary, drops)] },
       { name: "Jalur", rows: pathRows(history) },
+      { name: "Telemetri", rows: telemetryRows(history) },
       { name: "Titik Drop", rows: dropRows(drops) },
       { name: "Koordinat Drop", rows: [["Waktu", "Latitude", "Longitude"], ...validDrops.map((drop) => [timeText(drop.time * 1000), drop.lat.toFixed(6), drop.lon.toFixed(6)])] },
     ],
@@ -340,3 +362,83 @@ export function exportSeedPdf(seed: SeedStatus | null | undefined, history: Tele
     `benih-${fileStamp()}.pdf`,
   );
 }
+
+/** Laporan penerbangan sesi ini. CSV berisi telemetri mentah; format lain menambahkan ringkasan dan titik drop. */
+export const exportFlight = {
+  pdf: exportFlightPdf,
+  excel: exportFlightExcel,
+  csv: (history: TelemetrySample[], _drops: DropRecord[]) => downloadCsv(telemetryRows(history), `telemetri-${fileStamp()}.csv`),
+  json: (history: TelemetrySample[], drops: DropRecord[]) =>
+    downloadJson(
+      "Laporan Penerbangan",
+      { summary: summarizeFlight(flightPathFromHistory(history), history, drops), telemetry_samples: isoTimes(history), drops: isoDrops(drops) },
+      `penerbangan-${fileStamp()}.json`,
+    ),
+};
+
+export const exportDrops = {
+  pdf: exportDropsPdf,
+  excel: exportDropsExcel,
+  csv: (drops: DropRecord[]) => downloadCsv(dropRows(drops), `riwayat-drop-${fileStamp()}.csv`),
+  json: (drops: DropRecord[]) => downloadJson("Riwayat Drop", { drops: isoDrops(drops) }, `riwayat-drop-${fileStamp()}.json`),
+};
+
+function sessionRows(sessions: FlightLogSession[]): Cell[][] {
+  return [
+    ["Mulai", "Selesai", "Durasi (s)", "Jarak (km)", "Ketinggian maks (m)", "Kecepatan rata-rata (m/s)", "Benih ditebar", "Titik sampel"],
+    ...sessions.map((s) => [
+      timeText(s.startedAt),
+      timeText(s.endedAt),
+      Number(s.duration_s.toFixed(1)),
+      Number(s.distance_km.toFixed(3)),
+      s.max_alt === null ? null : Number(s.max_alt.toFixed(1)),
+      s.avg_speed === null ? null : Number(s.avg_speed.toFixed(1)),
+      s.seeds_dropped,
+      s.points.length,
+    ]),
+  ];
+}
+
+// Riwayat terbang tidak pernah berisi simulasi (lihat useFlightLogRecorder), jadi ditandai nyata walau mode simulasi aktif.
+export const exportSessions = {
+  pdf: (sessions: FlightLogSession[]) => {
+    const [head, ...body] = sessionRows(sessions).map((row) => row.map((cell) => cell ?? "-"));
+    downloadPdf(
+      {
+        title: "Laporan Riwayat Penerbangan",
+        subtitle: "Drone Command Center - sesi yang tercatat di browser ini",
+        summary: [
+          ["Jumlah sesi", String(sessions.length)],
+          ["Total durasi", fmtDuration(sessions.reduce((sum, s) => sum + s.duration_s, 0))],
+          ["Total jarak", `${fmtNumber(sessions.reduce((sum, s) => sum + s.distance_km, 0), 3)} km`],
+        ],
+        tables: [{ title: `Sesi (${sessions.length})`, head: head.map(String), body }],
+      },
+      `riwayat-penerbangan-${fileStamp()}.pdf`,
+      false,
+    );
+  },
+  excel: (sessions: FlightLogSession[]) => downloadWorkbook([{ name: "Sesi", rows: sessionRows(sessions) }], `riwayat-penerbangan-${fileStamp()}.xlsx`, false),
+  csv: (sessions: FlightLogSession[]) => downloadCsv(sessionRows(sessions), `riwayat-penerbangan-${fileStamp()}.csv`, false),
+  json: (sessions: FlightLogSession[]) =>
+    downloadJson(
+      "Riwayat Penerbangan",
+      {
+        flight_sessions: sessions.map((s) => ({
+          id: s.id,
+          start: new Date(s.startedAt).toISOString(),
+          end: new Date(s.endedAt).toISOString(),
+          duration_s: s.duration_s,
+          distance_km: s.distance_km,
+          max_alt: s.max_alt,
+          avg_speed: s.avg_speed,
+          seeds_start: s.seeds_start,
+          seeds_end: s.seeds_end,
+          seeds_dropped: s.seeds_dropped,
+          points: isoTimes(s.points),
+        })),
+      },
+      `riwayat-penerbangan-${fileStamp()}.json`,
+      false,
+    ),
+};

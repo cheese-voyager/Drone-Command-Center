@@ -233,14 +233,14 @@ describe("pembersihan seret widget", () => {
         <WidgetGrid editing />
       </MemoryRouter>,
     );
-    const grip = screen.getByRole("button", { name: /^Pindahkan Daya/ });
+    const grip = screen.getByRole("button", { name: /^Pindahkan Benih/ });
 
     fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
-    expect(view.container.querySelector('[data-widget="power"]')).toHaveAttribute("data-dragging");
+    expect(view.container.querySelector('[data-widget="seed"]')).toHaveAttribute("data-dragging");
     act(() => {
       window.dispatchEvent(pointer("pointercancel", {}));
     });
-    expect(view.container.querySelector('[data-widget="power"]')).not.toHaveAttribute("data-dragging");
+    expect(view.container.querySelector('[data-widget="seed"]')).not.toHaveAttribute("data-dragging");
 
     fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
     const added = add.mock.calls.filter(([type]) => ["pointermove", "pointerup", "pointercancel", "blur"].includes(String(type))).map(([type, fn]) => [type, fn]);

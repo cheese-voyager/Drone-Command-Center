@@ -6,6 +6,7 @@ import { SettingsPage } from "../src/pages/SettingsPage";
 import { DEFAULT_LAYOUT, moveWidget, sanitizeLayout, useOverviewWidgets } from "../src/store/overviewWidgetsStore";
 import { useDroneStore } from "../src/store/droneStore";
 import { dropIndex } from "../src/pages/overview/dropIndex";
+import { rowSpans } from "../src/pages/overview/rowSpans";
 import { DropsWidget } from "../src/pages/overview/widgets";
 
 vi.mock("../src/components/map/DroneMap", () => ({ DroneMap: () => <div data-testid="map" /> }));
@@ -14,12 +15,13 @@ vi.mock("../src/hooks/useWeather", () => ({
   useWeather: () => ({ status: "idle", location: null, slots: [], error: null, updatedAt: null, reload: () => undefined }),
 }));
 
-const fresh = () => DEFAULT_LAYOUT.map((slot) => ({ ...slot }));
+/** Semua widget tampil kecuali tren, untuk menguji pengaturan dengan grid penuh. */
+const full = () => DEFAULT_LAYOUT.map((slot) => ({ ...slot, visible: slot.id !== "trend" }));
 const visibleIds = () => useOverviewWidgets.getState().layout.filter((s) => s.visible).map((s) => s.id);
 
 beforeEach(() => {
   localStorage.clear();
-  useOverviewWidgets.setState({ layout: fresh(), customizable: true });
+  useOverviewWidgets.setState({ layout: full(), customizable: true });
   useDroneStore.setState({ status: null, stale: false, error: null, client: null, backendOnline: false, history: [], drops: [], lastDrop: null });
 });
 
@@ -38,10 +40,10 @@ describe("susunan widget", () => {
   });
 
   it("memindah antar widget tampil tanpa menggeser posisi widget tersembunyi", () => {
-    const layout = moveWidget(fresh(), "attitude", 0);
-    expect(layout.filter((s) => s.visible).map((s) => s.id)).toEqual(["attitude", "drone", "map", "flight", "system", "seed", "power", "weather", "motors", "drops"]);
+    const layout = moveWidget(full(), "attitude", 0);
+    expect(layout.filter((s) => s.visible).map((s) => s.id)).toEqual(["attitude", "drone", "map", "flight", "system", "seed", "power", "motors", "drops", "weather"]);
     expect(layout.slice(-1).map((s) => s.id)).toEqual(["trend"]);
-    expect(moveWidget(fresh(), "power", 99).filter((s) => s.visible).slice(-1)[0].id).toBe("power");
+    expect(moveWidget(full(), "power", 99).filter((s) => s.visible).slice(-1)[0].id).toBe("power");
   });
 
   it("status sistem tidak bisa disembunyikan, ukuran hanya yang didukung, tersimpan otomatis", () => {
@@ -66,12 +68,36 @@ describe("susunan widget", () => {
     expect(layout.find((s) => s.id === "drone")?.size).toBe("m");
   });
 
-  it.each([1, 2])("simpanan v%i (tanpa widget drone dan peta) diganti default, pilihan tombol atur tetap", async (version) => {
+  it.each([1, 2, 3, 4, 5])("simpanan v%i (susunan lama) diganti default, pilihan tombol atur tetap", async (version) => {
     localStorage.setItem("overview-widgets", JSON.stringify({ state: { layout: [{ id: "power", size: "m", visible: true }], customizable: false }, version }));
     await useOverviewWidgets.persist.rehydrate();
     const state = useOverviewWidgets.getState();
     expect(state.layout).toEqual(DEFAULT_LAYOUT);
     expect(state.customizable).toBe(false);
+  });
+});
+
+describe("lebar kolom dan migrasi v7", () => {
+  const shown = DEFAULT_LAYOUT.filter((slot) => slot.visible);
+
+  it("default: 42/58, empat kartu, tiga kartu, cuaca selebar halaman; tanpa lubang saat disembunyikan", () => {
+    expect(rowSpans(shown)).toEqual([5, 7, 3, 3, 3, 3, 4, 4, 4, 12]);
+    expect(rowSpans(shown, true)).toEqual([5, 7, 6, 6, 6, 6, 6, 6, 12, 12]);
+// Peta disembunyikan: drone berbagi baris dengan dua kartu dan mengisi sisanya.
+    expect(rowSpans(shown.filter((slot) => slot.id !== "map"))).toEqual([5, 4, 3, 3, 3, 3, 3, 12, 12]);
+    expect(rowSpans([])).toEqual([]);
+  });
+
+  it("susunan v6 yang masih default diganti, yang diatur pengguna dipertahankan", async () => {
+    const v6 = DEFAULT_LAYOUT.map((slot) => (slot.id === "weather" ? { ...slot, size: "s" as const } : { ...slot }));
+    const load = async (layout: typeof v6) => {
+      localStorage.setItem("overview-widgets", JSON.stringify({ state: { layout, customizable: true }, version: 6 }));
+      await useOverviewWidgets.persist.rehydrate();
+      return useOverviewWidgets.getState().layout;
+    };
+    expect(await load(v6)).toEqual(DEFAULT_LAYOUT);
+    const custom = moveWidget(v6, "drops", 0);
+    expect(await load(custom)).toEqual(custom);
   });
 });
 
@@ -185,7 +211,7 @@ describe("perbaikan audit 002", () => {
     expect(document.activeElement).toHaveAccessibleName(/^Pindahkan Daya/);
     expect(screen.getByText("Benih disembunyikan. Tersedia lagi di Tambah widget.")).toBeInTheDocument();
     // Widget terakhir: fokus mundur ke sebelumnya.
-    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan Attitude IMU" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sembunyikan Cuaca" }));
     expect(document.activeElement).toHaveAccessibleName(/^Pindahkan Drop terakhir/);
     fireEvent.click(screen.getByRole("button", { name: "Tambah Benih" }));
     expect(document.activeElement).toHaveAccessibleName(/^Pindahkan Benih/);
@@ -197,7 +223,7 @@ describe("perbaikan audit 002", () => {
       useDroneStore.setState({ client, dropsStatus });
       return render(
         <MemoryRouter>
-          <DropsWidget size="m" />
+          <DropsWidget />
         </MemoryRouter>,
       );
     };
@@ -206,11 +232,9 @@ describe("perbaikan audit 002", () => {
     act(() => useDroneStore.setState({ dropsStatus: "error", drops: [] }));
     expect(screen.getByText("Riwayat drop gagal dimuat")).toBeInTheDocument();
     expect(screen.getByText("Belum ada drop.")).toBeInTheDocument();
-    expect(screen.queryByText(/drop tercatat$/)).not.toBeInTheDocument();
     act(() => useDroneStore.setState({ dropsStatus: "ok", drops: [] }));
     expect(screen.queryByText("Riwayat drop gagal dimuat")).not.toBeInTheDocument();
     expect(screen.getByText("Belum ada drop.")).toBeInTheDocument();
-    expect(screen.getByText("0 drop tercatat")).toBeInTheDocument();
     a.unmount();
   });
 });

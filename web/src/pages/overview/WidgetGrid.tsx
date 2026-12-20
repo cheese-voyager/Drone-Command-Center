@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { SIZE_LABEL, WIDGET_META, useOverviewWidgets, type WidgetId, type WidgetSize } from "../../store/overviewWidgetsStore";
 import { WIDGETS } from "./widgetRegistry";
 import { dropIndex, type ItemBox } from "./dropIndex";
+import { rowSpans } from "./rowSpans";
 
 const SIZE_SHORT: Record<WidgetSize, string> = { s: "S", m: "M", l: "L" };
 /** Zona tepi panel yang memicu gulir otomatis saat menyeret, dan kecepatan maksimumnya per frame. */
@@ -41,6 +42,8 @@ export function WidgetGrid({ editing }: { editing: boolean }) {
   const setVisible = useOverviewWidgets((s) => s.setVisible);
   const visible = layout.filter((slot) => slot.visible);
   const hidden = layout.filter((slot) => !slot.visible);
+  const spans = rowSpans(visible);
+  const tabletSpans = rowSpans(visible, true);
 
   const items = useRef(new Map<WidgetId, HTMLElement>());
   const drag = useRef<DragState | null>(null);
@@ -190,6 +193,7 @@ export function WidgetGrid({ editing }: { editing: boolean }) {
               className="ov-w"
               data-widget={slot.id}
               data-size={slot.size}
+              style={{ "--ov-span": spans[index], "--ov-span-tablet": tabletSpans[index] } as CSSProperties}
               data-dragging={dragging === slot.id || undefined}
             >
               {editing ? (
