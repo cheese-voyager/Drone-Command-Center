@@ -60,7 +60,13 @@ Semua token memakai prefix `--av-` dan hanya didefinisikan di `.av-app`
 | Spasi | `--av-sp-1` 4 sampai `--av-sp-10` 72 |
 | Radius | `--av-r-sm` 4, `--av-r-md` 8, `--av-r-lg` 12, `--av-r-pill` |
 | Gerak | `--av-dur-fast` 120, `--av-dur-base` 180, `--av-dur-slow` 320 ms, `--av-ease` |
-| Kontrol | `--av-control-h` 40 px (44 px di layar sentuh) |
+| Kontrol | `--av-control-h` 40 px (36 px di mode satu layar, 44 px di layar sentuh) |
+| Layout | `--av-header-h`, `--av-page-x`, `--av-page-y`, `--av-gap`, `--av-card-pad`, `--av-card-gap`, `--av-card-head`, `--av-cell-y`, `--av-metric-fs` |
+
+Mode satu layar aktif di `@media (min-width: 1151px) and (min-height: 600px)`.
+Token layout mengecil mengikuti tinggi jendela (batas 740 dan 980 px), dan tiap
+`styles/pages/*.css` membagi sisa tinggi dengan `minmax(0, 1fr)`. `<main>` tetap
+`overflow: auto` sebagai pengaman: gulir hanya muncul bila isi memang tidak muat.
 
 ### Aturan warna status
 
@@ -74,7 +80,7 @@ Merah, kuning, dan hijau hanya dipakai untuk keselamatan, tidak untuk dekorasi.
 | Netral `offline` | Tidak ada data | Backend offline, telemetri belum masuk |
 
 - Offline sengaja netral (titik berongga), karena "tidak ada data" berbeda dari
-  "rusak". Tidak ada angka nol palsu saat data kosong. `Readout` menampilkan
+  "rusak". Tidak ada angka nol palsu saat data kosong. `MetricGrid` menampilkan
   `-` tanpa satuan.
 - Status tidak pernah hanya berupa warna. `StatusIndicator` selalu membawa
   teks.
@@ -103,14 +109,21 @@ Kelas CSS (semua di bawah `.av-app`):
 | `.av-btn` + `--primary`, `--secondary`, `--ghost`, `--danger`, `--sm` | Tombol dengan state hover, active, disabled |
 | `.av-field`, `.av-field__label`, `.av-input`, `.av-field__hint`, `.av-field__error` | Field berlabel, `aria-invalid` memberi tepi merah |
 | `.av-status` | Titik dan teks status (`data-tone`) |
-| `.av-readout` | Label, nilai, satuan telemetri (`--lg` untuk fokus) |
+| `.av-card`, `.av-card__head` | Kartu dasar: kepala bergaris, ikon opsional, status di kanan |
+| `.av-kpis`, `.av-kpi` | Baris kartu angka utama |
+| `.av-metrics`, `.av-list` | Isi kartu selebar kartu: grid angka dan daftar status bergaris halus |
+| `.av-progress`, `.av-meter` | Angka utama dengan bar, dan bar 0 sampai 100 |
 | `.av-segments` | Bar segmen untuk kesiapan atau progres (`data-state`) |
 | `.av-empty` | Keadaan tidak ada data |
 
 Komponen React di `web/src/components/av/`:
 
-- `Readout`: nilai telemetri. `null` atau `undefined` tampil `-` tanpa satuan
-  dan berwarna netral.
+- `CardHead` + `CardIcon`: kepala kartu dengan ikon opsional.
+- `Kpi`: kartu angka utama. `progress` hanya untuk nilai yang punya batas atas.
+- `MetricGrid`: grid label dan angka telemetri. `null`, `undefined`, atau `NaN`
+  tampil `-` tanpa satuan dan berwarna netral.
+- `StatusList`: nama di kiri, status bertitik atau nilai di kanan.
+- `ProgressFigure`, `Meter`: angka utama dengan bar. `null` = jalur kosong.
 - `StatusIndicator`: titik dan teks untuk tone `ok`, `warn`, `danger`,
   `offline`, `info`.
 - `Section`: wilayah berjudul tanpa kotak, dengan level heading 2 atau 3.

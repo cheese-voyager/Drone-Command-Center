@@ -162,7 +162,7 @@ Aturan tampilan:
 
 - Wajib mencantumkan atribusi **"Sumber: BMKG"** beserta waktu rilis data.
 - Batas wajar API: 60 permintaan/menit/IP; data diperbarui 2x sehari, jadi jangan panggil tiap detik.
-- Peringatan risiko slot: angin >= 20 km/jam (waspada) / >= 30 (buruk); curah hujan > 0 mm (waspada) / >= 2 mm (buruk); kode cuaca >= 95 (buruk); jarak pandang < 5 km (waspada) / < 2 km (buruk).
+- Peringatan risiko slot: angin > 18 km/jam (waspada) / > 28 (buruk, sama dengan Mobile); angin atau hujan tanpa data (waspada); curah hujan > 0 mm (waspada) / >= 2 mm (buruk); kode cuaca >= 95 (buruk); jarak pandang < 5 km (waspada) / < 2 km (buruk).
 - Jika GPS belum ada, tampilkan status menunggu, bukan error.
 
 ---
