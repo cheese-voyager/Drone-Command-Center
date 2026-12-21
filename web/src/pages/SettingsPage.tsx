@@ -7,10 +7,9 @@ import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { linkRows } from "../components/layout/linkHealth";
 import { useBackendUrl } from "../hooks/useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
-import { useSettingsStore } from "../store/settingsStore";
-import { WIDGET_META, useOverviewWidgets } from "../store/overviewWidgetsStore";
+import { OVERVIEW_EXTRA_MAX, useSettingsStore } from "../store/settingsStore";
+import { EXTRA_WIDGETS } from "./overview/widgets";
 import { useState } from "react";
-import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { getInitialLanguage, persistLanguage } from "../i18n";
 import { isValidCoord } from "../utils/geo";
 import { interpretLink } from "../utils/interpret";
@@ -26,65 +25,29 @@ function urlError(value: string): string {
   }
 }
 
-/** Widget panel monitoring Overview: tombol atur, tampil/sembunyi per widget, dan reset. Urutan dan ukuran diatur langsung di Overview. */
+/** Widget tambahan di zona bawah Overview. Dibatasi supaya Overview tetap muat satu layar laptop. */
 function OverviewWidgetSettings() {
-  const layout = useOverviewWidgets((s) => s.layout);
-  const customizable = useOverviewWidgets((s) => s.customizable);
-  const setCustomizable = useOverviewWidgets((s) => s.setCustomizable);
-  const setVisible = useOverviewWidgets((s) => s.setVisible);
-  const reset = useOverviewWidgets((s) => s.reset);
-  const [resetDone, setResetDone] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-
+  const extras = useSettingsStore((state) => state.overviewExtras);
+  const setExtra = useSettingsStore((state) => state.setOverviewExtra);
+  const full = extras.length >= OVERVIEW_EXTRA_MAX;
   return (
     <section className="av-card cfg-group" aria-labelledby="cfg-widgets">
-      <CardHead id="cfg-widgets" title="Widget Overview" sub="Urutan dan ukuran diatur di Overview." />
-      <div className="cfg-group__fields">
-        <label className="cfg-switch" htmlFor="setting-widgets-custom">
-          <input id="setting-widgets-custom" type="checkbox" checked={customizable} onChange={(e) => setCustomizable(e.target.checked)} />
-          <span>
-            <b>Tampilkan tombol Atur widget</b>
-            <span className="av-caption">Bila mati, susunan tetap dipakai tetapi terkunci.</span>
-          </span>
-        </label>
-        <fieldset className="cfg-widgets">
-          <legend className="av-field__label">Widget yang tampil</legend>
-          {layout.map((slot) => {
-            const meta = WIDGET_META[slot.id];
-            return (
-              <label key={slot.id} className="cfg-switch" htmlFor={`setting-widget-${slot.id}`}>
-                <input id={`setting-widget-${slot.id}`} type="checkbox" checked={slot.visible} disabled={meta.locked} onChange={(e) => setVisible(slot.id, e.target.checked)} />
-                <span>
-                  <b>{meta.title}</b>
-                  {meta.locked ? <span className="av-caption">Selalu tampil</span> : null}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-        <div className="cfg-reconnect">
-          <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => setConfirming(true)}>
-            Reset susunan default
-          </button>
-          <span className="av-caption" role="status">
-            {resetDone ? "Susunan kembali ke default." : ""}
-          </span>
-        </div>
-        {/* Dialog dan teks yang sama dengan reset di Overview. */}
-        <ConfirmDialog
-          open={confirming}
-          title="Kembalikan susunan default?"
-          message="Urutan, ukuran, dan widget yang disembunyikan kembali ke susunan awal. Data telemetri tidak terpengaruh."
-          confirmLabel="Reset susunan"
-          danger={false}
-          onConfirm={() => {
-            reset();
-            setConfirming(false);
-            setResetDone(true);
-          }}
-          onCancel={() => setConfirming(false)}
-        />
-      </div>
+      <CardHead id="cfg-widgets" title="Widget Overview" sub={`Tampil di samping output motor, paling banyak ${OVERVIEW_EXTRA_MAX}.`} />
+      <fieldset className="cfg-group__fields cfg-widgets">
+        <legend className="av-sr-only">Widget tambahan</legend>
+        {EXTRA_WIDGETS.map(({ id, title }) => {
+          const on = extras.includes(id);
+          return (
+            <label key={id} className="cfg-switch" htmlFor={`setting-widget-${id}`}>
+              <input id={`setting-widget-${id}`} type="checkbox" checked={on} disabled={!on && full} onChange={(e) => setExtra(id, e.target.checked)} />
+              <span>
+                <b>{title}</b>
+                {!on && full ? <span className="av-caption">Matikan widget lain dulu.</span> : null}
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
     </section>
   );
 }
@@ -306,9 +269,6 @@ export function SettingsPage() {
             </dl>
           </div>
         </section>
-      </div>
-
-      <div className="cfg-col">
         <OverviewWidgetSettings />
       </div>
     </div>

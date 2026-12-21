@@ -32,19 +32,6 @@
   gap: 2px;
 }
 
-.av-app .cfg-widgets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0 var(--av-sp-5);
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.av-app .cfg-widgets legend {
-  margin-bottom: var(--av-sp-2);
-}
-
 .av-app .cfg-radios {
   display: flex;
   flex-wrap: wrap;
@@ -100,7 +87,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ---------- Komposisi: empat kolom kategori (sumber, sambungan dan tampilan, diagnostik, widget) ---------- */
+/* ---------- Komposisi: tiga kolom kategori (sumber, sambungan dan tampilan, diagnostik) ---------- */
 .av-app .cfg-col {
   display: grid;
   align-content: start;
@@ -109,11 +96,13 @@
 }
 
 @media (min-width: 1151px) {
-  .av-app .cfg-col { grid-column: span 3; }
+  .av-app .cfg-col { grid-column: span 4; }
 }
 
+/* Tablet: dua kolom, diagnostik selebar halaman di bawahnya. */
 @media (min-width: 761px) and (max-width: 1150px) {
   .av-app .cfg-col { grid-column: span 6; }
+  .av-app .cfg-col:last-child { grid-column: 1 / -1; }
 }
 
 @media (min-width: 1151px) and (min-height: 600px) {
@@ -123,10 +112,6 @@
 
   .av-app .cfg-info > div {
     min-height: 28px;
-  }
-
-  .av-app .cfg-widgets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .av-app .cfg-radios {
@@ -140,4 +125,11 @@
   .av-app .cfg-radios label {
     min-height: 32px;
   }
+}
+
+.av-app .cfg-widgets {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

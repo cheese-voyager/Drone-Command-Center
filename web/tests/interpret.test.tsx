@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { OverviewAlert, StatusStrip } from "../src/pages/overview/StatusStrip";
+import { OverviewAlert } from "../src/pages/overview/OverviewAlert";
+import { HeroStatus } from "../src/pages/overview/widgets";
 import { useDroneStore } from "../src/store/droneStore";
 import type { LinkSnapshot } from "../src/components/layout/linkHealth";
 import type { DroneStatus } from "../src/types";
@@ -131,7 +132,7 @@ describe("ringkasan Overview", () => {
     render(
       <MemoryRouter>
         <OverviewAlert />
-        <StatusStrip />
+        <HeroStatus />
       </MemoryRouter>,
     );
     expect(screen.getByText("Tindakan segera diperlukan")).toBeInTheDocument();

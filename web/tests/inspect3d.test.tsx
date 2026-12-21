@@ -4,11 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { Vector3 } from "three";
 import type { ReactNode } from "react";
 import { DashboardPage } from "../src/pages/DashboardPage";
-import { WidgetGrid } from "../src/pages/overview/WidgetGrid";
 import { armMotors, componentInfo, motorForArm } from "../src/pages/overview/componentInfo";
 import { explodeOffset, matchesPick } from "../src/components/drone3d/inspect";
 import { DroneLookProvider, usePartMaterials } from "../src/components/drone3d/materials";
-import { DEFAULT_LAYOUT, useOverviewWidgets } from "../src/store/overviewWidgetsStore";
 import { useDroneStore } from "../src/store/droneStore";
 import type { DroneViewerProps } from "../src/components/drone3d/DroneViewer";
 import type { DroneStatus, DropRecord } from "../src/types";
@@ -69,7 +67,6 @@ beforeEach(() => {
   localStorage.clear();
   send.mockReset();
   viewer.last = null;
-  useOverviewWidgets.setState({ layout: DEFAULT_LAYOUT.map((slot) => ({ ...slot })), customizable: true });
   useDroneStore.setState({ status, stale: false, error: null, client: null, backendOnline: true, history: [], drops: [], lastDrop: null, send } as never);
 });
 
@@ -155,7 +152,7 @@ describe("mode Monitor dan Inspect di Overview", () => {
   it("masuk Inspect di dalam widget Drone 3D: kontrol tampilan, pilih komponen, Escape bertahap, tanpa perintah hardware", () => {
     const { container } = renderOverview();
     // Mode tercatat di bingkai model di dalam widget, bukan di halaman.
-    const ov = container.querySelector('[data-widget="drone"] .ov-model')!;
+    const ov = container.querySelector('[data-card="drone"] .ov-model')!;
     expect(ov).toHaveAttribute("data-scene", "monitor");
     expect(viewer.last?.inspect).toBeUndefined();
 
@@ -208,45 +205,5 @@ describe("mode Monitor dan Inspect di Overview", () => {
     expect(api.reset).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Rotary chamber" }));
     expect(api.focus).toHaveBeenCalledWith({ part: "rotaryChamber" });
-  });
-
-  it("Atur widget mengembalikan panggung ke Monitor agar dua mode seret tidak aktif bersamaan", () => {
-    const { container } = renderOverview();
-    fireEvent.click(screen.getByRole("button", { name: "Inspeksi 3D" }));
-    fireEvent.click(screen.getByRole("button", { name: "Atur widget" }));
-    expect(container.querySelector(".ov-model")).toHaveAttribute("data-scene", "monitor");
-  });
-});
-
-describe("pembersihan seret widget", () => {
-  const pointer = (type: string, init: Record<string, number>) => {
-    const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, { pointerId: 1, clientX: 0, clientY: 0, button: 0, ...init });
-    return event;
-  };
-
-  it("pointercancel dan pindah halaman melepas semua pendengar window", () => {
-    const add = vi.spyOn(window, "addEventListener");
-    const remove = vi.spyOn(window, "removeEventListener");
-    const view = render(
-      <MemoryRouter>
-        <WidgetGrid editing />
-      </MemoryRouter>,
-    );
-    const grip = screen.getByRole("button", { name: /^Pindahkan Benih/ });
-
-    fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
-    expect(view.container.querySelector('[data-widget="seed"]')).toHaveAttribute("data-dragging");
-    act(() => {
-      window.dispatchEvent(pointer("pointercancel", {}));
-    });
-    expect(view.container.querySelector('[data-widget="seed"]')).not.toHaveAttribute("data-dragging");
-
-    fireEvent.pointerDown(grip, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
-    const added = add.mock.calls.filter(([type]) => ["pointermove", "pointerup", "pointercancel", "blur"].includes(String(type))).map(([type, fn]) => [type, fn]);
-    view.unmount();
-    for (const [type, fn] of added) expect(remove).toHaveBeenCalledWith(type, fn);
-    add.mockRestore();
-    remove.mockRestore();
   });
 });

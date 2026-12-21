@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { batteryTone, gpsTone, seedRatio } from "../src/pages/overview/overviewText";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { useDroneStore } from "../src/store/droneStore";
-import { DEFAULT_LAYOUT, useOverviewWidgets } from "../src/store/overviewWidgetsStore";
+import { useSettingsStore } from "../src/store/settingsStore";
 import type { DroneStatus } from "../src/types";
 
 // Leaflet butuh ResizeObserver dan SVG renderer yang tidak ada di jsdom; peta asli dicek di browser.
@@ -41,10 +41,8 @@ const status = {
 
 beforeEach(() => {
   useDroneStore.setState({ status: null, stale: false, error: null, client: null, backendOnline: false, connecting: false, lastStatusAt: 0, preflightDone: true });
-  useOverviewWidgets.setState({ layout: DEFAULT_LAYOUT.map((slot) => ({ ...slot })) });
+  useSettingsStore.setState({ overviewExtras: [] });
 });
-
-const showAll = () => useOverviewWidgets.setState({ layout: DEFAULT_LAYOUT.map((slot) => ({ ...slot, visible: true })) });
 
 describe("teks overview", () => {
   it("tanpa telemetri tidak mengarang status", () => {
@@ -73,13 +71,32 @@ describe("interaksi overview", () => {
     );
   };
 
-  it("peta dan drone 3D adalah widget di grid yang sama, tanpa panggung peta atau bottom sheet", () => {
+  it("susunan tetap: peta latar zona atas, enam kartu di atasnya, motor di zona bawah", () => {
     const { container } = renderLive();
-    const widgets = [...container.querySelectorAll(".ov-grid > [data-widget]")].map((node) => node.getAttribute("data-widget"));
-    expect(widgets).toEqual(["drone", "map", "flight", "system", "seed", "power", "attitude", "motors", "drops", "weather"]);
-    expect(container.querySelector('[data-widget="map"] [data-testid="map"]')).not.toBeNull();
-    expect(container.querySelector('[data-widget="drone"] .ov-model')).not.toBeNull();
-    expect(container.querySelector(".ov-sheet, .ov-scene")).toBeNull();
+    const hero = container.querySelector(".ov-hero")!;
+    expect(hero.querySelector('.ov-hero__map [data-testid="map"]')).not.toBeNull();
+    const cards = [...hero.querySelectorAll(".ov-hero__layer [data-card]")].map((node) => node.getAttribute("data-card"));
+    expect(cards).toEqual(["headline", "flight", "drone", "system", "power", "seed"]);
+    expect(hero.querySelector('[data-card="drone"] .ov-model')).not.toBeNull();
+    expect(container.querySelectorAll(".ov-band .ov-motor")).toHaveLength(4);
+    // Dibatasi: cuaca, riwayat drop, attitude rinci, dan pengaturan widget tidak lagi di Overview.
+    expect(screen.queryByText("Cuaca")).not.toBeInTheDocument();
+    expect(screen.queryByText("Drop terakhir")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Attitude IMU" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Atur widget" })).not.toBeInTheDocument();
+  });
+
+  it("widget tambahan dari Pengaturan: paling banyak dua, id asing dari localStorage diabaikan", () => {
+    const { setOverviewExtra } = useSettingsStore.getState();
+    setOverviewExtra("attitude", true);
+    setOverviewExtra("drops", true);
+    setOverviewExtra("weather", true);
+    expect(useSettingsStore.getState().overviewExtras).toEqual(["attitude", "drops"]);
+    useSettingsStore.setState({ overviewExtras: ["bogus", "attitude", "drops", "weather"] });
+    const { container } = renderLive();
+    const band = container.querySelector(".ov-band")!;
+    expect([...band.querySelectorAll("[data-card]")].map((node) => node.getAttribute("data-card"))).toEqual(["motors", "attitude", "drops"]);
+    expect(band).toHaveAttribute("data-extras", "2");
   });
 
   it("drop dari overview dengan menahan tombol, perintah ke hardware dimock", async () => {
@@ -102,8 +119,7 @@ describe("interaksi overview", () => {
 });
 
 describe("halaman overview", () => {
-  it("menampilkan semua data utama dari telemetri", () => {
-    showAll();
+  it("menampilkan data utama dari telemetri", () => {
     useDroneStore.setState({ status, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
     const { container } = render(
       <MemoryRouter>
@@ -111,45 +127,30 @@ describe("halaman overview", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
-    // Mode terbang hanya di Status sistem (selalu tampil), tidak diulang di kepala halaman.
-    expect(container.querySelector(".ov-head")!.textContent).not.toMatch(/AUTO/);
-    expect(within(container.querySelector('[data-widget="system"]') as HTMLElement).getByText("AUTO")).toBeInTheDocument();
-    for (const label of ["Telemetri terbang", "Ketinggian", "Kecepatan", "Heading", "Status GPS", "Output motor", "Benih dan drop", "Baterai dan daya", "Status sistem", "Drone 3D", "Peta live"]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-    }
-    const strip = within(screen.getByRole("region", { name: "Ringkasan drone" }));
-    for (const value of ["3D fix", "14 satelit", "75", "Sisa 18 mnt", "12.4"]) expect(strip.getByText(value)).toBeInTheDocument();
-    expect(strip.getByRole("status", { name: "Kondisi keseluruhan drone" })).toBeInTheDocument();
+    const card = (id: string) => within(container.querySelector(`[data-card="${id}"]`) as HTMLElement);
+    expect(card("headline").getByText("Mode AUTO")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Kondisi keseluruhan drone" })).toBeInTheDocument();
+    expect(card("flight").getByText("12.4")).toBeInTheDocument();
+    expect(card("flight").getByText("Kecepatan")).toBeInTheDocument();
+    expect(card("power").getByText("75")).toBeInTheDocument();
+    expect(card("power").getByText("18 mnt")).toBeInTheDocument();
+    expect(card("seed").getByText("28")).toBeInTheDocument();
     // Normal: kartu tanpa kalimat penjelasan, statusnya hanya untuk pembaca layar.
     expect(screen.getByText("Benih cukup")).toHaveClass("av-sr-only");
-    expect(screen.queryByText(/Muatan cukup/)).not.toBeInTheDocument();
-    expect(screen.getByText("28")).toBeInTheDocument();
-    expect(screen.getAllByText("Tegangan").map((label) => label.nextElementSibling!.textContent)).toEqual(["15.8 V", "15.8 V"]);
-    expect(screen.getByText("18 mnt")).toBeInTheDocument();
-    const attitude = screen.getByRole("region", { name: "Attitude IMU" });
-    expect(within(attitude).getByText("2.5°")).toBeInTheDocument();
-    expect(within(attitude).getByText("-1.2°")).toBeInTheDocument();
+    expect(within(container.querySelector(".ov-band") as HTMLElement).getByText(/^PWM 1\D?500 µs$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tahan untuk drop" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /detail/i })).not.toBeInTheDocument();
   });
 
-  it("offline: tanpa angka palsu; keadaan kosong kecil di widget, bukan blok besar di kepala", () => {
-    showAll();
+  it("offline: tanpa angka palsu; keadaan kosong kecil di kartu", () => {
     const { container } = render(
       <MemoryRouter>
         <DashboardPage />
       </MemoryRouter>,
     );
     expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
-    // Alasan kecil di bawah tombol drop tetap ada; paragraf ringkasan misi lama tidak.
-    expect(container.querySelector(".ov-head")!.textContent).not.toMatch(/Belum ada telemetri dari drone/);
-    expect(within(container.querySelector('[data-widget="drone"]') as HTMLElement).getByText("Tidak ada telemetri")).toBeInTheDocument();
-    expect(within(container.querySelector('[data-widget="map"]') as HTMLElement).getByText(/GPS drone belum tersedia/)).toBeInTheDocument();
+    expect(within(container.querySelector('[data-card="drone"]') as HTMLElement).getByText("Tidak ada telemetri")).toBeInTheDocument();
+    expect(within(container.querySelector(".ov-hero__map") as HTMLElement).getByText("GPS drone belum tersedia")).toBeInTheDocument();
     expect(screen.getByText("Belum ada data motor.")).toBeInTheDocument();
-    // Kartu KPI menyebut datanya belum ada, bukan nol.
-    const strip = within(screen.getByRole("region", { name: "Ringkasan drone" }));
-    expect(strip.getByText("Tidak diketahui")).toBeInTheDocument();
-    expect(strip.getAllByText("Belum ada data")).toHaveLength(2);
     expect(screen.queryByText("0%")).not.toBeInTheDocument();
     expect(screen.queryByText(/DISARMED/)).not.toBeInTheDocument();
   });

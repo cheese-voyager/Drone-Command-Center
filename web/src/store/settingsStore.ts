@@ -4,6 +4,9 @@ import { createJSONStorage, persist } from "zustand/middleware";
 /** Host yang sama dengan halaman ini, supaya HP di jaringan yang sama tidak mencari backend di "localhost"-nya sendiri. */
 export const DEFAULT_API_URL = `http://${window.location.hostname}:8000`;
 
+/** Batas widget tambahan supaya Overview tetap muat satu layar laptop. */
+export const OVERVIEW_EXTRA_MAX = 2;
+
 interface SettingsState {
   apiUrl: string;
   username: string;
@@ -15,10 +18,9 @@ interface SettingsState {
   theme: "dark" | "light";
   /** Mode data simulasi. Tidak dipersist: setiap muat ulang kembali ke drone nyata, sama seperti Mobile. */
   dummyMode: boolean;
-  /** Id widget Overview yang disembunyikan. Disimpan sebagai daftar sembunyi agar widget baru tampil bawaan. */
-  overviewHidden: string[];
-  setOverviewWidget: (id: string, visible: boolean) => void;
-  setOverviewHidden: (ids: string[]) => void;
+  /** Widget tambahan di zona bawah Overview, paling banyak OVERVIEW_EXTRA_MAX, urut sesuai urutan dipilih. */
+  overviewExtras: string[];
+  setOverviewExtra: (id: string, on: boolean) => void;
   setApiUrl: (apiUrl: string) => void;
   setUsername: (username: string) => void;
   setPassword: (password: string) => void;
@@ -42,13 +44,12 @@ export const useSettingsStore = create<SettingsState>()(
       weatherLon: "",
       theme: "dark",
       dummyMode: false,
-      overviewHidden: [],
-      setOverviewWidget: (id, visible) =>
+      overviewExtras: [],
+      setOverviewExtra: (id, on) =>
         set((state) => {
-          const rest = state.overviewHidden.filter((item) => item !== id);
-          return { overviewHidden: visible ? rest : [...rest, id] };
+          const rest = state.overviewExtras.filter((item) => item !== id);
+          return { overviewExtras: on && rest.length < OVERVIEW_EXTRA_MAX ? [...rest, id] : rest };
         }),
-      setOverviewHidden: (overviewHidden) => set({ overviewHidden }),
       setApiUrl: (apiUrl) => set({ apiUrl }),
       setUsername: (username) => set({ username }),
       setPassword: (password) => set({ password }),

@@ -1,6 +1,5 @@
 /* ==========================================================================
-   Overview (Tahap 12): dashboard widget.
-   Isi halaman: judul dan aksi, empat kartu KPI, lalu grid widget. Peta dan drone 3D adalah widget biasa.
+   Overview: susunan tetap. Zona atas = peta latar dengan kartu melayang di atasnya; zona bawah = output motor.
    ========================================================================== */
 
 /* Scrollbar halaman disembunyikan; roda, sentuh, dan keyboard tetap menggulir. */
@@ -45,62 +44,13 @@
   background: var(--av-danger-soft);
   color: var(--av-danger-text);
 }
-
-/* Bilah mode atur: menempel di atas area gulir supaya Selesai selalu terjangkau. */
-.av-app .ov-editbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--av-sp-2) var(--av-sp-3);
-  padding: var(--av-sp-2) var(--av-sp-2) var(--av-sp-2) var(--av-sp-4);
-  border: 1px solid var(--av-line-strong);
-  border-radius: var(--av-r-md);
-  background: var(--av-surface-raised);
-  /* Elevasi 1: isi grid bergulir di bawah bilah ini. */
-  box-shadow: var(--av-shadow-1);
-}
-
-.av-app .ov-editbar p {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-
-/* ---------- Grid widget ----------
-   12 kolom: kecil 3, sedang 4, lebar 12; drone 5 (42%) dan peta 7 (58%).
-   Lebar akhir dihitung rowSpans.ts, jadi tidak ada lubang saat widget disembunyikan.
-   Urutan DOM = urutan visual agar Tab tetap logis. */
-.av-app .ov-grid {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--av-gap);
-}
-
-.av-app .ov-w {
-  display: flex;
-  grid-column: span var(--ov-span, 12);
-  flex-direction: column;
-  min-width: 0;
-  container-type: inline-size;
-}
-
-.av-app .ov-w__body {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr);
-}
-
 /* Isi data mengisi sisa tinggi kartu, jadi tidak ada ruang kosong di bawah angka. */
 .av-app .ov-block:not(.ov-media) {
   display: flex;
   flex-direction: column;
 }
 
-.av-app .ov-block > :is(.av-metrics, .av-list, .ov-drops, .ov-attitude__body) {
+.av-app .ov-block > :is(.av-metrics, .av-list) {
   flex: 1 0 auto;
 }
 
@@ -565,6 +515,166 @@
   }
 }
 
+/* ---------- Angka utama kartu ---------- */
+.av-app .ov-figure {
+  margin: 0;
+  font: 600 clamp(28px, 2.6vw, 36px) / 1.1 var(--av-font-display);
+  color: var(--av-text);
+}
+
+.av-app .ov-figure__unit {
+  margin-left: 4px;
+  font: 500 var(--av-fs-body) / 1 var(--av-font-body);
+  color: var(--av-text-2);
+}
+
+/* ---------- Zona atas: peta latar, kartu melayang ----------
+   Dua kolom kartu: kiri kondisi, penerbangan, Drone 3D; kanan status sistem, baterai, benih.
+   Kolom tengah dibiarkan kosong supaya posisi drone di peta tetap terlihat. */
+.av-app .ov-hero {
+  --ov-side: clamp(240px, 22%, 300px);
+  --ov-pad: var(--av-sp-3);
+  /* Kartu di atas peta sedikit lebih rapat dari kartu halaman biasa. */
+  --av-card-pad: 12px;
+  --av-card-gap: 8px;
+  position: relative;
+  display: grid;
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid var(--av-line);
+  border-radius: var(--av-r-lg);
+  background: var(--av-surface-sunken);
+}
+
+.av-app .ov-hero__map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Kontrol Leaflet (zoom, atribusi) bergeser ke kolom tengah, tidak tertutup kartu. */
+.av-app .ov-hero .leaflet-top.leaflet-left,
+.av-app .ov-hero .ov-media__note {
+  left: calc(var(--ov-side) + var(--ov-pad) * 2);
+}
+
+.av-app .ov-hero .leaflet-bottom.leaflet-right {
+  right: calc(var(--ov-side) + var(--ov-pad) * 2);
+}
+
+/* Di atas panel dan kontrol Leaflet (z-index sampai 1000). Lapisan tembus pointer, kartunya tidak. */
+.av-app .ov-hero__layer {
+  position: relative;
+  z-index: 1001;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--av-gap);
+  min-height: 0;
+  padding: var(--ov-pad);
+  pointer-events: none;
+}
+
+.av-app .ov-hero__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--av-sp-2);
+  width: var(--ov-side);
+  min-height: 0;
+}
+
+.av-app .ov-hero__col > * {
+  flex: none;
+  pointer-events: auto;
+  /* Elevasi 1: kartu benar-benar melayang di atas peta. */
+  box-shadow: var(--av-shadow-1);
+}
+
+.av-app .ov-headline {
+  gap: var(--av-sp-1);
+}
+
+.av-app .ov-headline p {
+  margin: 0;
+}
+
+.av-app .ov-headline__text {
+  font: 700 clamp(18px, 1.5vw, 22px) / 1.2 var(--av-font-display);
+  color: var(--av-text);
+}
+
+.av-app .ov-headline[data-tone="warn"] .ov-headline__text { color: var(--av-warn-text); }
+.av-app .ov-headline[data-tone="danger"] .ov-headline__text { color: var(--av-danger-text); }
+
+.av-app .ov-headline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--av-sp-1) var(--av-sp-3);
+}
+
+.av-app .ov-hero .ov-figure {
+  font-size: clamp(24px, 2vw, 30px);
+}
+
+/* Drone 3D mengisi sisa tinggi kolom kiri. */
+.av-app .ov-hero__col > .ov-drone {
+  flex: 1 1 auto;
+  min-height: 170px;
+}
+
+.av-app .ov-drone .ov-media__frame {
+  min-height: 0;
+}
+
+/* Inspeksi butuh ruang: kartu Drone 3D membesar menutupi seluruh zona atas, peta tetap di bawahnya.
+   Kolom kiri bukan acuan posisi, jadi acuannya lapisan kartu. */
+.av-app .ov-hero .ov-drone:has(.ov-model[data-scene="inspect"]) {
+  position: absolute;
+  inset: var(--ov-pad);
+  z-index: 2;
+  min-height: 0;
+}
+
+.av-app .ov-hero .ov-model[data-scene="inspect"] {
+  min-height: 0;
+}
+
+/* ---------- Zona bawah: output motor dan widget tambahan ---------- */
+.av-app .ov-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--av-gap);
+  --av-card-pad: 12px;
+  --av-card-gap: 8px;
+}
+
+.av-app .ov-band[data-extras="1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.av-app .ov-band[data-extras="2"] { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
+
+.av-app .ov-motors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--av-sp-2) var(--av-sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.av-app .ov-motor {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.av-app .ov-motor__id {
+  color: var(--av-text-2);
+  font-size: var(--av-fs-caption);
+  font-weight: 600;
+}
+
+.av-app .ov-band .ov-figure {
+  font-size: 24px;
+}
+
 /* ---------- Drop terakhir: garis waktu ---------- */
 .av-app .ov-drops {
   display: grid;
@@ -637,36 +747,6 @@
 .av-app .ov-drops__time {
   font: 600 var(--av-metric-fs) / 1.2 var(--av-font-display);
 }
-
-/* ---------- Motor ---------- */
-.av-app .ov-motors {
-  --av-cols: repeat(2, minmax(0, 1fr));
-}
-
-.av-app .ov-motors[data-size="l"] {
-  --av-cols: repeat(4, minmax(0, 1fr));
-}
-
-.av-app .ov-motors > li {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 5px var(--av-sp-2);
-  padding-right: var(--av-card-pad);
-}
-
-.av-app .ov-motors > li > .av-meter {
-  grid-column: 1 / -1;
-}
-
-.av-app .ov-motors__id {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.av-app .ov-motors__pct {
-  font: 600 var(--av-metric-fs) / 1.2 var(--av-font-display);
-}
-
 /* ---------- Attitude: cakrawala buatan di kiri, angka di kanan ---------- */
 .av-app .ov-attitude__body {
   display: grid;
@@ -704,285 +784,87 @@
   stroke-linejoin: round;
 }
 
-.av-app .ov-rows dt {
-  font-size: var(--av-fs-caption);
-  color: var(--av-text-2);
-}
-
-.av-app .ov-rows dd {
-  margin: 0;
-  font-weight: 600;
-}
-
-/* Pasangan label dan angka: dua kolom, tiga bila kartunya lebar. */
-.av-app .ov-rows {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: var(--av-sp-3) var(--av-sp-4);
-  margin: 0;
-}
-
-/* Kartu yang sangat sempit (ponsel kecil, mode atur): dua kolom. */
-@container (max-width: 260px) {
-  .av-app .ov-w .av-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Cuaca selebar halaman: kondisi, angka, dan penilaian sebaris; prakiraan berikutnya satu baris di bawahnya. */
-@container (min-width: 900px) {
-  .av-app .ov-weather .av-wx:not(.av-wx--compact) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--av-sp-2) var(--av-sp-6);
-  }
-
-  .av-app .ov-weather .av-wx:not(.av-wx--compact) > :is(.av-wx__slots, .av-caption) {
-    grid-column: 1 / -1;
-  }
-
-  .av-app .ov-weather .av-wx__slots {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    padding-top: var(--av-sp-2);
-  }
-
-  .av-app .ov-weather .av-wx__slots li {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--av-sp-2);
-  }
-
-  .av-app .ov-weather .av-wx:not(.av-wx--compact) .av-wx__temp .av-num {
-    font-size: 28px;
-  }
-}
-
-/* ---------- Mode atur widget ---------- */
-/* Tanpa goyang ala iOS (MOTION 1): mode atur ditandai baris alat dan isi yang diredam. */
-.av-app .ov-grid[data-editing] .ov-w {
-  padding: var(--av-sp-2) var(--av-sp-3) var(--av-sp-3);
-  border: 1px dashed var(--av-line-strong);
-  border-radius: var(--av-r-md);
-  background: var(--av-surface);
-}
-
-.av-app .ov-grid[data-editing] .ov-w__body {
-  opacity: 0.55;
-  pointer-events: none;
-  user-select: none;
-}
-
-/* Item yang diangkat: tepi solid forest (warna aksi utama, bukan oranye yang dipesan untuk drone)
-   dan elevasi 2 karena item benar-benar melayang di atas widget lain selama diseret. */
-.av-app .ov-w[data-dragging] {
-  position: relative;
-  z-index: 2;
-  border-style: solid;
-  border-color: var(--av-primary);
-  box-shadow: var(--av-shadow-2);
-}
-
-.av-app .ov-w__tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  /* Di kolom sempit tombol yang turun baris tetap di sisi kanan, sejajar kontrol lain. */
-  justify-content: flex-end;
-  gap: var(--av-sp-2);
-  margin-bottom: var(--av-sp-3);
-}
-
-.av-app .ov-w__grip {
-  display: inline-grid;
-  place-items: center;
-  width: var(--av-control-h);
-  height: var(--av-control-h);
-  padding: 0;
-  border: 1px solid var(--av-line-strong);
-  border-radius: var(--av-r-md);
-  background: var(--av-surface-raised);
-  color: var(--av-text-2);
-  cursor: grab;
-  /* Seret dari pegangan tidak boleh memicu gulir atau zoom halaman di layar sentuh. */
-  touch-action: none;
-}
-
-.av-app .ov-w__grip:hover {
-  color: var(--av-text);
-  background: var(--av-hover-wash);
-}
-
-.av-app .ov-w[data-dragging] .ov-w__grip {
-  cursor: grabbing;
-  color: var(--av-text);
-}
-
-.av-app .ov-w__name {
-  margin-right: auto;
-  font-weight: 600;
-}
-
-.av-app .ov-w__sizes {
-  display: inline-flex;
-  overflow: hidden;
-  border: 1px solid var(--av-line-strong);
-  border-radius: var(--av-r-md);
-}
-
-.av-app .ov-w__sizes button {
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0 var(--av-sp-2);
-  border: 0;
-  background: transparent;
-  color: var(--av-text-2);
-  font: 600 var(--av-fs-caption) / 1 var(--av-font-body);
-  cursor: pointer;
-}
-
-.av-app .ov-w__sizes button + button {
-  border-left: 1px solid var(--av-line-strong);
-}
-
-.av-app .ov-w__sizes button:hover {
-  background: var(--av-hover-wash);
-}
-
-.av-app .ov-w__sizes button[aria-pressed="true"] {
-  background: var(--av-primary);
-  color: var(--av-on-primary);
-}
-
-.av-app .ov-w__lock {
-  padding: 0 var(--av-sp-2);
-}
-
-@media (pointer: coarse) {
-  .av-app .ov-w__sizes button {
-    min-width: 44px;
-    min-height: 44px;
-  }
-}
-
-.av-app .ov-tray {
-  display: grid;
-  gap: var(--av-sp-3);
-  margin-top: var(--av-sp-7);
-  padding-top: var(--av-sp-4);
-  border-top: 1px solid var(--av-line);
-}
-
-.av-app .ov-tray h2,
-.av-app .ov-tray p {
-  margin: 0;
-}
-
-.av-app .ov-tray ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--av-sp-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.av-app .ov-tray li {
-  display: flex;
-  align-items: center;
-  gap: var(--av-sp-3);
-  padding: var(--av-sp-1) var(--av-sp-1) var(--av-sp-1) var(--av-sp-3);
-  border: 1px dashed var(--av-line-strong);
-  border-radius: var(--av-r-md);
-}
-
-/* ---------- Tablet: media tetap berdampingan selama muat, kartu data dua kolom ---------- */
-@media (max-width: 1150px) {
-  .av-app .ov-w { grid-column: span var(--ov-span-tablet, 12); }
-}
-
-@media (max-width: 900px) {
-  .av-app .ov-w:is([data-widget="drone"], [data-widget="map"]) { grid-column: 1 / -1; }
-}
-
-@media (max-width: 760px) {
-  .av-app .ov-w { grid-column: 1 / -1; }
-
-  .av-app .ov-actions .av-guarded {
-    flex: 1 1 100%;
-    flex-direction: row;
-    justify-content: flex-start;
-  }
-
-  .av-app .ov-motors[data-size="l"] {
-    --av-cols: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ---------- Mode satu layar ----------
-   Visual utama selalu 300 sampai 340 px, kartu data setinggi isinya. Bila layar lebih tinggi dari isi,
-   sisanya dibagi rata ke semua baris; bila lebih pendek, halaman (bukan kartu) yang menggulir. */
-@media (min-width: 1151px) and (min-height: 600px) {
+/* ---------- Satu layar di laptop: zona atas mengisi sisa tinggi, halaman tidak digulir ---------- */
+@media (min-width: 901px) and (min-height: 600px) {
   .av-app .av-main > .ov {
     display: flex;
     flex-direction: column;
   }
 
-  .av-app .ov-grid {
-    flex: 1 0 auto;
-  }
-
-  .av-app .ov-w:is([data-widget="drone"], [data-widget="map"]) {
-    min-height: clamp(300px, 42dvh, 340px);
-  }
-
-  .av-app .ov-media__frame {
-    min-height: 0;
-  }
-
-  /* Status panjang turun baris di dalam kepala kartu, bukan menambah baris kepala. */
-  .av-app .ov-block:not(.ov-media) .av-card__head {
-    flex-wrap: nowrap;
-  }
-
-  .av-app .ov-block:not(.ov-media) .av-card__titles {
-    flex-shrink: 0;
-  }
-
-  .av-app .ov-block:not(.ov-media) .av-card__head .av-status {
-    line-height: 1.2;
-    white-space: normal;
-  }
-
-  .av-app .ov-block > .av-progress {
-    padding-block: 2px;
-  }
-
-  /* Inspeksi butuh ruang untuk toolbar, panel komponen, dan model: kartunya menutupi grid selama inspeksi,
-     sementara KPI, peringatan, dan Stop darurat tetap terlihat. */
-  .av-app .ov-grid:has(.ov-model[data-scene="inspect"]) {
-    /* Setinggi sisa layar di bawah KPI, supaya model dan panelnya terlihat utuh tanpa menggulir. */
-    flex: none;
-    height: max(420px, 100dvh - 224px);
-    overflow: hidden;
-  }
-
-  .av-app .ov-w:has(.ov-model[data-scene="inspect"]) {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    /* Tanpa ini, kotak acuannya hanya kolom milik drone, bukan seluruh grid. */
-    grid-column: auto;
-  }
-
-  .av-app .ov-model[data-scene="inspect"] {
-    min-height: 0;
+  .av-app .ov-hero {
+    flex: 1 1 0;
+    min-height: 400px;
   }
 }
 
-@media (min-width: 1151px) and (min-height: 600px) and (max-height: 979px) {
-  .av-app .ov-block > .ov-drops {
-    margin-block: calc(var(--av-card-gap) * -0.5);
+/* ---------- Tablet dan seluler: peta di atas, kartu bertumpuk di bawahnya ---------- */
+@media (max-width: 900px) {
+  .av-app .ov-hero {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+
+  .av-app .ov-hero__map {
+    position: relative;
+    height: clamp(240px, 40dvh, 340px);
+    overflow: hidden;
+    border: 1px solid var(--av-line);
+    border-radius: var(--av-r-lg);
+  }
+
+  .av-app .ov-hero .leaflet-top.leaflet-left {
+    left: 0;
+  }
+
+  .av-app .ov-hero .ov-media__note {
+    left: var(--av-sp-3);
+  }
+
+  .av-app .ov-hero .leaflet-bottom.leaflet-right {
+    right: 0;
+  }
+
+  .av-app .ov-hero__layer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: var(--av-gap);
+    padding: 0;
+  }
+
+  .av-app .ov-hero__col {
+    width: auto;
+  }
+
+  .av-app .ov-hero__col > * {
+    box-shadow: none;
+  }
+
+  .av-app .ov-hero .ov-drone:has(.ov-model[data-scene="inspect"]) {
+    inset: 0;
+    min-height: 520px;
+  }
+
+  .av-app .ov-band,
+  .av-app .ov-band[data-extras] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .av-app .ov-hero__layer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .av-app .ov-motors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .av-app .ov-actions .av-guarded {
+    flex: 1 1 100%;
+    flex-direction: row;
+    justify-content: flex-start;
   }
 }
