@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { preflightChecks, preflightPassed } from "../src/components/preflight/checks";
 import type { LinkSnapshot } from "../src/components/layout/linkHealth";
-import { PreflightPage } from "../src/pages/PreflightPage";
+import { PreflightPanel } from "../src/components/preflight/PreflightPanel";
 import { useDroneStore } from "../src/store/droneStore";
 import type { DroneStatus } from "../src/types";
 
@@ -48,9 +48,9 @@ describe("halaman preflight", () => {
   });
   const renderPage = () =>
     render(
-      <MemoryRouter initialEntries={["/preflight"]}>
+      <MemoryRouter initialEntries={["/flights"]}>
         <Routes>
-          <Route path="/preflight" element={<PreflightPage />} />
+          <Route path="/flights" element={<PreflightPanel />} />
           <Route path="/dashboard" element={<p>Isi Overview</p>} />
         </Routes>
       </MemoryRouter>,

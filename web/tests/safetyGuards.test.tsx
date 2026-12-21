@@ -53,7 +53,7 @@ describe("B5: drop dinonaktifkan saat Pixhawk terputus atau kesiapan tidak diket
     useDroneStore.setState({ status: ready, preflightDone: false });
     render(<DropButton />, { wrapper: MemoryRouter });
     expect(screen.getByRole("button", { name: "Tahan untuk drop" })).toBeDisabled();
-    expect(screen.getByRole("link", { name: "Buka preflight" })).toHaveAttribute("href", "/preflight");
+    expect(screen.getByRole("link", { name: "Buka preflight" })).toHaveAttribute("href", "/flights");
   });
 });
 

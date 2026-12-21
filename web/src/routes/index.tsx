@@ -8,7 +8,6 @@ import { FlightHistoryPage } from "../pages/FlightHistoryPage";
 import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { MapPage } from "../pages/MapPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
-import { PreflightPage } from "../pages/PreflightPage";
 import { SeedPage } from "../pages/SeedPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { ThrusterTestPage } from "../pages/ThrusterTestPage";
@@ -31,7 +30,8 @@ export const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     children: [
-      { path: "preflight", element: <PreflightPage /> },
+      // Preflight kini bagian dari Flight Data; tautan landing dan bookmark lama tetap jalan.
+      { path: "preflight", element: <Navigate to="/flights" replace /> },
       { path: "dashboard", element: <DashboardPage /> },
       { path: "map", element: <MapPage /> },
       { path: "drop", element: <DropControlPage /> },

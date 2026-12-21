@@ -11,6 +11,7 @@ import { Kpi } from "../components/av/Kpi";
 import { Insight } from "../components/av/Insight";
 import { MetricGrid } from "../components/av/MetricGrid";
 import { StatusIndicator } from "../components/av/StatusIndicator";
+import { PreflightPanel } from "../components/preflight/PreflightPanel";
 import { useFlightLogStore } from "../store/flightLogStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { interpretSession } from "../utils/interpret";
@@ -55,9 +56,12 @@ export function FlightHistoryPage() {
 
   return (
     <div className="av-page fh">
+      <h1 className="av-heading">Flight Data</h1>
+      <PreflightPanel />
+
       <header className="av-pagehead">
         <div className="av-pagehead__title">
-          <h1 className="av-heading">Riwayat terbang</h1>
+          <h2 className="av-title">Riwayat terbang</h2>
           {dummyMode ? <span className="av-caption">Penerbangan nyata saja. Simulasi tidak dicatat.</span> : null}
         </div>
         <div className="av-pagehead__actions">

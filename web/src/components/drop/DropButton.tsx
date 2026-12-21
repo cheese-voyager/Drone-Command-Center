@@ -99,7 +99,7 @@ export function DropButton({ onCommand }: { onCommand?: (event: DropCommandEvent
       </button>
       <span id={hintId} className={blockReason ? "av-guarded__reason" : "av-caption"}>
         {blockReason ?? "Tahan 1,5 detik, lepas untuk batal."}
-        {blockReason === PREFLIGHT_PENDING ? <> <Link to="/preflight">Buka preflight</Link></> : null}
+        {blockReason === PREFLIGHT_PENDING ? <> <Link to="/flights">Buka preflight</Link></> : null}
       </span>
     </span>
   );

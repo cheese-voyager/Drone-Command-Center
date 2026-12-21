@@ -2,6 +2,20 @@
   margin: 0;
 }
 
+.av-app section.pf {
+  display: grid;
+  gap: var(--av-gap);
+}
+
+/* Preflight selesai: satu baris di atas riwayat terbang. */
+.av-app section.pf-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+}
+
 .av-app .pf-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
