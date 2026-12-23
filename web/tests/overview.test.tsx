@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { batteryTone, gpsTone, seedRatio } from "../src/pages/overview/overviewText";
 import { DashboardPage } from "../src/pages/DashboardPage";
 import { useDroneStore } from "../src/store/droneStore";
-import { useSettingsStore } from "../src/store/settingsStore";
+import { OVERVIEW_CARDS_DEFAULT, useSettingsStore } from "../src/store/settingsStore";
 import type { DroneStatus } from "../src/types";
 
 // Leaflet butuh ResizeObserver dan SVG renderer yang tidak ada di jsdom; peta asli dicek di browser.
@@ -41,7 +41,7 @@ const status = {
 
 beforeEach(() => {
   useDroneStore.setState({ status: null, stale: false, error: null, client: null, backendOnline: false, connecting: false, lastStatusAt: 0, preflightDone: true });
-  useSettingsStore.setState({ overviewExtras: [] });
+  useSettingsStore.setState({ overviewCards: OVERVIEW_CARDS_DEFAULT });
 });
 
 describe("teks overview", () => {
@@ -71,32 +71,37 @@ describe("interaksi overview", () => {
     );
   };
 
-  it("susunan tetap: peta latar zona atas, enam kartu di atasnya, motor di zona bawah", () => {
+  it("susunan bawaan: peta latar zona atas, tiga kartu per kolom di atasnya, motor di zona bawah", () => {
     const { container } = renderLive();
     const hero = container.querySelector(".ov-hero")!;
     expect(hero.querySelector('.ov-hero__map [data-testid="map"]')).not.toBeNull();
-    const cards = [...hero.querySelectorAll(".ov-hero__layer [data-card]")].map((node) => node.getAttribute("data-card"));
-    expect(cards).toEqual(["headline", "flight", "drone", "system", "power", "seed"]);
+    const cols = [...hero.querySelectorAll(".ov-hero__col")].map((col) => [...col.querySelectorAll(":scope > [data-card]")].map((node) => node.getAttribute("data-card")));
+    expect(cols).toEqual([
+      ["flight", "drone", "weather"],
+      ["power", "seed", "drops"],
+    ]);
     expect(hero.querySelector('[data-card="drone"] .ov-model')).not.toBeNull();
     expect(container.querySelectorAll(".ov-band .ov-motor")).toHaveLength(4);
-    // Dibatasi: cuaca, riwayat drop, attitude rinci, dan pengaturan widget tidak lagi di Overview.
-    expect(screen.queryByText("Cuaca")).not.toBeInTheDocument();
-    expect(screen.queryByText("Drop terakhir")).not.toBeInTheDocument();
+    // Bawaan: status sistem dan attitude tidak tampil sampai dipilih di Pengaturan; kartu kondisi keseluruhan sudah dihapus.
+    expect(hero.querySelector('[data-card="system"]')).toBeNull();
     expect(screen.queryByRole("region", { name: "Attitude IMU" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Atur widget" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Semua sistem normal")).not.toBeInTheDocument();
   });
 
-  it("widget tambahan dari Pengaturan: paling banyak dua, id asing dari localStorage diabaikan", () => {
-    const { setOverviewExtra } = useSettingsStore.getState();
-    setOverviewExtra("attitude", true);
-    setOverviewExtra("drops", true);
-    setOverviewExtra("weather", true);
-    expect(useSettingsStore.getState().overviewExtras).toEqual(["attitude", "drops"]);
-    useSettingsStore.setState({ overviewExtras: ["bogus", "attitude", "drops", "weather"] });
+  it("kartu di atas peta dipilih di Pengaturan: urut sesuai dicentang, dibatasi enam, id asing diabaikan, motor tetap di bawah", () => {
+    useSettingsStore.setState({ overviewCards: [] });
+    const { setOverviewCard } = useSettingsStore.getState();
+    for (const id of ["weather", "drops", "attitude", "flight", "drone", "system", "power"]) setOverviewCard(id, true);
+    expect(useSettingsStore.getState().overviewCards).toEqual(["weather", "drops", "attitude", "flight", "drone", "system"]);
+    setOverviewCard("drops", false);
+    useSettingsStore.setState({ overviewCards: ["bogus", "headline", ...useSettingsStore.getState().overviewCards] });
     const { container } = renderLive();
-    const band = container.querySelector(".ov-band")!;
-    expect([...band.querySelectorAll("[data-card]")].map((node) => node.getAttribute("data-card"))).toEqual(["motors", "attitude", "drops"]);
-    expect(band).toHaveAttribute("data-extras", "2");
+    const cols = [...container.querySelectorAll(".ov-hero__col")].map((col) => [...col.querySelectorAll(":scope > [data-card]")].map((node) => node.getAttribute("data-card")));
+    expect(cols).toEqual([
+      ["weather", "attitude", "flight"],
+      ["drone", "system"],
+    ]);
+    expect([...container.querySelectorAll(".ov-band [data-card]")].map((node) => node.getAttribute("data-card"))).toEqual(["motors"]);
   });
 
   it("drop dari overview dengan menahan tombol, perintah ke hardware dimock", async () => {
@@ -128,8 +133,6 @@ describe("halaman overview", () => {
     );
     expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
     const card = (id: string) => within(container.querySelector(`[data-card="${id}"]`) as HTMLElement);
-    expect(card("headline").getByText("Mode AUTO")).toBeInTheDocument();
-    expect(screen.getByRole("status", { name: "Kondisi keseluruhan drone" })).toBeInTheDocument();
     expect(card("flight").getByText("12.4")).toBeInTheDocument();
     expect(card("flight").getByText("Kecepatan")).toBeInTheDocument();
     expect(card("power").getByText("75")).toBeInTheDocument();

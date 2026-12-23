@@ -4,8 +4,10 @@ import { createJSONStorage, persist } from "zustand/middleware";
 /** Host yang sama dengan halaman ini, supaya HP di jaringan yang sama tidak mencari backend di "localhost"-nya sendiri. */
 export const DEFAULT_API_URL = `http://${window.location.hostname}:8000`;
 
-/** Batas widget tambahan supaya Overview tetap muat satu layar laptop. */
-export const OVERVIEW_EXTRA_MAX = 2;
+/** Batas kartu di atas peta Overview: tiga per kolom, muat tanpa gulir di laptop 1366x768 (overview.css). */
+export const OVERVIEW_CARDS_MAX = 6;
+/** Susunan awal kartu di atas peta. Id harus ada di OVERVIEW_CARDS (pages/overview/widgets.tsx). */
+export const OVERVIEW_CARDS_DEFAULT = ["flight", "drone", "weather", "power", "seed", "drops"];
 
 interface SettingsState {
   apiUrl: string;
@@ -18,9 +20,9 @@ interface SettingsState {
   theme: "dark" | "light";
   /** Mode data simulasi. Tidak dipersist: setiap muat ulang kembali ke drone nyata, sama seperti Mobile. */
   dummyMode: boolean;
-  /** Widget tambahan di zona bawah Overview, paling banyak OVERVIEW_EXTRA_MAX, urut sesuai urutan dipilih. */
-  overviewExtras: string[];
-  setOverviewExtra: (id: string, on: boolean) => void;
+  /** Kartu yang tampil di atas peta Overview, paling banyak OVERVIEW_CARDS_MAX. Output motor selalu tampil di bawah. */
+  overviewCards: string[];
+  setOverviewCard: (id: string, on: boolean) => void;
   setApiUrl: (apiUrl: string) => void;
   setUsername: (username: string) => void;
   setPassword: (password: string) => void;
@@ -44,11 +46,11 @@ export const useSettingsStore = create<SettingsState>()(
       weatherLon: "",
       theme: "dark",
       dummyMode: false,
-      overviewExtras: [],
-      setOverviewExtra: (id, on) =>
+      overviewCards: OVERVIEW_CARDS_DEFAULT,
+      setOverviewCard: (id, on) =>
         set((state) => {
-          const rest = state.overviewExtras.filter((item) => item !== id);
-          return { overviewExtras: on && rest.length < OVERVIEW_EXTRA_MAX ? [...rest, id] : rest };
+          const rest = state.overviewCards.filter((item) => item !== id);
+          return { overviewCards: on && rest.length < OVERVIEW_CARDS_MAX ? [...rest, id] : rest };
         }),
       setApiUrl: (apiUrl) => set({ apiUrl }),
       setUsername: (username) => set({ username }),
@@ -64,6 +66,19 @@ export const useSettingsStore = create<SettingsState>()(
       name: "drone-settings",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ ...state, password: "", dummyMode: false }),
+      // Versi 1: susunan kartu Overview berganti (Cuaca menggantikan Status sistem); susunan lama tidak dipakai lagi.
+      version: 1,
+      migrate: (persisted) => {
+        const { overviewCards: _old, ...rest } = persisted as Partial<SettingsState>;
+        return rest as SettingsState;
+      },
+      // Simpanan lama bisa berisi lebih dari batas; dipotong supaya Pengaturan dan Overview menampilkan daftar yang sama.
+      merge: (persisted, current) => {
+        const saved = persisted as Partial<SettingsState>;
+        // "mode" (baris Mode & GPS) sudah dihapus; dibuang supaya tidak memakan jatah batas.
+        const cards = Array.isArray(saved.overviewCards) ? saved.overviewCards.filter((id) => id !== "mode").slice(0, OVERVIEW_CARDS_MAX) : current.overviewCards;
+        return { ...current, ...saved, overviewCards: cards };
+      },
     },
   ),
 );

@@ -6,21 +6,21 @@ import { MetricGrid, StatusList } from "../../components/av/MetricGrid";
 import { StatusIndicator } from "../../components/av/StatusIndicator";
 import { LineChart } from "../../components/charts/LineChart";
 import { useLinkSnapshot } from "../../components/layout/LinkStatus";
-import { armState, linkRows } from "../../components/layout/linkHealth";
+import { linkRows } from "../../components/layout/linkHealth";
 import { DroneMap } from "../../components/map/DroneMap";
 import { DroneMarker } from "../../components/map/DroneMarker";
 import { DropMarkers } from "../../components/map/DropMarkers";
 import { FlightPath } from "../../components/map/FlightPath";
 import { SiteMarker } from "../../components/map/SiteMarker";
 import { useDroneStore } from "../../store/droneStore";
-import { OVERVIEW_EXTRA_MAX, useSettingsStore } from "../../store/settingsStore";
+import { OVERVIEW_CARDS_MAX, useSettingsStore } from "../../store/settingsStore";
 import { WeatherBrief } from "../../components/weather/WeatherBrief";
 import { useWeather } from "../../hooks/useWeather";
 import { DEFAULT_MAP_CENTER } from "../../utils/constants";
 import { fmtClock, fmtCoord, fmtInt, fmtMinutes, fmtNumber } from "../../utils/format";
 import { flightPathFromHistory } from "../../utils/flight";
 import { assessSlot, compassFromDeg, pickCurrentSlot } from "../../utils/weather";
-import { assessDrone, interpretAttitude, interpretBattery, interpretDropReadiness, interpretFlight, interpretGps, interpretLink, interpretMotors, interpretSeed, type Insight as InsightData } from "../../utils/interpret";
+import { interpretAttitude, interpretBattery, interpretDropReadiness, interpretFlight, interpretGps, interpretLink, interpretMotors, interpretSeed, type Insight as InsightData } from "../../utils/interpret";
 import { AttitudeDial } from "./AttitudeDial";
 import { DroneStage } from "./DroneStage";
 import { batteryTone, seedRatio } from "./overviewText";
@@ -29,9 +29,9 @@ import { TileHealth, type TileState } from "./TileHealth";
 import { useNow } from "./useNow";
 
 /*
- * Isi Overview. Zona atas: peta sebagai latar, kartu-kartu melayang di atasnya. Zona bawah: output motor dan widget tambahan.
+ * Isi Overview. Zona atas: peta sebagai latar, kartu pilihan pengguna melayang di atasnya. Zona bawah: output motor.
  * Setiap kartu dibatasi: satu angka utama, paling banyak satu grafik kecil, dan sedikit angka pendukung.
- * Cuaca, drop terakhir, dan attitude hanya tampil bila dipilih di Pengaturan (paling banyak dua).
+ * Kartu mana yang tampil diatur di Pengaturan (paling banyak OVERVIEW_CARDS_MAX).
  */
 
 /**
@@ -50,24 +50,6 @@ function DataCard({ id, icon, title, sub, insight, className = "", children }: {
         ) : null}
       </CardHead>
       {children}
-    </section>
-  );
-}
-
-/** Judul besar di atas peta: kondisi keseluruhan drone, bukan slogan. */
-export function HeroStatus() {
-  const status = useDroneStore((s) => s.status);
-  const snapshot = useLinkSnapshot();
-  const assessment = assessDrone(status, snapshot);
-  const arm = armState(snapshot);
-  return (
-    <section className="av-card ov-headline" data-card="headline" role="status" aria-label="Kondisi keseluruhan drone" data-tone={assessment.tone}>
-      <p className="ov-headline__text">{assessment.headline}</p>
-      <div className="ov-headline__meta">
-        <StatusIndicator tone={arm.tone} label={arm.label} />
-        {status?.mode ? <span className="av-caption">Mode {status.mode}</span> : null}
-      </div>
-      {assessment.tone === "ok" ? null : <p className="av-caption">{assessment.summary}</p>}
     </section>
   );
 }
@@ -307,24 +289,43 @@ function AttitudeWidget() {
   );
 }
 
-/** Widget tambahan yang bisa dipilih di Pengaturan. Urutan di sini = urutan di daftar Pengaturan. */
-export const EXTRA_WIDGETS = [
+/** Semua kartu yang bisa ditaruh di atas peta lewat Pengaturan. Urutan di sini hanya urutan daftar di Pengaturan. */
+export const OVERVIEW_CARDS = [
+  { id: "flight", title: "Penerbangan", Component: FlightWidget },
+  { id: "drone", title: "Drone 3D", Component: DroneWidget },
+  { id: "system", title: "Status sistem", Component: SystemWidget },
+  { id: "power", title: "Baterai", Component: PowerWidget },
+  { id: "seed", title: "Benih", Component: SeedWidget },
   { id: "weather", title: "Cuaca", Component: WeatherWidget },
   { id: "drops", title: "Drop terakhir", Component: DropsWidget },
   { id: "attitude", title: "Attitude IMU", Component: AttitudeWidget },
 ] as const;
 
-/** Zona bawah: output motor, lalu widget tambahan pilihan pengguna (dibatasi OVERVIEW_EXTRA_MAX). */
-export function BottomBand() {
-  const saved = useSettingsStore((s) => s.overviewExtras);
-  // Batas kepercayaan: isi localStorage bisa berisi id asing atau melebihi batas.
-  const extras = saved.flatMap((id) => EXTRA_WIDGETS.filter((widget) => widget.id === id)).slice(0, OVERVIEW_EXTRA_MAX);
+/** Kartu pilihan pengguna di atas peta, urut sesuai urutan dicentang: separuh pertama kolom kiri, sisanya kolom kanan. */
+export function HeroCards() {
+  const saved = useSettingsStore((s) => s.overviewCards);
+  // Batas kepercayaan: isi localStorage bisa berisi id asing, ganda, atau melebihi batas.
+  const cards = [...new Set(saved)].flatMap((id) => OVERVIEW_CARDS.filter((card) => card.id === id)).slice(0, OVERVIEW_CARDS_MAX);
+  const half = Math.ceil(cards.length / 2);
   return (
-    <section className="ov-band" aria-label="Motor dan widget tambahan" data-extras={extras.length}>
-      <MotorsCard />
-      {extras.map(({ id, Component }) => (
-        <Component key={id} />
+    <div className="ov-hero__layer">
+      {/* Urutan DOM = urutan baca: kolom kiri dari atas ke bawah, lalu kolom kanan. */}
+      {[cards.slice(0, half), cards.slice(half)].map((column, index) => (
+        <div key={index} className="ov-hero__col">
+          {column.map(({ id, Component }) => (
+            <Component key={id} />
+          ))}
+        </div>
       ))}
+    </div>
+  );
+}
+
+/** Zona bawah: output motor, selalu tampil. */
+export function BottomBand() {
+  return (
+    <section className="ov-band" aria-label="Output motor">
+      <MotorsCard />
     </section>
   );
 }

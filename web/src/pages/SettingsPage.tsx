@@ -7,8 +7,8 @@ import { useLinkSnapshot } from "../components/layout/LinkStatus";
 import { linkRows } from "../components/layout/linkHealth";
 import { useBackendUrl } from "../hooks/useBackendUrl";
 import { useDroneStore } from "../store/droneStore";
-import { OVERVIEW_EXTRA_MAX, useSettingsStore } from "../store/settingsStore";
-import { EXTRA_WIDGETS } from "./overview/widgets";
+import { OVERVIEW_CARDS_MAX, useSettingsStore } from "../store/settingsStore";
+import { OVERVIEW_CARDS } from "./overview/widgets";
 import { useState } from "react";
 import { getInitialLanguage, persistLanguage } from "../i18n";
 import { isValidCoord } from "../utils/geo";
@@ -25,24 +25,29 @@ function urlError(value: string): string {
   }
 }
 
-/** Widget tambahan di zona bawah Overview. Dibatasi supaya Overview tetap muat satu layar laptop. */
+/** Kartu di atas peta Overview. Dibatasi supaya kolom kartu tetap terbaca dan peta tidak tertutup. */
 function OverviewWidgetSettings() {
-  const extras = useSettingsStore((state) => state.overviewExtras);
-  const setExtra = useSettingsStore((state) => state.setOverviewExtra);
-  const full = extras.length >= OVERVIEW_EXTRA_MAX;
+  const cards = useSettingsStore((state) => state.overviewCards);
+  const setCard = useSettingsStore((state) => state.setOverviewCard);
+  const full = cards.length >= OVERVIEW_CARDS_MAX;
   return (
     <section className="av-card cfg-group" aria-labelledby="cfg-widgets">
-      <CardHead id="cfg-widgets" title="Widget Overview" sub={`Tampil di samping output motor, paling banyak ${OVERVIEW_EXTRA_MAX}.`} />
+      <CardHead id="cfg-widgets" title="Widget Overview" sub={`Kartu di atas peta, ${cards.length} dari paling banyak ${OVERVIEW_CARDS_MAX}. Urutan tampil mengikuti urutan dicentang: 3 pertama di kiri, sisanya di kanan. Output motor selalu tampil di bawah.`} />
       <fieldset className="cfg-group__fields cfg-widgets">
-        <legend className="av-sr-only">Widget tambahan</legend>
-        {EXTRA_WIDGETS.map(({ id, title }) => {
-          const on = extras.includes(id);
+        <legend className="av-sr-only">Kartu di atas peta</legend>
+        {OVERVIEW_CARDS.map(({ id, title }) => {
+          const order = cards.indexOf(id);
+          const on = order >= 0;
+          const locked = !on && full;
+          // Sama dengan HeroCards: separuh pertama (dibulatkan ke atas) di kiri.
+          const side = order < Math.ceil(cards.length / 2) ? "kiri" : "kanan";
           return (
             <label key={id} className="cfg-switch" htmlFor={`setting-widget-${id}`}>
-              <input id={`setting-widget-${id}`} type="checkbox" checked={on} disabled={!on && full} onChange={(e) => setExtra(id, e.target.checked)} />
+              <input id={`setting-widget-${id}`} type="checkbox" checked={on} disabled={locked} onChange={(e) => setCard(id, e.target.checked)} />
               <span>
                 <b>{title}</b>
-                {!on && full ? <span className="av-caption">Matikan widget lain dulu.</span> : null}
+                {on ? <span className="av-caption">Urutan {order + 1}, kolom {side}</span> : null}
+                {locked ? <span className="av-caption">Matikan widget lain dulu.</span> : null}
               </span>
             </label>
           );

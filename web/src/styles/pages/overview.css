@@ -529,14 +529,14 @@
 }
 
 /* ---------- Zona atas: peta latar, kartu melayang ----------
-   Dua kolom kartu: kiri kondisi, penerbangan, Drone 3D; kanan status sistem, baterai, benih.
+   Dua kolom kartu pilihan pengguna (Pengaturan): separuh pertama di kiri, sisanya di kanan.
    Kolom tengah dibiarkan kosong supaya posisi drone di peta tetap terlihat. */
 .av-app .ov-hero {
   --ov-side: clamp(240px, 22%, 300px);
   --ov-pad: var(--av-sp-3);
-  /* Kartu di atas peta sedikit lebih rapat dari kartu halaman biasa. */
-  --av-card-pad: 12px;
-  --av-card-gap: 8px;
+  /* Kartu di atas peta lebih rapat dari kartu halaman biasa: tiga kartu per kolom harus muat tanpa gulir. */
+  --av-card-pad: 10px;
+  --av-card-gap: 6px;
   position: relative;
   display: grid;
   min-height: 520px;
@@ -576,7 +576,7 @@
 .av-app .ov-hero__col {
   display: flex;
   flex-direction: column;
-  gap: var(--av-sp-2);
+  gap: 6px;
   width: var(--ov-side);
   min-height: 0;
 }
@@ -588,37 +588,56 @@
   box-shadow: var(--av-shadow-1);
 }
 
-.av-app .ov-headline {
-  gap: var(--av-sp-1);
-}
+/* Tiga kartu per kolom tanpa gulir: grafik ketinggian mengisi sisa tinggi kolom dan boleh menyusut habis bila sempit.
+   Hanya di layar lebar; di tablet dan seluler kartu bertumpuk dengan tinggi aslinya. */
+@media (min-width: 901px) {
+  /* Kolom selalu penuh setinggi peta: sisa tinggi dibagi ke kartu (grid angka di dalamnya ikut memanjang). */
+  .av-app .ov-hero__col > [data-card] {
+    flex: 1 1 auto;
+  }
 
-.av-app .ov-headline p {
-  margin: 0;
-}
+  /* Di kartu Penerbangan sisa tinggi untuk grafik, bukan untuk grid angka. */
+  .av-app .ov-hero [data-card="flight"] > .av-metrics {
+    flex: none;
+  }
 
-.av-app .ov-headline__text {
-  font: 700 clamp(18px, 1.5vw, 22px) / 1.2 var(--av-font-display);
-  color: var(--av-text);
-}
+  .av-app .ov-hero [data-card="flight"] .chart {
+    flex: 1 1 0;
+    height: auto !important; /* menimpa tinggi tetap dari prop LineChart */
+    min-height: 0;
+    overflow: hidden;
+    container-type: size;
+  }
 
-.av-app .ov-headline[data-tone="warn"] .ov-headline__text { color: var(--av-warn-text); }
-.av-app .ov-headline[data-tone="danger"] .ov-headline__text { color: var(--av-danger-text); }
-
-.av-app .ov-headline__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--av-sp-1) var(--av-sp-3);
+  /* Terlalu pendek untuk dibaca: label sumbu dan legenda saling tumpuk, jadi grafiknya disembunyikan. */
+  @container (max-height: 56px) {
+    .av-app .ov-hero [data-card="flight"] .chart > * {
+      visibility: hidden;
+    }
+  }
 }
 
 .av-app .ov-hero .ov-figure {
   font-size: clamp(24px, 2vw, 30px);
 }
 
-/* Drone 3D mengisi sisa tinggi kolom kiri. */
+/* Drone 3D didahulukan: mulai 260 px, hanya dia yang menyusut bila kolom sempit (kartu data tidak bisa di bawah
+   tinggi isinya). Batas bawah 120 px diukur supaya tiga kartu tetap muat di 1366x768 dengan banner simulasi. */
 .av-app .ov-hero__col > .ov-drone {
   flex: 1 1 auto;
   min-height: 170px;
+}
+
+@media (min-width: 901px) {
+  .av-app .ov-hero__col > .ov-drone {
+    flex-basis: 260px;
+    min-height: 120px;
+  }
+
+  /* Sisa tinggi di kolom Drone 3D hanya untuk drone dan grafik ketinggian, bukan kartu lain. */
+  .av-app .ov-hero__col:has(> .ov-drone) > [data-card]:not(.ov-drone):not([data-card="flight"]) {
+    flex-grow: 0;
+  }
 }
 
 .av-app .ov-drone .ov-media__frame {
@@ -638,7 +657,7 @@
   min-height: 0;
 }
 
-/* ---------- Zona bawah: output motor dan widget tambahan ---------- */
+/* ---------- Zona bawah: output motor ---------- */
 .av-app .ov-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -647,8 +666,6 @@
   --av-card-gap: 8px;
 }
 
-.av-app .ov-band[data-extras="1"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-.av-app .ov-band[data-extras="2"] { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); }
 
 .av-app .ov-motors {
   display: grid;
@@ -847,10 +864,6 @@
     min-height: 520px;
   }
 
-  .av-app .ov-band,
-  .av-app .ov-band[data-extras] {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (max-width: 560px) {

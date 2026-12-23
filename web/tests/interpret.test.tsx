@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { OverviewAlert } from "../src/pages/overview/OverviewAlert";
-import { HeroStatus } from "../src/pages/overview/widgets";
 import { useDroneStore } from "../src/store/droneStore";
 import type { LinkSnapshot } from "../src/components/layout/linkHealth";
 import type { DroneStatus } from "../src/types";
@@ -127,15 +126,13 @@ describe("ringkasan Overview", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Koneksi ke backend gagal: timeout");
   });
 
-  it("menampilkan kondisi keseluruhan dan tindakan baterai rendah", () => {
+  it("menampilkan tindakan baterai rendah", () => {
     useDroneStore.setState({ status: { ...healthy, battery: battery(20) }, client: {} as never, backendOnline: true, lastStatusAt: Date.now() });
     render(
       <MemoryRouter>
         <OverviewAlert />
-        <HeroStatus />
       </MemoryRouter>,
     );
-    expect(screen.getByText("Tindakan segera diperlukan")).toBeInTheDocument();
     expect(screen.getByText(/Baterai: Baterai rendah/)).toBeInTheDocument();
   });
 });
