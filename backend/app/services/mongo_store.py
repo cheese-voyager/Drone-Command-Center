@@ -28,6 +28,8 @@ class MongoStore:
         self.connected = False
 
     def connect(self) -> bool:
+        if self.connected:
+            return True
         if not self._settings.mongo_enabled:
             return False
         if MongoClient is None:
@@ -51,7 +53,7 @@ class MongoStore:
             return True
         except Exception as exc:
             log.warning("MongoDB tidak tersedia: %s", exc)
-            self.connected = False
+            self.close()
             return False
 
     def close(self) -> None:
@@ -79,26 +81,25 @@ class MongoStore:
                 upsert=True,
             )
             return True
-        except PyMongoError:
+        except PyMongoError as exc:
+            log.warning("Gagal menyimpan sesi MongoDB (session=%s): %s", session_id, exc)
             return False
 
-    def get_session(self, session_id: str) -> dict[str, Any] | None:
-        if not self.connected or self.sessions is None:
-            return None
+    def _insert_many(self, collection: Any, label: str, docs: list[dict[str, Any]]) -> bool:
+        if not docs or not self.connected or collection is None:
+            return False
         try:
-            return self.sessions.find_one({"session_id": session_id}, {"_id": 0})
-        except PyMongoError:
-            return None
+            collection.insert_many(docs)
+            return True
+        except PyMongoError as exc:
+            log.warning("Gagal menyimpan %d %s MongoDB: %s", len(docs), label, exc)
+            return False
 
-    def list_sessions(self, limit: int = 50) -> list[dict[str, Any]]:
-        if not self.connected or self.sessions is None:
-            return []
-        try:
-            return list(
-                self.sessions.find({}, {"_id": 0}).sort("updated_at", -1).limit(limit)
-            )
-        except PyMongoError:
-            return []
+    def record_events_batch(self, docs: list[dict[str, Any]]) -> bool:
+        return self._insert_many(self.events, "event", docs)
+
+    def record_telemetry_batch(self, docs: list[dict[str, Any]]) -> bool:
+        return self._insert_many(self.telemetry, "telemetri", docs)
 
     def record_event(
         self,
@@ -108,21 +109,15 @@ class MongoStore:
         *,
         timestamp: str | None = None,
     ) -> bool:
-        if not self.connected or self.events is None:
-            return False
-        try:
-            now_utc = datetime.now(timezone.utc)
-            doc = {
-                "session_id": session_id,
-                "event_type": event_type,
-                "timestamp": timestamp or now_utc.isoformat(),
-                "timestamp_unix": now_utc.timestamp(),
-                **payload,
-            }
-            self.events.insert_one(doc)
-            return True
-        except PyMongoError:
-            return False
+        now_utc = datetime.now(timezone.utc)
+        doc = {
+            "session_id": session_id,
+            "event_type": event_type,
+            "timestamp": timestamp or now_utc.isoformat(),
+            "timestamp_unix": now_utc.timestamp(),
+            **payload,
+        }
+        return self.record_events_batch([doc])
 
     def record_telemetry(
         self,
@@ -134,34 +129,16 @@ class MongoStore:
         elapsed_s: float | None = None,
         derived: dict[str, Any] | None = None,
     ) -> bool:
-        if not self.connected or self.telemetry is None:
-            return False
-        try:
-            now_utc = datetime.now(timezone.utc)
-            doc: dict[str, Any] = {
-                "session_id": session_id,
-                "source": source,
-                "timestamp": timestamp or now_utc.isoformat(),
-                "timestamp_unix": now_utc.timestamp(),
-                "data": data,
-            }
-            if elapsed_s is not None:
-                doc["elapsed_s"] = elapsed_s
-            if derived is not None:
-                doc["derived"] = derived
-            self.telemetry.insert_one(doc)
-            return True
-        except PyMongoError:
-            return False
-
-    def list_events(self, event_type: str = "drop_attempt", limit: int = 200) -> list[dict]:
-        if not self.connected or self.events is None:
-            return []
-        try:
-            return list(
-                self.events.find({"event_type": event_type}, {"_id": 0})
-                .sort("timestamp", -1)
-                .limit(limit)
-            )
-        except PyMongoError:
-            return []
+        now_utc = datetime.now(timezone.utc)
+        doc: dict[str, Any] = {
+            "session_id": session_id,
+            "source": source,
+            "timestamp": timestamp or now_utc.isoformat(),
+            "timestamp_unix": now_utc.timestamp(),
+            "data": data,
+        }
+        if elapsed_s is not None:
+            doc["elapsed_s"] = elapsed_s
+        if derived is not None:
+            doc["derived"] = derived
+        return self.record_telemetry_batch([doc])

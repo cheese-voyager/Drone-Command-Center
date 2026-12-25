@@ -1,0 +1,11 @@
+DATA NEEDS — ESP32-CAM / CAMERA SYSTEM
+
+Source: ESP32-CAM and its camera/streaming process. These are not supplied by Pixhawk MAVLink telemetry.
+
+Camera:
+- Live video feed from the ESP32-CAM, viewable in the GCS/dashboard.
+- Frames per second (FPS), measured by the ESP32-CAM or receiving stream process. Include timestamps if FPS or frames need to be correlated with flight events.
+
+Mapping / visual data (optional):
+- Camera imagery may be shown alongside drone GPS/flight information from the drone system.
+- Mapping itself requires a mapping/dashboard component and basemap; GPS coordinates come from the drone, while video comes from the ESP32-CAM.

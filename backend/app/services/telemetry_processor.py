@@ -5,10 +5,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.core.config import Settings
+from app.core.constants import SYS_STATUS_VOLTAGE_UNKNOWN
 from app.schemas.telemetry import DerivedTelemetry, PixhawkTelemetrySample, SignalStatus
 
 _EARTH_RADIUS_M = 6_371_000.0
 _MAVLINK_RSSI_INVALID = 255
+_MAVLINK_UINT16_INVALID_SCALED = 655.35  # 65535 * 0.01 (hdg, eph, epv)
+_MAVLINK_VOLTAGE_INVALID_V = SYS_STATUS_VOLTAGE_UNKNOWN / 1000.0
+_MAX_SESSIONS = 256
 
 
 def _is_valid_coords(lat: float | None, lon: float | None) -> bool:
@@ -17,6 +21,8 @@ def _is_valid_coords(lat: float | None, lon: float | None) -> bool:
         and lon is not None
         and math.isfinite(lat)
         and math.isfinite(lon)
+        and -90.0 <= lat <= 90.0
+        and -180.0 <= lon <= 180.0
         and not (lat == 0.0 and lon == 0.0)
     )
 
@@ -31,6 +37,7 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         * math.cos(math.radians(lat2))
         * math.sin(dlon / 2.0) ** 2
     )
+    a = min(1.0, max(0.0, a))
     return _EARTH_RADIUS_M * 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
 
 
@@ -108,24 +115,40 @@ class TelemetryProcessor:
 
     def process(
         self, sample: PixhawkTelemetrySample
-    ) -> tuple[dict[str, Any], DerivedTelemetry, dict[str, Any], list[tuple[str, dict[str, Any]]]]:
+    ) -> tuple[
+        dict[str, Any],
+        DerivedTelemetry,
+        dict[str, Any],
+        list[tuple[str, dict[str, Any]]],
+        float | None,
+    ]:
         """Process one sample.
 
         Returns:
-            (normalized_dict, derived, session_summary, events)
+            (normalized_dict, derived, session_summary, events, elapsed_s)
         """
         normalized = self._normalize_sample(sample)
+        elapsed = (
+            sample.elapsed_s
+            if sample.elapsed_s is not None and math.isfinite(sample.elapsed_s)
+            else None
+        )
         events: list[tuple[str, dict[str, Any]]] = []
 
         with self._lock:
-            state = self._sessions.setdefault(sample.session_id, _SessionState())
+            state = self._sessions.get(sample.session_id)
+            if state is None:
+                if len(self._sessions) >= _MAX_SESSIONS:
+                    self._sessions.pop(next(iter(self._sessions)))
+                state = _SessionState()
+                self._sessions[sample.session_id] = state
             state.sample_count += 1
             if sample.timestamp:
                 if state.start_time is None:
                     state.start_time = sample.timestamp
                 state.end_time = sample.timestamp
-            if sample.elapsed_s is not None:
-                state.latest_elapsed_s = sample.elapsed_s
+            if elapsed is not None:
+                state.latest_elapsed_s = elapsed
 
             # Discrete events
             if state.last_armed is not None and sample.armed != state.last_armed:
@@ -183,10 +206,10 @@ class TelemetryProcessor:
 
             # Home preservation & distance metrics
             if state.home_lat is None and _is_valid_coords(
-                sample.home_latitude, sample.home_longitude
+                normalized["home_latitude"], normalized["home_longitude"]
             ):
-                state.home_lat = sample.home_latitude
-                state.home_lon = sample.home_longitude
+                state.home_lat = normalized["home_latitude"]
+                state.home_lon = normalized["home_longitude"]
 
             lat = normalized["latitude"]
             lon = normalized["longitude"]
@@ -211,7 +234,6 @@ class TelemetryProcessor:
             # Rough battery prediction from Pixhawk battery_percentage drain rate
             est_minutes: float | None = None
             batt_pct = normalized["battery_percentage"]
-            elapsed = sample.elapsed_s
             if batt_pct is not None and elapsed is not None:
                 if state.first_batt_pct is None or (
                     state.first_batt_elapsed_s is not None
@@ -265,26 +287,37 @@ class TelemetryProcessor:
                 "latest_radio_rssi_dbm": radio_dbm,
             }
 
-        return normalized, derived, summary, events
+        return normalized, derived, summary, events, elapsed
 
     @staticmethod
     def _normalize_sample(sample: PixhawkTelemetrySample) -> dict[str, Any]:
-        """Sanitize invalid Pixhawk sentinel values (-1, 255, (0,0) GPS) to None."""
+        """Sanitize invalid Pixhawk sentinel values (-1, 255, non-finite, (0,0) GPS) to None."""
         d = sample.model_dump(exclude={"session_id", "source", "timestamp", "elapsed_s"})
-        if d["battery_percentage"] is not None and d["battery_percentage"] < 0:
+        for key, value in d.items():
+            if isinstance(value, float) and not math.isfinite(value):
+                d[key] = None
+        if d["battery_percentage"] is not None and not (0.0 <= d["battery_percentage"] <= 100.0):
             d["battery_percentage"] = None
-        if d["battery_voltage_v"] is not None and d["battery_voltage_v"] <= 0:
+        if d["battery_voltage_v"] is not None and (
+            d["battery_voltage_v"] <= 0 or d["battery_voltage_v"] >= _MAVLINK_VOLTAGE_INVALID_V
+        ):
             d["battery_voltage_v"] = None
         if d["battery_current_a"] is not None and d["battery_current_a"] < 0:
             d["battery_current_a"] = None
-        if d["radio_rssi"] is not None and (
-            d["radio_rssi"] < 0 or d["radio_rssi"] >= _MAVLINK_RSSI_INVALID
-        ):
-            d["radio_rssi"] = None
-        if d["rc_rssi"] is not None and (
-            d["rc_rssi"] < 0 or d["rc_rssi"] >= _MAVLINK_RSSI_INVALID
-        ):
-            d["rc_rssi"] = None
+        if d["battery_mah_consumed"] is not None and d["battery_mah_consumed"] < 0:
+            d["battery_mah_consumed"] = None
+        if d["heading_deg"] is not None and not (0.0 <= d["heading_deg"] <= 360.0):
+            d["heading_deg"] = None
+        for dop_key in ("gps_hdop_m", "gps_vdop_m"):
+            if d[dop_key] is not None and (
+                d[dop_key] < 0 or d[dop_key] >= _MAVLINK_UINT16_INVALID_SCALED
+            ):
+                d[dop_key] = None
+        for rssi_key in ("radio_rssi", "radio_remrssi", "rc_rssi"):
+            if d[rssi_key] is not None and (
+                d[rssi_key] < 0 or d[rssi_key] >= _MAVLINK_RSSI_INVALID
+            ):
+                d[rssi_key] = None
         if not _is_valid_coords(d["latitude"], d["longitude"]):
             d["latitude"] = None
             d["longitude"] = None

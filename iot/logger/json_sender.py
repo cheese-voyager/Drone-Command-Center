@@ -62,8 +62,8 @@ FIELD_MAP = [
     ("vy_ms", "GLOBAL_POSITION_INT.vy", 0.01, "float"),
     ("vz_ms", "GLOBAL_POSITION_INT.vz", 0.01, "float"),
     ("wp_dist_m", "NAV_CONTROLLER_OUTPUT.wp_dist", 1, "float"),
-    ("wind_direction_deg", "WIND.direction", 0.01, "float"),
-    ("wind_speed_ms", "WIND.speed", 0.01, "float"),
+    ("wind_direction_deg", "WIND.direction", 1, "float"),
+    ("wind_speed_ms", "WIND.speed", 1, "float"),
     ("press_abs_hpa", "SCALED_PRESSURE.press_abs", 1, "float"),
     ("baro_temp_c", "SCALED_PRESSURE.temperature", 0.01, "float"),
     ("pitch_rad", "ATTITUDE.pitch", 1, "float"),
@@ -135,23 +135,21 @@ def _to_text(raw):
 
 def _collect_list(row, prefix, limit=16):
     values = []
+    last_present = 0
     for i in range(1, limit + 1):
-        raw = _clean(row.get(f"{prefix}{i}_raw"))
-        if raw is None:
-            continue
-        try:
-            num = float(raw)
-        except (TypeError, ValueError):
-            continue
-        if math.isfinite(num):
-            values.append(int(num))
-    return values or None
+        num = _to_number(row.get(f"{prefix}{i}_raw"), "int", 1)
+        if num is None:
+            values.append(0)
+        else:
+            values.append(num)
+            last_present = i
+    return values[:last_present] or None
 
 
 def default_session_id(input_path):
     p = Path(input_path)
     name = p.parent.name or p.stem
-    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("_")
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", name).strip("_")[:128]
     return name or "session"
 
 
@@ -175,8 +173,11 @@ def build_sample(csv_row, session_id):
 
 
 def load_csv(path):
-    with open(path, encoding="utf-8", newline="") as f:
-        return list(csv.DictReader(f))
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames:
+            reader.fieldnames = [name.strip() for name in reader.fieldnames]
+        return list(reader)
 
 
 def send_json(url, payload, timeout=5):
@@ -231,7 +232,8 @@ def main():
         sys.exit("[ERROR] CSV is empty.")
 
     session_id = args.session_id or default_session_id(args.input)
-    url = f"http://{args.host}:{args.port}{args.endpoint}"
+    endpoint = "/" + args.endpoint.lstrip("/")
+    url = f"http://{args.host}:{args.port}{endpoint}"
     samples = [build_sample(row, session_id) for row in rows]
 
     print(f"[INFO] {len(samples)} rows from {args.input}")
@@ -273,7 +275,8 @@ def main():
             )
         else:
             print(f"\n[ERROR] row {i}: {status}")
-        time.sleep(args.interval)
+        if args.interval > 0 and i + 1 < len(samples):
+            time.sleep(args.interval)
     print(f"\n[DONE] {len(samples)} samples sent.")
 
 

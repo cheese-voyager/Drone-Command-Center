@@ -71,7 +71,8 @@ def build_container(
     mqtt = MqttService(settings, drone, battery, seeds, drops, thruster, mqtt_factory)
     drops.add_listener(mqtt.publish_drop)  # setiap drop (REST atau MQTT) jadi event MQTT
     mongo_store = mongo or MongoStore(settings)
-    mongo_store.connect()
+    if mongo is None:
+        mongo_store.connect()
     telemetry = TelemetryProcessor(settings)
     return ServiceContainer(
         settings=settings,

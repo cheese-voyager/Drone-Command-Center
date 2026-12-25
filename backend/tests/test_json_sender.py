@@ -52,8 +52,8 @@ def test_build_sample_maps_merged_row_and_validates():
         "GLOBAL_POSITION_INT.vy": "1",
         "GLOBAL_POSITION_INT.vz": "2",
         "NAV_CONTROLLER_OUTPUT.wp_dist": "0",
-        "WIND.direction": "-18000",
-        "WIND.speed": "150",
+        "WIND.direction": "-180.0",
+        "WIND.speed": "1.5",
         "SCALED_PRESSURE.press_abs": "1812.0203857421875",
         "SCALED_PRESSURE.temperature": "3642",
         "ATTITUDE.pitch": "0.011294413357973099",
@@ -83,6 +83,7 @@ def test_build_sample_maps_merged_row_and_validates():
     assert validated.vx_ms == 0.0
     assert validated.vy_ms == 0.01
     assert validated.baro_temp_c == 36.42
+    assert validated.wind_direction_deg == -180.0
     assert validated.wind_speed_ms == 1.5
     assert validated.vibration_y is None  # nan -> None
     assert validated.servo_outputs == list(range(1001, 1017))
@@ -91,3 +92,40 @@ def test_build_sample_maps_merged_row_and_validates():
     payload = {"samples": [sample]}
     batch = TelemetryBatchRequest.model_validate(payload)
     assert len(batch.samples) == 1
+
+
+def test_load_csv_trims_headers_and_preserves_channel_indices(tmp_path):
+    sender = _load_sender()
+    csv_path = tmp_path / "merged.csv"
+    csv_path.write_text(
+        "timestamp              , elapsed_s, armed, WIND.direction, WIND.speed, "
+        "SERVO_OUTPUT_RAW.servo2_raw, SERVO_OUTPUT_RAW.servo4_raw\n"
+        "2026-11-28T09:56:01.000, 1.0, 0, -180.0, 2.5, 1200, 1400\n",
+        encoding="utf-8",
+    )
+    rows = sender.load_csv(csv_path)
+    sample = sender.build_sample(rows[0], "spaced_headers")
+    validated = PixhawkTelemetrySample.model_validate(sample)
+
+    assert validated.timestamp == "2026-11-28T09:56:01.000"
+    assert validated.wind_direction_deg == -180.0
+    assert validated.wind_speed_ms == 2.5
+    assert validated.servo_outputs == [0, 1200, 0, 1400]
+    assert len(sender.default_session_id(tmp_path / ("a" * 200) / "merged.csv")) == 128
+
+
+def test_real_merged_csv_logs_parse_when_present():
+    sender = _load_sender()
+    files = sorted(
+        (Path(__file__).resolve().parents[2] / "iot" / "logger" / "log_output").glob(
+            "*/merged.csv"
+        )
+    )
+    for csv_path in files:
+        rows = sender.load_csv(csv_path)
+        assert rows
+        sid = sender.default_session_id(csv_path)
+        for row in (rows[0], rows[-1]):
+            validated = PixhawkTelemetrySample.model_validate(sender.build_sample(row, sid))
+            assert validated.latitude is not None
+            assert validated.longitude is not None

@@ -44,7 +44,7 @@ def test_unbounded_text_and_list_fields_rejected(client):
 def test_speed_metrics_and_moving_threshold(client):
     batch = {
         "samples": [
-            _sample(elapsed_s=1.0, armed=False, groundspeed_ms=5.0),  # disarmed: ignored in armed avg
+            _sample(elapsed_s=1.0, armed=False, groundspeed_ms=5.0),  # disarmed
             _sample(elapsed_s=2.0, armed=True, groundspeed_ms=0.2),   # <= 0.3 m/s: not moving
             _sample(elapsed_s=3.0, armed=True, groundspeed_ms=1.0),   # moving
             _sample(elapsed_s=4.0, armed=True, groundspeed_ms=3.0),   # moving
@@ -191,9 +191,124 @@ def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
         assert status["derived"]["average_speed_ms"] == pytest.approx(2.5)
 
         assert len(store.telemetry.docs) == 2
+        assert store.telemetry.insert_many_calls == 1
+        assert store.events.insert_many_calls == 1
         assert len(store.sessions.docs) == 1
         assert store.sessions.docs[0]["sample_count"] == 2
         event_types = [e["event_type"] for e in store.events.docs]
         assert "arm_state_changed" in event_types
         assert "flight_mode_changed" in event_types
         assert "statustext" in event_types
+
+
+def test_non_finite_values_do_not_poison_session(client):
+    body = (
+        '{"session_id":"inf_s","elapsed_s":Infinity,"groundspeed_ms":Infinity,'
+        '"battery_percentage":NaN}'
+    )
+    assert (
+        client.post(
+            "/api/telemetry", content=body, headers={"content-type": "application/json"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/telemetry",
+            json={
+                "session_id": "inf_s",
+                "elapsed_s": 0.0,
+                "groundspeed_ms": 2.0,
+                "battery_percentage": 100.0,
+            },
+        ).status_code
+        == 200
+    )
+    r = client.post(
+        "/api/telemetry",
+        json={
+            "session_id": "inf_s",
+            "elapsed_s": 60.0,
+            "groundspeed_ms": 4.0,
+            "battery_percentage": 90.0,
+        },
+    )
+    assert r.status_code == 200
+    d = r.json()["latest_derived"]
+    assert d["average_speed_ms"] == pytest.approx(3.0)
+    assert d["peak_speed_ms"] == pytest.approx(4.0)
+    assert d["battery_estimated_minutes_left"] == pytest.approx(9.0)
+
+
+def test_multi_session_batch_upserts_all_sessions(make_settings):
+    store = _connected_store(make_settings)
+    app = create_app(make_settings(), mongo=store)
+    with TestClient(app) as client:
+        r = client.post(
+            "/api/telemetry",
+            json={
+                "samples": [
+                    _sample(session_id="session_A", groundspeed_ms=1.0),
+                    _sample(session_id="session_B", groundspeed_ms=3.0),
+                ]
+            },
+        )
+    assert r.status_code == 200
+    ids = {doc["session_id"] for doc in store.sessions.docs}
+    assert ids == {"session_A", "session_B"}
+
+
+def test_switching_session_clears_stale_status_fields(client):
+    client.post(
+        "/api/telemetry",
+        json=_sample(
+            session_id="old_s",
+            battery_voltage_v=22.0,
+            battery_current_a=5.0,
+            groundspeed_ms=4.0,
+            servo_outputs=[1500, 1500, 1500, 1500],
+        ),
+    )
+    client.post(
+        "/api/telemetry",
+        json=_sample(
+            session_id="new_s",
+            battery_voltage_v=0.0,
+            battery_current_a=-1.0,
+            groundspeed_ms=1.0,
+            servo_outputs=None,
+        ),
+    )
+    status = client.get("/status").json()
+    assert status["voltage"] is None
+    assert status["current"] is None
+    assert status["motors"] is None
+    assert status["avg_speed"] == pytest.approx(1.0)
+
+
+def test_mavlink_sentinels_and_out_of_range_coords_sanitized(client):
+    client.post(
+        "/api/telemetry",
+        json=_sample(
+            session_id="sent_s",
+            latitude=214.748,
+            longitude=107.765,
+            battery_percentage=105.0,
+            battery_voltage_v=65.535,
+            battery_mah_consumed=-1.0,
+            heading_deg=655.35,
+            gps_hdop_m=655.35,
+            gps_vdop_m=655.35,
+            radio_remrssi=255,
+        ),
+    )
+    t = client.get("/status").json()["telemetry"]
+    assert t["latitude"] is None
+    assert t["longitude"] is None
+    assert t["battery_percentage"] is None
+    assert t["battery_voltage_v"] is None
+    assert t["battery_mah_consumed"] is None
+    assert t["heading_deg"] is None
+    assert t["gps_hdop_m"] is None
+    assert t["gps_vdop_m"] is None
+    assert t["radio_remrssi"] is None

@@ -77,8 +77,9 @@ class DroneService:
         self._lock = threading.RLock()
         self._data = _empty_telemetry()
         self._speeds: deque[float] = deque(maxlen=ROLLING_WINDOW)
-        self._latest_ingested: dict[str, Any] | None = None
+        self._latest_ingested: PixhawkTelemetrySample | None = None
         self._latest_derived: DerivedTelemetry | None = None
+        self._ingested_session_id: str | None = None
         # jenis pesan -> [jumlah, waktu terakhir (monotonic)]; untuk diagnostik /debug/mavlink
         self._msg_stats: dict[str, list] = {}
         self._started_at = time.monotonic()
@@ -210,7 +211,9 @@ class DroneService:
                 d["satellites"] = msg.satellites_visible
 
             elif kind == "SERVO_OUTPUT_RAW":
-                d["motors"] = self._read_motors(msg)
+                d["motors"] = self._motors_from_pwms(
+                    [int(getattr(msg, f"servo{i}_raw", 0)) for i in range(1, MOTOR_COUNT + 1)]
+                )
 
             elif kind == "COMMAND_ACK":
                 if msg.command == MAV_CMD_DO_MOTOR_TEST and msg.result != 0:
@@ -231,9 +234,14 @@ class DroneService:
         sample: PixhawkTelemetrySample,
         normalized: dict[str, Any],
         derived: DerivedTelemetry,
+        elapsed_s: float | None,
     ) -> None:
         """Update DroneService state from normalized HTTP logger telemetry."""
         with self._lock:
+            if self._ingested_session_id != sample.session_id:
+                self._data = _empty_telemetry()
+                self._speeds.clear()
+                self._ingested_session_id = sample.session_id
             d = self._data
             d["connected"] = True
             d["armed"] = bool(normalized.get("armed", False))
@@ -267,32 +275,25 @@ class DroneService:
 
             servos = normalized.get("servo_outputs")
             if isinstance(servos, list) and len(servos) >= MOTOR_COUNT:
-                span = MOTOR_PWM_MAX - MOTOR_PWM_MIN
-                d["motors"] = [
-                    {
-                        "id": i + 1,
-                        "pwm": int(servos[i]),
-                        "percent": round(
-                            min(100.0, max(0.0, (int(servos[i]) - MOTOR_PWM_MIN) / span * 100)),
-                            1,
-                        ),
-                    }
-                    for i in range(MOTOR_COUNT)
-                ]
+                d["motors"] = self._motors_from_pwms(servos[:MOTOR_COUNT])
 
-            self._latest_ingested = {**sample.model_dump(), **normalized}
+            self._latest_ingested = sample.model_copy(
+                update={**normalized, "elapsed_s": elapsed_s}
+            )
             self._latest_derived = derived
 
     @staticmethod
-    def _read_motors(msg: Any) -> list[dict]:
-        """PWM output 1-4 Pixhawk (SERVO_OUTPUT_RAW) menjadi daftar motor dengan persen putaran."""
+    def _motors_from_pwms(pwms: list[int]) -> list[dict]:
+        """PWM output 1-4 Pixhawk menjadi daftar motor dengan persen putaran."""
         span = MOTOR_PWM_MAX - MOTOR_PWM_MIN
-        motors = []
-        for i in range(1, MOTOR_COUNT + 1):
-            pwm = int(getattr(msg, f"servo{i}_raw", 0))
-            percent = min(100.0, max(0.0, (pwm - MOTOR_PWM_MIN) / span * 100))
-            motors.append({"id": i, "pwm": pwm, "percent": round(percent, 1)})
-        return motors
+        return [
+            {
+                "id": i + 1,
+                "pwm": int(pwm),
+                "percent": round(min(100.0, max(0.0, (int(pwm) - MOTOR_PWM_MIN) / span * 100)), 1),
+            }
+            for i, pwm in enumerate(pwms[:MOTOR_COUNT])
+        ]
 
     @staticmethod
     def _is_vehicle_heartbeat(msg: Any) -> bool:

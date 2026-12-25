@@ -1,0 +1,40 @@
+DATA NEEDS — DRONE / FLIGHT CONTROLLER
+
+Source: Pixhawk / ArduPilot MAVLink telemetry and mission data.
+Derived values should include timestamps and clearly state their assumptions.
+
+Battery:
+- Battery percentage (flight-controller estimate; validate against actual pack behavior).
+- Battery current (A).
+- Battery voltage (V).
+- Battery capacity/specification (for example, mAh): enter the verified physical battery specification manually; do not assume the FC parameter equals the pack's true capacity.
+- Approximate battery prediction (remaining energy/time), using verified capacity and validated consumption/current data; handle FC reboot/counter resets.
+
+Signal and position:
+- Drone signal/link status. Keep RC-control link quality distinct from telemetry-radio link quality. Convert the selected radio's signal metric to dBm only using its documented conversion; classify as strong, medium, weak, none/unknown using configured thresholds.
+- Drone-to-home distance using current GPS position and a valid, persistent home coordinate. This is a proxy for GCS distance, not literal GCS-to-drone distance unless GCS coordinates are supplied.
+
+Speed:
+- Real-time groundspeed (m/s).
+- Average speed, with the averaging period defined (e.g. flight, mission, or moving-only).
+- Peak/top valid groundspeed.
+- Lowest speed while moving/flying, using a defined movement threshold and excluding non-flight samples where appropriate.
+
+Mission distance:
+- Total planned route distance, calculated from uploaded mission waypoint coordinates.
+- Mission distance achieved when the mission completion condition is met; define completion and handling of aborts/skipped waypoints.
+- Distance covered in real time relative to the mission route, not merely total GPS path length.
+- Remaining mission distance. Report return-to-home distance separately when returning due to low battery or depleted payload.
+
+Dropper interaction (Python-side logic, associated with drone telemetry):
+- Initial seed-bomb count, entered manually before flight.
+- Count of user-triggered drop actions recorded by the Python program. Treat as attempted/reported drops unless physical release is independently confirmed.
+- Remaining seed-bomb count = initial count minus recorded drops; note possible mismatch if a release fails or is missed.
+- Drone GPS coordinate and timestamp at each manual drop action; record GPS fix quality/age. This is the drone's location, not a measured payload landing coordinate.
+- Drop event history/summary with timestamp, coordinate, and event status.
+
+IMU:
+- IMU data to be selected after further research. Candidate source telemetry includes raw/scaled IMU, attitude, and vibration; document units and calibration before deriving metrics.
+
+Mapping:
+- Provide drone GPS track and drop-action coordinates to the mapping/dashboard component. Map display and basemap are separate integration needs.
