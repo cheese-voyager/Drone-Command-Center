@@ -56,7 +56,7 @@ export function FlightHistoryPage() {
 
   return (
     <div className="av-page fh">
-      <h1 className="av-heading">Flight Data</h1>
+      <h1 className="av-heading">Flight History</h1>
       <PreflightPanel />
 
       <header className="av-pagehead">

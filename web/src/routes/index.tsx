@@ -3,12 +3,11 @@ import { createBrowserRouter, Navigate, type RouteObject } from "react-router-do
 import { AppLayout } from "../components/layout/AppLayout";
 import { BatteryPage } from "../pages/BatteryPage";
 import { DashboardPage } from "../pages/DashboardPage";
-import { DropControlPage } from "../pages/DropControlPage";
 import { FlightHistoryPage } from "../pages/FlightHistoryPage";
 import { AnalyticsPage } from "../pages/AnalyticsPage";
 import { MapPage } from "../pages/MapPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
-import { SeedPage } from "../pages/SeedPage";
+import { DropperPage } from "../pages/DropperPage";
 import { SettingsPage } from "../pages/SettingsPage";
 import { ThrusterTestPage } from "../pages/ThrusterTestPage";
 import { VideoPage } from "../pages/VideoPage";
@@ -34,10 +33,10 @@ export const routes: RouteObject[] = [
       { path: "preflight", element: <Navigate to="/flights" replace /> },
       { path: "dashboard", element: <DashboardPage /> },
       { path: "map", element: <MapPage /> },
-      { path: "drop", element: <DropControlPage /> },
+      { path: "drop", element: <DropperPage /> },
       { path: "thruster", element: <ThrusterTestPage /> },
       { path: "battery", element: <BatteryPage /> },
-      { path: "seed", element: <SeedPage /> },
+      { path: "seed", element: <Navigate to="/drop?tab=benih" replace /> },
       { path: "history", element: <Navigate to="/drop?tab=riwayat" replace /> },
       { path: "flights", element: <FlightHistoryPage /> },
       { path: "analytics", element: <AnalyticsPage /> },

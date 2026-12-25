@@ -26,7 +26,7 @@ function CheckList({ checks }: { checks: PreflightCheck[] }) {
 }
 
 /**
- * Preflight di halaman Flight Data. Menyelesaikannya hanya membuka kunci drop di browser ini:
+ * Preflight di halaman Flight History. Menyelesaikannya hanya membuka kunci drop di browser ini:
  * backend tidak punya perintah takeoff, jadi tidak ada yang dikirim ke drone dari sini.
  */
 export function PreflightPanel() {

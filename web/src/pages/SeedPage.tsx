@@ -7,6 +7,7 @@ import { SeedLoadForm } from "../components/seed/SeedLoadForm";
 import { LazyDroneViewer } from "../components/drone3d/LazyDroneViewer";
 import { SEED_SLOT_COUNT } from "../components/drone3d/constants";
 import { useDropHistory } from "../hooks/useDropHistory";
+import { DropperTabs } from "./DropperTabs";
 import { useDroneStore } from "../store/droneStore";
 import { exportSeedExcel, exportSeedPdf } from "../utils/reports";
 import { fmtInt, fmtNumber } from "../utils/format";
@@ -30,6 +31,7 @@ export function SeedPage() {
       <header className="av-pagehead">
         <div className="av-pagehead__title">
           <h1 className="av-heading">Benih</h1>
+          <DropperTabs />
         </div>
         <div className="av-pagehead__actions">
           <button type="button" className="av-btn av-btn--secondary av-btn--sm" onClick={() => exportSeedPdf(seed, history)}>

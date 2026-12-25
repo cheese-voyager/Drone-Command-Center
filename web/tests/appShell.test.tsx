@@ -82,10 +82,10 @@ describe("routing shell", () => {
   });
 
   it("setiap rute dashboard punya satu tautan langsung di navbar (tanpa submenu)", () => {
-    for (const path of ["/dashboard", "/map", "/drop", "/video", "/thruster", "/battery", "/seed", "/flights", "/analytics", "/weather", "/settings"]) {
+    for (const path of ["/dashboard", "/map", "/drop", "/video", "/thruster", "/battery", "/flights", "/settings"]) {
       expect(itemForPath(path), path).toBeDefined();
     }
-    expect(NAV_ITEMS.slice(0, 5).map((item) => item.label)).toEqual(["Overview", "Battery", "Dropper", "Mission Map", "Flight Data"]);
+    expect(NAV_ITEMS.slice(0, 5).map((item) => item.label)).toEqual(["Overview", "Battery", "Dropper", "Misi", "Flight History"]);
     expect(NAV_ITEMS[NAV_ITEMS.length - 1].label).toBe("Settings");
   });
 });
@@ -97,7 +97,7 @@ describe("application shell", () => {
     expect(within(main).getAllByRole("link")).toHaveLength(NAV_ITEMS.length);
     expect(within(main).getByRole("link", { name: "Dropper" })).toHaveAttribute("aria-current", "page");
     expect(within(main).getByRole("link", { name: "Camera" })).toHaveAttribute("href", "/video");
-    expect(within(main).getByRole("link", { name: "Mission Map" })).toHaveAttribute("href", "/map");
+    expect(within(main).getByRole("link", { name: "Misi" })).toHaveAttribute("href", "/map");
     // Tidak ada sub-navigasi kontekstual.
     expect(screen.queryByRole("navigation", { name: /Navigasi Misi/ })).not.toBeInTheDocument();
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
@@ -108,9 +108,9 @@ describe("application shell", () => {
     expect(screen.getByText("Isi halaman")).toBeInTheDocument();
   });
 
-  it("halaman cuaca aktif langsung di navbar", () => {
-    renderShell("/weather");
-    expect(screen.getByRole("link", { name: "Weather" })).toHaveAttribute("aria-current", "page");
+  it("halaman kamera aktif langsung di navbar", () => {
+    renderShell("/video");
+    expect(screen.getByRole("link", { name: "Camera" })).toHaveAttribute("aria-current", "page");
   });
 
   it("rincian status dibuka lewat tombol dan ditutup dengan Escape", () => {
@@ -133,15 +133,15 @@ describe("application shell", () => {
   });
 
   it("tautan yang tidak muat disajikan lewat menu Lainnya, tidak ada yang hilang", () => {
-    // Pura-pura delapan tautan muat; sisanya turun ke baris kedua.
+    // Pura-pura lima tautan muat; sisanya turun ke baris kedua.
     const top = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
-      return [...(this.parentElement?.children ?? [])].indexOf(this) >= 8 ? 64 : 0;
+      return [...(this.parentElement?.children ?? [])].indexOf(this) >= 5 ? 64 : 0;
     });
-    renderShell("/weather");
-    const more = screen.getByRole("button", { name: "Halaman lainnya, sekarang Weather" });
+    renderShell("/video");
+    const more = screen.getByRole("button", { name: "Halaman lainnya, sekarang Camera" });
     fireEvent.click(more);
     const menu = document.getElementById("av-navmore")!;
-    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(NAV_ITEMS.slice(8).map((item) => item.label));
+    expect(within(menu).getAllByRole("link").map((link) => link.textContent)).toEqual(NAV_ITEMS.slice(5).map((item) => item.label));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(more).toHaveAttribute("aria-expanded", "false");
     expect(more).toHaveFocus();

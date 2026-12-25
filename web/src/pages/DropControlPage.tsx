@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DropperTabs } from "./DropperTabs";
 import { useDroneStore } from "../store/droneStore";
 import { useSettingsStore } from "../store/settingsStore";
 import { useDropHistory } from "../hooks/useDropHistory";
@@ -50,6 +51,7 @@ export function DropControlPage() {
       <header className="av-pagehead">
         <div className="av-pagehead__title">
           <h1 className="av-heading">Drop benih</h1>
+          <DropperTabs />
         </div>
       </header>
 
