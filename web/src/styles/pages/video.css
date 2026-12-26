@@ -97,3 +97,95 @@
     left: var(--av-sp-2);
   }
 }
+
+/* ---------- Camera Marker ---------- */
+.av-app .vp-marker {
+  position: absolute;
+  inset: 5%;
+  pointer-events: none;
+  color: #63dd32;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55));
+}
+
+.av-app .vp-marker i {
+  position: absolute;
+  width: clamp(28px, 9%, 96px);
+  aspect-ratio: 1;
+  border: 0 solid;
+}
+
+.av-app .vp-marker i:nth-child(1) { top: 0; left: 0; border-width: 4px 0 0 4px; border-top-left-radius: 8px; }
+.av-app .vp-marker i:nth-child(2) { top: 0; right: 0; border-width: 4px 4px 0 0; border-top-right-radius: 8px; }
+.av-app .vp-marker i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 8px; }
+.av-app .vp-marker i:nth-child(4) { bottom: 0; right: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 8px; }
+
+.av-app .vp-marker b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(48px, 14%, 160px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 4px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 4px 100% no-repeat;
+}
+
+/* HUD telemetri digeser agar tidak menimpa siku kiri bawah. */
+.av-app .vp-marker ~ .vp-hud {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.av-app .vp-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--av-sp-3);
+  padding: var(--av-sp-3) var(--av-sp-4);
+}
+
+.av-app .vp-toggle div { display: grid; gap: 2px; }
+.av-app .vp-toggle span { font-size: 12px; opacity: 0.7; }
+
+.av-app .vp-toggle button {
+  position: relative;
+  flex: none;
+  width: 92px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #8b978f;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.av-app .vp-toggle button[aria-checked="true"] { background: #3fae2a; }
+
+.av-app .vp-toggle svg {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 38px;
+  height: 38px;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.av-app .vp-toggle button[aria-checked="true"] svg { transform: translateX(48px); }
+
+.av-app .vp-toggle em {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: #fff;
+  font: 700 12px / 1 var(--av-font-body);
+}
+
+.av-app .vp-toggle button[aria-checked="true"] em { right: auto; left: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .av-app .vp-toggle button, .av-app .vp-toggle svg { transition: none; }
+}

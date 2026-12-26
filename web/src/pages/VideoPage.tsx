@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CameraMarker } from "../components/video/CameraMarker";
+import { MarkerToggle } from "../components/video/MarkerToggle";
 import { LiveVideo, type StreamState } from "../components/video/LiveVideo";
 import { CardHead } from "../components/av/CardHead";
 import { Insight } from "../components/av/Insight";
@@ -28,6 +30,8 @@ export function VideoPage() {
   const [stream, setStream] = useState<StreamState>("connecting");
   const [overlay, setOverlay] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
+  const [marker, setMarker] = useState(() => localStorage.getItem("camera-marker") !== "off");
+  useEffect(() => localStorage.setItem("camera-marker", marker ? "on" : "off"), [marker]);
   const stageRef = useRef<HTMLElement>(null);
   const onStreamState = useCallback((next: StreamState) => setStream(next), []);
   const arm = armState(snapshot);
@@ -68,6 +72,7 @@ export function VideoPage() {
 
       <section className="vp-stage" ref={stageRef} aria-label="Pratinjau kamera">
         <LiveVideo onStateChange={onStreamState} />
+        {marker ? <CameraMarker /> : null}
 
         {overlay && (stream === "live" || stream === "simulated") ? (
           <dl className="vp-hud" aria-label="Telemetri di atas video">
@@ -119,6 +124,8 @@ export function VideoPage() {
         <Insight insight={interpretBattery(status?.battery)} compact />
         <Insight insight={interpretGps(fix, status?.satellites)} compact />
         </section>
+
+        <MarkerToggle on={marker} onChange={setMarker} />
       </div>
     </div>
   );
