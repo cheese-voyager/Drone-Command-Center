@@ -31,6 +31,12 @@ from datetime import datetime
 
 import config
 from connection import open_connection
+from hardware_config import (
+    BATTERY_MAH_CHOICES,
+    HARDWARE_STATUS_CHOICES,
+    resolve_hardware_args,
+    save_hardware_config,
+)
 from merged_logger import MergedLogger
 from stream import request_data
 from summary import SummaryTracker, write_summary
@@ -59,6 +65,12 @@ def parse_args():
                     help="Minta semua message ID via SET_MESSAGE_INTERVAL (PX4 / firmware baru)")
     ap.add_argument("-o", "--outdir", default=None,
                     help="Folder output (default: logger/log_output/testflight_date_DD-MM-YY_HH-MM)")
+    ap.add_argument("--pixhawk", choices=HARDWARE_STATUS_CHOICES, default=None,
+                    help="Status Pixhawk (new/old)")
+    ap.add_argument("--gps", choices=HARDWARE_STATUS_CHOICES, default=None,
+                    help="Status GPS (new/old)")
+    ap.add_argument("--battery", type=int, choices=BATTERY_MAH_CHOICES, default=None,
+                    help="Kapasitas baterai mAh (3300/2800)")
     return ap.parse_args()
 
 
@@ -118,6 +130,7 @@ def record_session(
     status_callback=None,
     log_callback=None,
     close_master=True,
+    hardware_spec=None,
 ):
     """Jalankan perekaman log pada koneksi MAVLink yang sudah terhubung."""
     def log(msg):
@@ -130,6 +143,18 @@ def record_session(
 
     outdir = outdir or default_outdir()
     os.makedirs(outdir, exist_ok=True)
+    if hardware_spec is not None:
+        hw_path = save_hardware_config(
+            outdir,
+            hardware_spec["pixhawk"],
+            hardware_spec["gps"],
+            hardware_spec["battery_mah"],
+        )
+        log(
+            f"[INFO] Hardware tersimpan ({os.path.basename(hw_path)}): "
+            f"Pixhawk={hardware_spec['pixhawk']}, GPS={hardware_spec['gps']}, "
+            f"Battery={hardware_spec['battery_mah']} mAh"
+        )
 
     logger = None
     merged = None
@@ -272,6 +297,7 @@ def run_logger(
     stop_event=None,
     status_callback=None,
     log_callback=None,
+    hardware_spec=None,
 ):
     """Fungsi utama perekaman log MAVLink (connect + record) untuk CLI."""
     master, kind, _, _ = connect_mavlink(
@@ -295,6 +321,7 @@ def run_logger(
         status_callback=status_callback,
         log_callback=log_callback,
         close_master=True,
+        hardware_spec=hardware_spec,
     )
 
 
@@ -312,6 +339,7 @@ def main():
             params=args.params,
             all_intervals=args.all_intervals,
             outdir=args.outdir,
+            hardware_spec=resolve_hardware_args(args.pixhawk, args.gps, args.battery),
         )
     except RuntimeError as e:
         sys.exit(str(e))

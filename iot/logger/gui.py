@@ -13,7 +13,7 @@ import threading
 import time
 import tkinter as tk
 from datetime import datetime
-from tkinter import messagebox, scrolledtext, ttk
+from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 try:
     import cv2
@@ -33,6 +33,14 @@ import config
 from connection import classify_port
 from telemetry_router import TelemetryRouter
 from main import connect_mavlink, record_session, default_outdir, LOG_OUTPUT_DIR
+from hardware_config import (
+    BATTERY_MAH_CHOICES,
+    DEFAULT_BATTERY_MAH,
+    DEFAULT_GPS,
+    DEFAULT_PIXHAWK,
+    HARDWARE_STATUS_CHOICES,
+    save_hardware_config,
+)
 from stepper_client import StepperClient
 
 
@@ -220,6 +228,48 @@ class TelemetryLoggerGUI:
             variable=self.params_var
         )
         cb_params.pack(side=tk.LEFT)
+
+        hw_opts_row = ttk.Frame(log_group)
+        hw_opts_row.pack(fill=tk.X, pady=(8, 0))
+
+        ttk.Label(hw_opts_row, text="Pixhawk:").pack(side=tk.LEFT, padx=(0, 4))
+        self.pixhawk_var = tk.StringVar(value=DEFAULT_PIXHAWK)
+        self.pixhawk_cb = ttk.Combobox(
+            hw_opts_row,
+            textvariable=self.pixhawk_var,
+            values=list(HARDWARE_STATUS_CHOICES),
+            width=7,
+            state="readonly",
+        )
+        self.pixhawk_cb.pack(side=tk.LEFT, padx=(0, 14))
+
+        ttk.Label(hw_opts_row, text="GPS:").pack(side=tk.LEFT, padx=(0, 4))
+        self.gps_var = tk.StringVar(value=DEFAULT_GPS)
+        self.gps_cb = ttk.Combobox(
+            hw_opts_row,
+            textvariable=self.gps_var,
+            values=list(HARDWARE_STATUS_CHOICES),
+            width=7,
+            state="readonly",
+        )
+        self.gps_cb.pack(side=tk.LEFT, padx=(0, 14))
+
+        ttk.Label(hw_opts_row, text="Battery (mAh):").pack(side=tk.LEFT, padx=(0, 4))
+        self.battery_var = tk.StringVar(value=str(DEFAULT_BATTERY_MAH))
+        self.battery_cb = ttk.Combobox(
+            hw_opts_row,
+            textvariable=self.battery_var,
+            values=[str(v) for v in BATTERY_MAH_CHOICES],
+            width=7,
+            state="readonly",
+        )
+        self.battery_cb.pack(side=tk.LEFT, padx=(0, 14))
+
+        ttk.Button(
+            hw_opts_row,
+            text="💾 Simpan ke Folder Log...",
+            command=self.save_hardware_to_folder,
+        ).pack(side=tk.LEFT)
 
         # 4. Status Dashboard Tiles
         dash_frame = ttk.Frame(main_frame)
@@ -769,12 +819,20 @@ class TelemetryLoggerGUI:
 
         csv_rate = float(self.csv_rate_var.get())
         fetch_params = self.params_var.get()
+        hardware_spec = {
+            "pixhawk": self.pixhawk_var.get(),
+            "gps": self.gps_var.get(),
+            "battery_mah": int(self.battery_var.get()),
+        }
 
         self.is_recording = True
         self.stop_event.clear()
         self.btn_connect.config(state=tk.DISABLED, bg="#90caf9")
         self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
         self.btn_stop.config(state=tk.NORMAL, bg="#c62828")
+        self.pixhawk_cb.config(state=tk.DISABLED)
+        self.gps_cb.config(state=tk.DISABLED)
+        self.battery_cb.config(state=tk.DISABLED)
         self.tile_status.config(text="MEREKAM", fg="#27ae60")
         self.tile_time.config(text="00:00:00")
         self.tile_msgs.config(text="0")
@@ -810,6 +868,7 @@ class TelemetryLoggerGUI:
                     status_callback=on_status_update,
                     log_callback=self.log,
                     close_master=False,
+                    hardware_spec=hardware_spec,
                 )
             except Exception as e:
                 err_msg = str(e)
@@ -832,6 +891,9 @@ class TelemetryLoggerGUI:
     def _cleanup_after_recording(self):
         self.is_recording = False
         self.btn_stop.config(state=tk.DISABLED, bg="#ef9a9a")
+        self.pixhawk_cb.config(state="readonly")
+        self.gps_cb.config(state="readonly")
+        self.battery_cb.config(state="readonly")
         if self.is_connected and self.master:
             self.btn_connect.config(state=tk.NORMAL, text="🔌 PUTUSKAN KONEKSI", bg="#e65100")
             self.btn_start.config(state=tk.NORMAL, bg="#2e7d32")
@@ -841,6 +903,27 @@ class TelemetryLoggerGUI:
             self.btn_start.config(state=tk.DISABLED, bg="#a5d6a7")
             self.tile_status.config(text="TERPUTUS / SIAP", fg="#4a5568")
         self.log("[OK] Sesi rekaman selesai. Seluruh file CSV & flight_summary.json tersimpan.")
+
+    def save_hardware_to_folder(self):
+        os.makedirs(LOG_OUTPUT_DIR, exist_ok=True)
+        initial = (
+            self.current_outdir
+            if self.current_outdir and os.path.exists(self.current_outdir)
+            else LOG_OUTPUT_DIR
+        )
+        folder = filedialog.askdirectory(initialdir=initial, title="Pilih Folder Sesi Log")
+        if not folder:
+            return
+        try:
+            out_path = save_hardware_config(
+                folder,
+                self.pixhawk_var.get(),
+                self.gps_var.get(),
+                int(self.battery_var.get()),
+            )
+            self.log(f"[OK] Hardware config tersimpan: {out_path}")
+        except Exception as exc:
+            messagebox.showerror("Gagal Menyimpan Hardware Config", str(exc))
 
     def open_output_folder(self):
         os.makedirs(LOG_OUTPUT_DIR, exist_ok=True)
