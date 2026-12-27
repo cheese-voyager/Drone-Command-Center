@@ -20,6 +20,7 @@ from app.core.logger import get_logger
 from app.schemas.thruster import ThrusterTestResponse
 from app.services.config_store import ConfigStore
 from app.services.drone_service import DroneService
+from app.services.stepper_service import StepperService
 
 log = get_logger("thruster")
 
@@ -40,9 +41,17 @@ def thrust_to_pwm(thrust: float, pwm_min: int, pwm_max: int) -> int:
 
 
 class ThrusterService:
-    def __init__(self, config: ConfigStore, drone: DroneService):
+    def __init__(
+        self,
+        config: ConfigStore,
+        drone: DroneService,
+        stepper: StepperService | None = None,
+    ):
         self._config = config
         self._drone = drone
+        # Kalau diisi, penebar benih = stepper ESP32 (bukan servo Pixhawk). Tes dan
+        # stop darurat motor penggerak (propeler) tetap lewat Pixhawk.
+        self._stepper = stepper
         self._lock = threading.Lock()
         self._busy = False
         self._stop_event = threading.Event()  # untuk stop darurat
@@ -54,12 +63,16 @@ class ThrusterService:
             return self._busy
 
     # ---------- Satu putaran: reserve -> start_pulse (-> selesai otomatis) ----------
-    def reserve(self, busy_message: str = "Thruster sedang berjalan") -> None:
-        """Ambil hak pakai thruster. Dicek atomik supaya dua perintah tidak jalan bersamaan."""
+    def reserve(
+        self, busy_message: str = "Thruster sedang berjalan", *, require_drone: bool = True
+    ) -> None:
+        """Ambil hak pakai thruster. Dicek atomik supaya dua perintah tidak jalan bersamaan.
+
+        `require_drone=False` untuk tes stepper ESP32, yang tidak butuh Pixhawk."""
         with self._lock:
             if self._busy:
                 raise BusyError(busy_message)
-            if not self._drone.is_connected:
+            if require_drone and not self._drone.is_connected:
                 raise DroneNotConnectedError()
             self._busy = True
 
@@ -91,6 +104,25 @@ class ThrusterService:
         ).start()
         return pwm
 
+    def start_drop(self, thrust: float, duration: float, seeds_remaining: int) -> float:
+        """Jalankan penebar benih untuk satu drop. Harus dipanggil setelah `reserve()`.
+
+        Servo: sama dengan `start_pulse`. Stepper ESP32: satu putaran penuh, kecepatannya
+        dari `thrust`. Return lama drop yang sebenarnya (detik)."""
+        stepper = self._stepper
+        if stepper is None:
+            self.start_pulse(thrust, duration)
+            return duration
+        return self._run_stepper(lambda done: stepper.start_drop(thrust, seeds_remaining, done))
+
+    def _run_stepper(self, start):
+        """Jalankan `start(on_done)`. Kalau gagal, hak pakai dilepas dan error diteruskan."""
+        try:
+            return start(self.release)
+        except BaseException:
+            self.release()
+            raise
+
     def _finish_pulse(self, channel: int, pwm_min: int, duration: float) -> None:
         try:
             self._stop_event.wait(duration)  # tunggu (bisa dibatalkan stop darurat)
@@ -119,6 +151,12 @@ class ThrusterService:
         validate_duration(duration)
         if target != "seeder":
             return self._test_motors(target, thrust, duration)
+        stepper = self._stepper
+        if stepper is not None:
+            # Tes dropper ESP32 tidak butuh Pixhawk, jadi bisa dites sendiri di meja
+            self.reserve("Thruster sedang berjalan", require_drone=False)
+            self._run_stepper(lambda done: stepper.start_rotation(thrust, duration, done))
+            return ThrusterTestResponse(target=target, thrust=thrust, duration=duration)
         self.reserve("Thruster sedang berjalan")
         pwm = self.start_pulse(thrust, duration)
         return ThrusterTestResponse(target=target, thrust=thrust, duration=duration, pwm=pwm)
@@ -165,16 +203,18 @@ class ThrusterService:
     def stop(self) -> bool:
         """Stop darurat: batalkan timer dan langsung kembalikan ke PWM minimum.
 
-        Return False kalau perintah stop tidak berhasil terkirim ke Pixhawk."""
+        Return False kalau perintah stop tidak berhasil terkirim (Pixhawk atau ESP32)."""
         self._stop_event.set()
+        stepper_ok = True if self._stepper is None else self._stepper.stop()
         if not self._drone.has_link:
-            return True  # belum pernah terhubung, tidak ada yang bisa berjalan
+            return stepper_ok  # belum pernah terhubung, tidak ada yang bisa berjalan
         d = self._config.section("drop")
         try:
             if self._motor_test_active:
                 self._drone.motor_test(1, 0.0, 0.0, 1)  # throttle 0, timeout 0 = berhenti
-            self._drone.set_servo(d["servo_channel"], d["pwm_min"])
-            return True
+            if self._stepper is None:  # mode stepper: servo drop tidak dipakai
+                self._drone.set_servo(d["servo_channel"], d["pwm_min"])
+            return stepper_ok
         except Exception:
             log.critical("STOP DARURAT GAGAL TERKIRIM ke Pixhawk")
             return False

@@ -46,3 +46,15 @@ class CameraUnavailableError(AppError):
     status_code = 503
     code = "camera_unavailable"
     default_message = "Kamera tidak tersedia"
+
+
+class DropperUnavailableError(AppError):
+    status_code = 502
+    code = "dropper_unreachable"
+    default_message = "ESP32 dropper tidak terjangkau"
+
+
+class DropperCommandError(AppError):
+    status_code = 502
+    code = "dropper_command_failed"
+    default_message = "ESP32 dropper menolak perintah"
