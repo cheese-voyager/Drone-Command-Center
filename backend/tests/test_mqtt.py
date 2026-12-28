@@ -178,7 +178,17 @@ def test_drop_lewat_mqtt_menyalakan_servo_dan_kirim_event(
     assert r["ok"] is True and r["cmd"] == "drop" and r["data"]["thrust"] == 70
     assert fake_link.servo_commands[0] == (9, 1700)  # thrust 70% -> PWM 1700
     event = fake_mqtt.json_on(DROP_EVENT)[0]
-    assert event["thrust"] == 70 and set(event) == {"time", "lat", "lon", "thrust", "duration"}
+    assert event["thrust"] == 70 and set(event) == {
+        "time",
+        "lat",
+        "lon",
+        "alt",
+        "gps_fix",
+        "thrust",
+        "duration",
+        "seeds_remaining",
+        "session_id",
+    }
     assert fake_mqtt.on_topic(DROP_EVENT)[0][1:] == (1, False)
     container_of(mqtt_app).thruster.stop()
 

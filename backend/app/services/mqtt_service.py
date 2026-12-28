@@ -15,6 +15,7 @@ endpoint REST, jadi semua aturan keselamatan (batas thrust, drone harus terhubun
 import json
 import queue
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -145,6 +146,11 @@ class MqttService:
         self._stop = threading.Event()
         self._inbox: queue.Queue[tuple[str, bytes]] = queue.Queue(MQTT_COMMAND_QUEUE_SIZE)
         self._threads: list[threading.Thread] = []
+        self._command_listeners: list[Callable[[dict[str, Any]], None]] = []
+
+    def add_command_listener(self, listener: Callable[[dict[str, Any]], None]) -> None:
+        """Daftarkan pendengar audit setiap perintah MQTT selesai dieksekusi."""
+        self._command_listeners.append(listener)
 
     # ---------- Hidup-mati ----------
     @property
@@ -295,7 +301,12 @@ class MqttService:
             self._execute(name, raw)
 
     def _execute(self, name: str, raw: bytes) -> None:
+        started = time.perf_counter()
         request_id: str | int | None = None
+        body: dict[str, Any] = {}
+        ok = False
+        error_code: str | None = None
+        error_detail: str | None = None
         try:
             body = self._parse_body(raw)
             rid = body.pop("request_id", None)
@@ -307,19 +318,41 @@ class MqttService:
             arg = command.model.model_validate(body) if command.model else None
             result = command.run(arg)
             data = result.model_dump(mode="json") if isinstance(result, BaseModel) else None
+            ok = True
             self._respond(name, request_id, data=data)
         except _CommandError as exc:
+            error_code, error_detail = exc.code, exc.detail
             self._respond(name, request_id, error=(exc.code, exc.detail))
         except ValidationError as exc:
             detail = "; ".join(
                 f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()
             )
+            error_code, error_detail = "validation_error", detail
             self._respond(name, request_id, error=("validation_error", detail))
         except AppError as exc:
+            error_code, error_detail = exc.code, exc.message
             self._respond(name, request_id, error=(exc.code, exc.message))
         except Exception:
             log.exception("Perintah MQTT '%s' gagal", name)
+            error_code, error_detail = "internal_error", "Kesalahan internal"
             self._respond(name, request_id, error=("internal_error", "Kesalahan internal"))
+        finally:
+            if self._command_listeners:
+                event = {
+                    "channel": "mqtt",
+                    "cmd": name,
+                    "payload": body,
+                    "request_id": request_id,
+                    "ok": ok,
+                    "error_code": error_code,
+                    "error_detail": error_detail,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                }
+                for listener in self._command_listeners:
+                    try:
+                        listener(event)
+                    except Exception:
+                        log.exception("Pendengar perintah MQTT gagal")
 
     @staticmethod
     def _parse_body(raw: bytes) -> dict:

@@ -99,10 +99,12 @@ class _SessionState:
     prev_lat: float | None = None
     prev_lon: float | None = None
     distance_traveled_m: float = 0.0
+    max_alt_m: float | None = None
 
     # Battery drain baseline
     first_batt_pct: float | None = None
     first_batt_elapsed_s: float | None = None
+    battery_start_pct: float | None = None
 
 
 class TelemetryProcessor:
@@ -213,6 +215,11 @@ class TelemetryProcessor:
 
             lat = normalized["latitude"]
             lon = normalized["longitude"]
+            alt_rel = normalized["altitude_relative_m"]
+            if alt_rel is not None:
+                state.max_alt_m = (
+                    alt_rel if state.max_alt_m is None else max(state.max_alt_m, alt_rel)
+                )
             dist_from_home: float | None = None
             if _is_valid_coords(lat, lon):
                 if state.home_lat is not None and state.home_lon is not None:
@@ -234,6 +241,8 @@ class TelemetryProcessor:
             # Rough battery prediction from Pixhawk battery_percentage drain rate
             est_minutes: float | None = None
             batt_pct = normalized["battery_percentage"]
+            if batt_pct is not None and state.battery_start_pct is None:
+                state.battery_start_pct = batt_pct
             if batt_pct is not None and elapsed is not None:
                 if state.first_batt_pct is None or (
                     state.first_batt_elapsed_s is not None
@@ -282,6 +291,8 @@ class TelemetryProcessor:
                 "peak_speed_ms": derived.peak_speed_ms,
                 "lowest_moving_speed_ms": derived.lowest_moving_speed_ms,
                 "distance_traveled_m": derived.distance_traveled_m,
+                "max_alt_m": round(state.max_alt_m, 2) if state.max_alt_m is not None else None,
+                "battery_start_percentage": state.battery_start_pct,
                 "latest_battery_percentage": batt_pct,
                 "latest_battery_voltage_v": normalized["battery_voltage_v"],
                 "latest_radio_rssi_dbm": radio_dbm,

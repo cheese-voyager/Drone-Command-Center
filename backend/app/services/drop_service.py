@@ -1,10 +1,10 @@
-"""Drop benih: atur thrust/durasi, jalankan drop, catat titik drop."""
+"""Drop benih: atur thrust/durasi, jalankan drop, catat titik drop beserta status GPS."""
 import time
 from collections.abc import Callable
 
 from app.core.exceptions import NotEnoughSeedsError
 from app.core.logger import get_logger
-from app.schemas.drop import DropConfig, DropConfigRequest, DropRecord
+from app.schemas.drop import DropConfig, DropConfigRequest, DropRecord, is_valid_geo
 from app.services.config_store import ConfigStore
 from app.services.drone_service import DroneService
 from app.services.drop_history import DropHistory
@@ -31,8 +31,11 @@ class DropService:
         self._listeners: list[Callable[[DropRecord], None]] = []
 
     def add_listener(self, listener: Callable[[DropRecord], None]) -> None:
-        """Daftarkan fungsi yang dipanggil setiap selesai drop (dipakai MQTT untuk event)."""
+        """Daftarkan fungsi yang dipanggil setiap selesai drop (MQTT, DB, & EventService)."""
         self._listeners.append(listener)
+
+    def history(self) -> list[DropRecord]:
+        return self._history.list()
 
     def get_config(self) -> DropConfig:
         return DropConfig(**self._config.section("drop"))
@@ -64,21 +67,34 @@ class DropService:
             self._thruster.release()
             raise
 
-        lat, lon = self._drone.position()
+        snap = self._drone.get_status()
+        has_fix = is_valid_geo(snap.lat, snap.lon) and (
+            snap.gps_fix is None or snap.gps_fix >= 2
+        )
+        lat = snap.lat if has_fix else None
+        lon = snap.lon if has_fix else None
+        alt = snap.alt
         taken_at = time.time()
+
         # Kalau perintah ke Pixhawk/ESP32 gagal, error naik ke sini dan benih tidak dikurangi.
         # Return = lama drop sebenarnya (mode stepper: ditentukan kecepatan motor).
         duration = self._thruster.start_drop(thrust, duration, self._seeds.remaining)
 
-        record = DropRecord(time=taken_at, lat=lat, lon=lon, thrust=thrust, duration=duration)
-        self._history.add(record)
         self._seeds.consume(d["seeds_per_drop"])
+        record = DropRecord(
+            time=taken_at,
+            lat=lat,
+            lon=lon,
+            alt=alt,
+            gps_fix=has_fix,
+            thrust=thrust,
+            duration=duration,
+            seeds_remaining=self._seeds.remaining,
+        )
+        self._history.add(record)
         for listener in self._listeners:
             try:
                 listener(record)
             except Exception:  # pendengar yang error tidak boleh menggagalkan drop
                 log.exception("Pendengar drop gagal")
         return record
-
-    def history(self) -> list[DropRecord]:
-        return self._history.list()

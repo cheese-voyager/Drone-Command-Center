@@ -3,7 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core import constants
@@ -38,13 +38,25 @@ class Settings(BaseSettings):
     log_dir: Path = BACKEND_DIR / "logs"
     log_level: str = "INFO"
 
-    # MongoDB (sesuai arsitektur: flight_sessions, telemetry_samples, flight_events)
+    # MongoDB (default mati agar dev lokal & CI tanpa server MongoDB tetap berjalan normal)
     mongo_enabled: bool = False
-    mongo_uri: str = "mongodb://127.0.0.1:27017/"
-    mongo_db: str = "drone_command_center"
-    mongo_sessions_collection: str = "flight_sessions"
-    mongo_telemetry_collection: str = "telemetry_samples"
-    mongo_events_collection: str = "flight_events"
+    mongo_uri: SecretStr | None = None
+    mongo_db_name: str = Field(
+        "drone_command_center",
+        validation_alias=AliasChoices("MONGO_DB_NAME", "MONGO_DB"),
+    )
+    mongo_telemetry_interval_s: float = Field(1.0, ge=0)
+    mongo_flush_interval_s: float = Field(2.0, gt=0)
+    mongo_telemetry_ttl_days: int = Field(30, ge=1)
+    mongo_system_log_ttl_days: int = Field(14, ge=1)
+
+    # Ambang batas event baterai rendah (%)
+    low_battery_warning_percent: float = Field(
+        constants.LOW_BATTERY_WARNING_PERCENT, gt=0, le=100
+    )
+    low_battery_critical_percent: float = Field(
+        constants.LOW_BATTERY_CRITICAL_PERCENT, gt=0, le=100
+    )
 
     # Ambang batas kalkulasi telemetri Pixhawk
     telemetry_moving_speed_threshold_ms: float = Field(0.3, ge=0.0)
@@ -116,6 +128,14 @@ class Settings(BaseSettings):
     @property
     def drops_path(self) -> Path:
         return self.data_dir / "drops.json"
+
+    @property
+    def events_path(self) -> Path:
+        return self.data_dir / "events.json"
+
+    @property
+    def mongo_db(self) -> str:
+        return self.mongo_db_name
 
     @property
     def cors_origin_list(self) -> list[str]:

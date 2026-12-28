@@ -3,8 +3,15 @@ import math
 import pytest
 from fastapi.testclient import TestClient
 
+from app.db import (
+    COL_BATTERY_SEED,
+    COL_FLIGHT_SESSIONS,
+    COL_MAVLINK_EVENTS,
+    COL_TELEMETRY,
+    MongoDatabase,
+)
 from app.main import create_app
-from tests.test_mongo_store import _connected_store
+from tests.mocks.fake_mongo import FakeDatabase
 
 
 def _sample(**overrides) -> dict:
@@ -35,19 +42,33 @@ def _sample(**overrides) -> dict:
     return base
 
 
+def _mongo_app(make_settings) -> tuple[FakeDatabase, TestClient]:
+    fake_db = FakeDatabase()
+    mongo = MongoDatabase(None, "test_db", database=fake_db)
+    settings = make_settings(
+        mongo_enabled=True,
+        mongo_telemetry_interval_s=0.0,
+        mongo_flush_interval_s=10.0,
+    )
+    app = create_app(settings, mongo_db=mongo)
+    return fake_db, TestClient(app)
+
+
 def test_unbounded_text_and_list_fields_rejected(client):
     assert client.post("/api/telemetry", json=_sample(statustext="x" * 2001)).status_code == 422
-    assert client.post("/api/telemetry", json=_sample(servo_outputs=[1500] * 17)).status_code == 422
+    assert (
+        client.post("/api/telemetry", json=_sample(servo_outputs=[1500] * 17)).status_code == 422
+    )
     assert client.post("/api/telemetry", json=_sample(rc_channels=[1500] * 17)).status_code == 422
 
 
 def test_speed_metrics_and_moving_threshold(client):
     batch = {
         "samples": [
-            _sample(elapsed_s=1.0, armed=False, groundspeed_ms=5.0),  # disarmed
-            _sample(elapsed_s=2.0, armed=True, groundspeed_ms=0.2),   # <= 0.3 m/s: not moving
-            _sample(elapsed_s=3.0, armed=True, groundspeed_ms=1.0),   # moving
-            _sample(elapsed_s=4.0, armed=True, groundspeed_ms=3.0),   # moving
+            _sample(elapsed_s=1.0, armed=False, groundspeed_ms=5.0),
+            _sample(elapsed_s=2.0, armed=True, groundspeed_ms=0.2),
+            _sample(elapsed_s=3.0, armed=True, groundspeed_ms=1.0),
+            _sample(elapsed_s=4.0, armed=True, groundspeed_ms=3.0),
         ]
     }
     r = client.post("/api/telemetry", json=batch)
@@ -72,9 +93,9 @@ def test_home_preserved_across_reboot_and_distance_calculated(client):
             ),
             _sample(
                 elapsed_s=2.0,
-                latitude=-6.8915923,  # ~100m north
+                latitude=-6.8915923,
                 longitude=107.7653860,
-                home_latitude=-6.8915923,  # simulated reboot reset home
+                home_latitude=-6.8915923,
                 home_longitude=107.7653860,
             ),
         ]
@@ -91,7 +112,7 @@ def test_home_preserved_across_reboot_and_distance_calculated(client):
 def test_signal_separation_and_invalid_255_handling(client):
     r1 = client.post(
         "/api/telemetry",
-        json=_sample(radio_rssi=152, rc_rssi=255),  # 152/1.9 - 127 = -47.0 dBm -> strong
+        json=_sample(radio_rssi=152, rc_rssi=255),
     )
     assert r1.status_code == 200
     d1 = r1.json()["latest_derived"]
@@ -102,7 +123,7 @@ def test_signal_separation_and_invalid_255_handling(client):
 
     r2 = client.post(
         "/api/telemetry",
-        json=_sample(radio_rssi=255, rc_rssi=127),  # 127/254*100 = 50.0% -> medium
+        json=_sample(radio_rssi=255, rc_rssi=127),
     )
     d2 = r2.json()["latest_derived"]
     assert d2["radio_rssi_dbm"] is None
@@ -112,11 +133,9 @@ def test_signal_separation_and_invalid_255_handling(client):
 
 
 def test_battery_prediction_from_pixhawk_percentage(client):
-    # -1% -> null
     r0 = client.post("/api/telemetry", json=_sample(elapsed_s=1.0, battery_percentage=-1))
     assert r0.json()["latest_derived"]["battery_estimated_minutes_left"] is None
 
-    # Drain 10% over 60 seconds -> 90% left -> 9.0 min left
     client.post(
         "/api/telemetry",
         json=_sample(session_id="batt_s", elapsed_s=0.0, battery_percentage=100.0),
@@ -140,10 +159,9 @@ def test_websocket_serializes_nan_telemetry_as_null(client):
     assert '"vibration_y":null' in raw
 
 
-def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
-    store = _connected_store(make_settings)
-    app = create_app(make_settings(), mongo=store)
-    with TestClient(app) as client:
+def test_ingest_updates_drone_status_and_persists_to_dbdev_collections(make_settings):
+    fake_db, tc = _mongo_app(make_settings)
+    with tc as client:
         r = client.post(
             "/api/telemetry",
             json={
@@ -153,6 +171,7 @@ def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
                         armed=False,
                         flight_mode="STABILIZE",
                         groundspeed_ms=0.0,
+                        battery_percentage=40.0,
                         battery_voltage_v=22.4,
                         battery_current_a=8.5,
                         servo_outputs=[1100, 1200, 1500, 2000],
@@ -161,7 +180,9 @@ def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
                         elapsed_s=2.0,
                         armed=True,
                         flight_mode="LOITER",
+                        altitude_relative_m=2.5,
                         groundspeed_ms=2.5,
+                        battery_percentage=34.0,
                         battery_voltage_v=22.2,
                         battery_current_a=12.0,
                         statustext="Arming motors",
@@ -184,21 +205,51 @@ def test_ingest_updates_drone_status_and_persists_to_mongo(make_settings):
         assert status["telemetry"]["session_id"] == "testflight_date_13-12-26_11-49"
         assert status["telemetry"]["flight_mode"] == "LOITER"
         assert status["telemetry"]["servo_outputs"] == [1500, 1500, 1500, 1500]
-        # Sentinel values (-1/255) must be sanitized in status telemetry too.
-        assert status["telemetry"]["battery_percentage"] is None
         assert status["telemetry"]["rc_rssi"] is None
         assert status["derived"]["peak_speed_ms"] == pytest.approx(2.5)
         assert status["derived"]["average_speed_ms"] == pytest.approx(2.5)
 
-        assert len(store.telemetry.docs) == 2
-        assert store.telemetry.insert_many_calls == 1
-        assert store.events.insert_many_calls == 1
-        assert len(store.sessions.docs) == 1
-        assert store.sessions.docs[0]["sample_count"] == 2
-        event_types = [e["event_type"] for e in store.events.docs]
-        assert "arm_state_changed" in event_types
-        assert "flight_mode_changed" in event_types
-        assert "statustext" in event_types
+        assert fake_db[COL_TELEMETRY].count_documents() == 2
+        tel_doc = fake_db[COL_TELEMETRY].docs[-1]
+        assert tel_doc["meta"]["session_id"] == "testflight_date_13-12-26_11-49"
+        assert tel_doc["lat"] == pytest.approx(-6.8924947)
+        assert tel_doc["lon"] == pytest.approx(107.7653858)
+        assert tel_doc["speed"] == pytest.approx(2.5)
+        assert tel_doc["mode"] == "LOITER"
+        assert tel_doc["motors_pwm"] == [1500, 1500, 1500, 1500]
+        assert tel_doc["extra"]["derived"]["peak_speed_ms"] == pytest.approx(2.5)
+
+        assert fake_db[COL_FLIGHT_SESSIONS].count_documents() == 1
+        sess = fake_db[COL_FLIGHT_SESSIONS].docs[0]
+        assert sess["id"] == "testflight_date_13-12-26_11-49"
+        assert sess["sample_count"] == 2
+        assert sess["max_alt_m"] == pytest.approx(2.5)
+        assert sess["battery_start_percent"] == pytest.approx(40.0)
+        assert sess["battery_end_percent"] == pytest.approx(34.0)
+
+        event_types = {e["event_type"] for e in fake_db[COL_MAVLINK_EVENTS].docs}
+        assert {"arm_state_changed", "flight_mode_changed", "statustext", "takeoff"} <= event_types
+        takeoff_ev = next(
+            e for e in fake_db[COL_MAVLINK_EVENTS].docs if e["event_type"] == "takeoff"
+        )
+        assert takeoff_ev["gps_fix"] is True
+        assert takeoff_ev["location"] == {
+            "type": "Point",
+            "coordinates": [107.7653858, -6.8924947],
+        }
+
+        batt_events = fake_db[COL_BATTERY_SEED].docs
+        assert len(batt_events) == 1
+        assert batt_events[0]["event_type"] == "low_battery_warning"
+        assert batt_events[0]["gps_fix"] is True
+
+        # Pastikan /flights & /logs/telemetry bisa membaca hasil ingest
+        flights_resp = client.get("/flights")
+        assert flights_resp.status_code == 200
+        assert flights_resp.json()[0]["id"] == "testflight_date_13-12-26_11-49"
+        tel_resp = client.get("/logs/telemetry?session_id=testflight_date_13-12-26_11-49")
+        assert tel_resp.status_code == 200
+        assert len(tel_resp.json()) == 2
 
 
 def test_non_finite_values_do_not_poison_session(client):
@@ -241,9 +292,8 @@ def test_non_finite_values_do_not_poison_session(client):
 
 
 def test_multi_session_batch_upserts_all_sessions(make_settings):
-    store = _connected_store(make_settings)
-    app = create_app(make_settings(), mongo=store)
-    with TestClient(app) as client:
+    fake_db, tc = _mongo_app(make_settings)
+    with tc as client:
         r = client.post(
             "/api/telemetry",
             json={
@@ -254,7 +304,7 @@ def test_multi_session_batch_upserts_all_sessions(make_settings):
             },
         )
     assert r.status_code == 200
-    ids = {doc["session_id"] for doc in store.sessions.docs}
+    ids = {doc["id"] for doc in fake_db[COL_FLIGHT_SESSIONS].docs}
     assert ids == {"session_A", "session_B"}
 
 

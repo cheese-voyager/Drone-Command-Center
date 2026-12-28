@@ -54,8 +54,12 @@ MQTT_STOP_TIMEOUT_S = 2.0  # batas waktu mengirim "offline" saat backend dimatik
 MQTT_COMMAND_QUEUE_SIZE = 50
 MQTT_PRIORITY_COMMANDS = frozenset({"thruster-stop"})  # dijalankan langsung, tidak antre
 
-# ---------- Riwayat drop ----------
+# ---------- Riwayat drop & event ----------
 MAX_DROP_HISTORY = 1000
+MAX_EVENT_HISTORY = 1000
+MAV_STATUS_MESSAGE_HISTORY = 20
+LOW_BATTERY_WARNING_PERCENT = 35.0
+LOW_BATTERY_CRITICAL_PERCENT = 25.0
 
 # ---------- Isi awal config.json ----------
 DEFAULT_CONFIG: dict = {

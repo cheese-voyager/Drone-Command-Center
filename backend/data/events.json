@@ -1,0 +1,166 @@
+[
+  {
+    "id": "3975e63ec726",
+    "type": "takeoff",
+    "time": 1795860852.644,
+    "ts": "2026-11-28T10:14:12.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8965051,
+    "lon": 107.6354209,
+    "alt": 3.031,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354209,
+        -6.8965051
+      ]
+    },
+    "data": {
+      "mode": "STABILIZE",
+      "alt_m": 3.03
+    }
+  },
+  {
+    "id": "625bce295708",
+    "type": "landing",
+    "time": 1795860863.644,
+    "ts": "2026-11-28T10:14:23.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8965054,
+    "lon": 107.6354262,
+    "alt": 2.987,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354262,
+        -6.8965054
+      ]
+    },
+    "data": {
+      "mode": "STABILIZE",
+      "armed": false,
+      "alt_m": 2.99
+    }
+  },
+  {
+    "id": "1c423311b103",
+    "type": "takeoff",
+    "time": 1795860866.644,
+    "ts": "2026-11-28T10:14:26.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8965052,
+    "lon": 107.6354264,
+    "alt": 2.979,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354264,
+        -6.8965052
+      ]
+    },
+    "data": {
+      "mode": "STABILIZE",
+      "alt_m": 2.98
+    }
+  },
+  {
+    "id": "870a566f366d",
+    "type": "landing",
+    "time": 1795860916.644,
+    "ts": "2026-11-28T10:15:16.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8965,
+    "lon": 107.6354395,
+    "alt": 0.703,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354395,
+        -6.8965
+      ]
+    },
+    "data": {
+      "mode": "STABILIZE",
+      "armed": false,
+      "alt_m": 0.7
+    }
+  },
+  {
+    "id": "ebf4b73eccbc",
+    "type": "rtl",
+    "time": 1795861352.644,
+    "ts": "2026-11-28T10:22:32.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8964942,
+    "lon": 107.6354479,
+    "alt": 1.335,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354479,
+        -6.8964942
+      ]
+    },
+    "data": {
+      "mode": "RTL",
+      "previous_mode": "LOITER"
+    }
+  },
+  {
+    "id": "27adb622672f",
+    "type": "takeoff",
+    "time": 1795861354.644,
+    "ts": "2026-11-28T10:22:34.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8964917,
+    "lon": 107.6354546,
+    "alt": 1.8,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354546,
+        -6.8964917
+      ]
+    },
+    "data": {
+      "mode": "RTL",
+      "alt_m": 1.8
+    }
+  },
+  {
+    "id": "17132c37d06c",
+    "type": "landing",
+    "time": 1795861379.644,
+    "ts": "2026-11-28T10:22:59.644000Z",
+    "drone_id": "drone1",
+    "session_id": "testflight_date_28-11-26_09-56",
+    "lat": -6.8964915,
+    "lon": 107.6354492,
+    "alt": -0.175,
+    "gps_fix": true,
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        107.6354492,
+        -6.8964915
+      ]
+    },
+    "data": {
+      "mode": "STABILIZE",
+      "armed": false,
+      "alt_m": -0.17
+    }
+  }
+]
