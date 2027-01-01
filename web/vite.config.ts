@@ -26,9 +26,16 @@ const bmkgProxy: Record<string, ProxyOptions> = {
     secure: true,
     rewrite: (path) => path.replace(/^\/bmkg-api/, ""),
     headers: {
-      Referer: "https://cuaca.bmkg.go.id/",
       "User-Agent": BROWSER_UA,
     },
+  },
+  "/api": {
+    target: "http://127.0.0.1:8000",
+    changeOrigin: true,
+  },
+  "/ws": {
+    target: "ws://127.0.0.1:8000",
+    ws: true,
   },
 };
 
@@ -38,6 +45,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: bmkgProxy,
+    allowedHosts: true,
   },
   preview: {
     proxy: bmkgProxy,
